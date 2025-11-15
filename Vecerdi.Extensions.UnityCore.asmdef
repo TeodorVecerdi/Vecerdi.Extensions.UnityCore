@@ -1,0 +1,20 @@
+{
+    "name": "Vecerdi.Extensions.UnityCore",
+    "rootNamespace": "",
+    "references": [
+        "Vecerdi.Extensions.Logging",
+        "LitMotion",
+        "LitMotion.Extensions",
+        "UniTask",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

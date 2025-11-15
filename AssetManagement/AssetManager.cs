@@ -1,0 +1,335 @@
+﻿using System.Diagnostics;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+
+namespace Vecerdi.Extensions.UnityCore.AssetManagement;
+
+internal sealed class AssetManager(AssetManagerOptions options, ILogger<AssetManager> logger) : IAssetManager, IAssetManagerDiagnostics, IDisposable, IAsyncDisposable {
+    private readonly object m_Gate = new();
+    private readonly Dictionary<string, AssetEntry> m_Entries = new(options.InitialCapacity);
+    private readonly Dictionary<(Type, Type), ILoaderAdapter> m_Loaders = new();
+    // Optional small delay before destroying zero-ref assets to avoid thrash.
+    private readonly TimeSpan m_KeepAliveOnZeroRefs = options.KeepAliveOnZeroRefs ?? TimeSpan.FromSeconds(1);
+
+    public void RegisterLoader<T, TKey>(IAssetLoader<T, TKey> loader) where T : Object where TKey : IAssetKey<T> {
+        var key = (typeof(T), typeof(TKey));
+        bool replaced;
+        lock (m_Gate) {
+            replaced = m_Loaders.ContainsKey(key);
+            m_Loaders[key] = new LoaderAdapter<T, TKey>(loader);
+        }
+
+        if (replaced) {
+            logger.LogDebug("Replaced existing loader for result={ResultType} key={KeyType} with {LoaderType}", typeof(T).Name, typeof(TKey).Name, loader.GetType().Name);
+        } else {
+            logger.LogDebug("Registered loader for result={ResultType} key={KeyType} loader={LoaderType}", typeof(T).Name, typeof(TKey).Name, loader.GetType().Name);
+        }
+    }
+
+    public async UniTask<AssetHandle<T>> AcquireAsync<T>(IAssetKey<T> assetKey, CancellationToken cancellationToken = default) where T : Object {
+        var id = assetKey.Id ?? throw new ArgumentNullException(nameof(assetKey));
+        logger.LogTrace("Acquire requested id={AssetId} resultType={ResultType} keyType={KeyType}", id, typeof(T).Name, assetKey.GetType().Name);
+        AssetEntry entry;
+        var startLoad = false;
+        ILoaderAdapter? adapter = null;
+
+        lock (m_Gate) {
+            if (m_Entries.TryGetValue(id, out entry!)) {
+                if (entry.AssetType != typeof(T)) {
+                    throw new InvalidOperationException($"Asset id '{id}' is already registered as {entry.AssetType.Name}, not {typeof(T).Name}.");
+                }
+
+                // Cancel pending disposal if any.
+                var hadPendingDispose = entry.DisposeCts != null;
+                entry.DisposeCts?.Cancel();
+                entry.DisposeCts?.Dispose();
+                entry.DisposeCts = null;
+
+                // Retain one user ref for this Acquire.
+                Interlocked.Increment(ref entry.ReferenceCount);
+                logger.LogDebug("Acquire hit id={AssetId} refCount={RefCount} revivedPendingDispose={Revived}", id, entry.ReferenceCount, hadPendingDispose);
+            } else {
+                entry = new AssetEntry(id, typeof(T));
+                m_Entries[id] = entry;
+
+                // Retain user ref
+                Interlocked.Increment(ref entry.ReferenceCount);
+
+                // Lookup loader adapter
+                if (!m_Loaders.TryGetValue((typeof(T), assetKey.GetType()), out adapter!)) {
+                    Interlocked.Decrement(ref entry.ReferenceCount);
+                    m_Entries.Remove(id);
+                    logger.LogWarning("No loader registered for result={ResultType} key={KeyType} id={AssetId}", typeof(T).Name, assetKey.GetType().Name, id);
+                    throw new InvalidOperationException($"No loader registered for result={typeof(T).Name} key={assetKey.GetType().Name}.");
+                }
+
+                startLoad = true;
+                logger.LogDebug("Acquire miss id={AssetId} resultType={ResultType} keyType={KeyType} -> scheduling load", id, typeof(T).Name, assetKey.GetType().Name);
+            }
+        }
+
+        if (startLoad) {
+            // Kick loading outside lock.
+            logger.LogTrace("Load kick id={AssetId} adapter={Adapter}", id, adapter!.GetType().Name);
+            LoadCoreAsync(entry, adapter, assetKey, CancellationToken.None).Forget();
+        }
+
+        // Await load completion (deduped) or react to cancellation.
+        try {
+            await entry.LoadTcs.Task.AttachExternalCancellation(cancellationToken);
+        } catch (OperationCanceledException) {
+            logger.LogDebug("Acquire canceled id={AssetId}", id);
+            // Balance our early RefCount++ if caller cancels or load fails.
+            Release(entry);
+            throw;
+        } catch (Exception ex) {
+            logger.LogError(ex, "Acquire failed id={AssetId}", id);
+            // Balance our early RefCount++ if caller cancels or load fails.
+            Release(entry);
+            throw;
+        }
+
+        // Success -> return handle tied to this entry.
+        logger.LogTrace("Acquire completed id={AssetId} refCount={RefCount}", id, entry.ReferenceCount);
+        return new AssetHandle<T>(this, entry);
+    }
+
+    internal void Retain(AssetEntry entry) {
+        // Called by handle.Clone/Retain. Also cancels pending disposal.
+        lock (m_Gate) {
+            if (entry.Removed) {
+                throw new ObjectDisposedException($"Entry {entry.Id} removed.");
+            }
+
+            var hadPendingDispose = entry.DisposeCts != null;
+            entry.DisposeCts?.Cancel();
+            entry.DisposeCts?.Dispose();
+            entry.DisposeCts = null;
+            Interlocked.Increment(ref entry.ReferenceCount);
+            logger.LogTrace("Retain id={AssetId} refCount={RefCount} revivedPendingDispose={Revived}", entry.Id, entry.ReferenceCount, hadPendingDispose);
+        }
+    }
+
+    internal void Release(AssetEntry entry) {
+        var newCount = Interlocked.Decrement(ref entry.ReferenceCount);
+        logger.LogTrace("Release id={AssetId} refCount={RefCount}", entry.Id, newCount);
+        if (newCount < 0) {
+            // Should never happen; debug aid.
+            Interlocked.Exchange(ref entry.ReferenceCount, 0);
+            logger.LogError("Asset '{EntryId}' reference count went negative.", entry.Id);
+            return;
+        }
+
+        if (newCount == 0) {
+            ScheduleDelayedDispose(entry);
+        }
+    }
+
+    private void ScheduleDelayedDispose(AssetEntry entry) {
+        CancellationTokenSource? cts;
+        lock (m_Gate) {
+            if (entry.Removed) {
+                logger.LogTrace("ScheduleDispose skipped (removed) id={AssetId}", entry.Id);
+                return; // already removed or disposing
+            }
+
+            if (entry.DisposeCts != null) {
+                logger.LogTrace("ScheduleDispose skipped (already scheduled) id={AssetId}", entry.Id);
+                return; // already scheduled
+            }
+
+            cts = new CancellationTokenSource();
+            entry.DisposeCts = cts;
+        }
+
+        logger.LogDebug("Dispose scheduled id={AssetId} delayMs={Delay}", entry.Id, (int)m_KeepAliveOnZeroRefs.TotalMilliseconds);
+        DelayedDisposeAsync(entry, cts).Forget();
+    }
+
+    private async UniTaskVoid DelayedDisposeAsync(AssetEntry assetEntry, CancellationTokenSource cts) {
+        try {
+            await UniTask.Delay(m_KeepAliveOnZeroRefs, cancellationToken: cts.Token);
+        } catch (OperationCanceledException) {
+            logger.LogTrace("Dispose delay canceled (revived) id={AssetId}", assetEntry.Id);
+            return; // revived
+        } catch (Exception ex) {
+            logger.LogError(ex, "Unexpected error during delay before disposing asset '{EntryId}'.", assetEntry.Id);
+            // If delay failed unexpectedly, proceed to dispose.
+        }
+
+        await DisposeEntryAsync(assetEntry, cts.Token);
+    }
+
+    private async UniTask DisposeEntryAsync(AssetEntry assetEntry, CancellationToken cancellationToken) {
+        // Remove from dictionary first (so re-acquire makes a new entry).
+        lock (m_Gate) {
+            if (assetEntry.Removed) {
+                logger.LogTrace("DisposeEntry: already removed id={AssetId}", assetEntry.Id);
+                return;
+            }
+
+            if (assetEntry.ReferenceCount != 0) {
+                // Revived.
+                assetEntry.DisposeCts?.Dispose();
+                assetEntry.DisposeCts = null;
+                logger.LogTrace("DisposeEntry: revived id={AssetId} refCount={RefCount}", assetEntry.Id, assetEntry.ReferenceCount);
+                return;
+            }
+
+            assetEntry.Removed = true;
+            m_Entries.Remove(assetEntry.Id);
+        }
+
+        logger.LogDebug("Disposing asset id={AssetId}", assetEntry.Id);
+
+        // Dispose dependencies first (reverse order not strictly required but nice if there were creation-order dependencies).
+        if (assetEntry.Dependencies != null) {
+            logger.LogTrace("Disposing {DepCount} dependencies for id={AssetId}", assetEntry.Dependencies.Count, assetEntry.Id);
+            for (var i = assetEntry.Dependencies.Count - 1; i >= 0; i--) {
+                try {
+                    assetEntry.Dependencies[i].Dispose();
+                } catch (Exception ex) {
+                    logger.LogError(ex, "Error disposing dependency of asset '{EntryId}'.", assetEntry.Id);
+                }
+            }
+
+            assetEntry.Dependencies.Clear();
+        }
+
+        var obj = assetEntry.Asset;
+        assetEntry.Asset = null;
+
+        if (obj != null) {
+            try {
+                await UniTask.SwitchToMainThread(cancellationToken);
+                logger.LogTrace("Destroying Unity object for id={AssetId} type={Type}", assetEntry.Id, obj.GetType().Name);
+                obj.DestroyObject();
+                logger.LogTrace("Destroyed Unity object for id={AssetId}", assetEntry.Id);
+            } catch (Exception ex) {
+                logger.LogError(ex, "Error destroying asset object for '{EntryId}'.", assetEntry.Id);
+            }
+        }
+
+        assetEntry.DisposeCts?.Dispose();
+        assetEntry.DisposeCts = null;
+        logger.LogDebug("Disposed asset entry id={AssetId}", assetEntry.Id);
+    }
+
+    private async UniTaskVoid LoadCoreAsync(AssetEntry assetEntry, ILoaderAdapter loaderAdapter, object key, CancellationToken cancellationToken) {
+        var sw = Stopwatch.StartNew();
+        logger.LogDebug("Load start id={AssetId} resultType={ResultType} keyType={KeyType} loader={Loader}", assetEntry.Id, assetEntry.AssetType.Name, key.GetType().Name, loaderAdapter.GetType().Name);
+        try {
+            var (asset, dependencies) = await loaderAdapter.LoadUntypedAsync(this, key, cancellationToken);
+            if (asset == null) {
+                throw new InvalidOperationException($"Loader returned null asset for '{assetEntry.Id}'.");
+            }
+
+            assetEntry.Asset = asset;
+            assetEntry.Dependencies = dependencies;
+
+            assetEntry.LoadTcs.TrySetResult(true);
+
+            // If we were released back to zero while loading, schedule disposal.
+            lock (m_Gate) {
+                if (assetEntry.ReferenceCount == 0) {
+                    logger.LogTrace("Load completed with zero refs; scheduling dispose id={AssetId}", assetEntry.Id);
+                    ScheduleDelayedDispose(assetEntry);
+                }
+            }
+
+            sw.Stop();
+            logger.LogDebug("Load success id={AssetId} elapsedMs={Elapsed} deps={DepCount} assetType={AssetType}", assetEntry.Id, (int)sw.Elapsed.TotalMilliseconds, dependencies.Count, asset.GetType().Name);
+        } catch (OperationCanceledException oce) {
+            assetEntry.LoadTcs.TrySetCanceled(oce.CancellationToken);
+            sw.Stop();
+            logger.LogDebug("Load canceled id={AssetId} elapsedMs={Elapsed}", assetEntry.Id, (int)sw.Elapsed.TotalMilliseconds);
+        } catch (Exception ex) {
+            assetEntry.LoadTcs.TrySetException(ex);
+            sw.Stop();
+            logger.LogError(ex, "Load failed id={AssetId} elapsedMs={Elapsed}", assetEntry.Id, (int)sw.Elapsed.TotalMilliseconds);
+        }
+    }
+
+    public bool TryGetReferenceCount(string id, out int referenceCount) {
+        lock (m_Gate) {
+            if (m_Entries.TryGetValue(id, out var entry)) {
+                referenceCount = entry.ReferenceCount;
+                logger.LogTrace("TryGetReferenceCount hit id={AssetId} refCount={RefCount}", id, referenceCount);
+                return true;
+            }
+        }
+
+        referenceCount = 0;
+        logger.LogTrace("TryGetReferenceCount miss id={AssetId}", id);
+        return false;
+    }
+
+    public void DumpState() {
+        List<(string Id, string Type, int RefCount, bool Removed, bool Loaded, int DepCount, bool PendingDispose)> snapshot;
+        lock (m_Gate) {
+            snapshot = m_Entries.Values
+                .Select(e => (
+                    e.Id,
+                    e.AssetType.Name,
+                    e.ReferenceCount,
+                    e.Removed,
+                    e.Asset != null,
+                    e.Dependencies?.Count ?? 0,
+                    e.DisposeCts != null))
+                .ToList();
+        }
+
+        logger.LogDebug("AssetManager state: entries={Count}", snapshot.Count);
+        foreach (var s in snapshot) {
+            logger.LogDebug(" - id={Id} type={Type} refs={Refs} loaded={Loaded} deps={Deps} pendingDispose={Pend} removed={Removed}", s.Id, s.Type, s.RefCount, s.Loaded, s.DepCount, s.PendingDispose, s.Removed);
+        }
+    }
+
+    public async ValueTask DisposeAsync() {
+        List<AssetEntry> snapshot;
+        lock (m_Gate) {
+            snapshot = new List<AssetEntry>(m_Entries.Values);
+            m_Entries.Clear();
+        }
+
+        logger.LogDebug("AssetManager Dispose: disposing {Count} entries", snapshot.Count);
+
+        foreach (var entry in snapshot) {
+            entry.Removed = true;
+            entry.DisposeCts?.Cancel();
+            entry.DisposeCts?.Dispose();
+        }
+
+        // Dispose synchronously best-effort
+        foreach (var entry in snapshot) {
+            try {
+                await DisposeEntryAsync(entry, CancellationToken.None);
+            } catch (Exception ex) {
+                logger.LogError(ex, "Error disposing asset entry '{EntryId}' during AssetManager.Dispose.", entry.Id);
+            }
+        }
+
+        logger.LogTrace("AssetManager Dispose completed");
+    }
+
+    public void Dispose() {
+        DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    internal sealed class AssetEntry(string id, Type type) {
+        public readonly string Id = id;
+        public readonly Type AssetType = type;
+
+        public volatile Object? Asset;
+        public List<IAssetHandle>? Dependencies;
+
+        public int ReferenceCount; // user handles
+        public readonly UniTaskCompletionSource<bool> LoadTcs = new();
+
+        // Delayed disposal control
+        public CancellationTokenSource? DisposeCts;
+
+        // Marker for removal
+        public volatile bool Removed;
+    }
+}
