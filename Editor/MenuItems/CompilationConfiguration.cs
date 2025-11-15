@@ -6,7 +6,7 @@ namespace Vecerdi.Extensions.UnityCore.Editor.MenuItems;
 /// Configuration for assembly compilation settings.
 /// Create an instance via Assets > Create > Vecerdi > Compilation Configuration.
 /// </summary>
-[CreateAssetMenu(fileName = "CompilationConfiguration", menuName = "Vecerdi.Extensions/Compilation Configuration")]
+[CreateAssetMenu(fileName = "CompilationConfiguration", menuName = "Vecerdi.Extensions/Compilation Configuration", order = -1000)]
 public sealed class CompilationConfiguration : ScriptableObject {
     [Tooltip("Assembly name prefixes that should be treated as first-party assemblies")]
     [SerializeField]
