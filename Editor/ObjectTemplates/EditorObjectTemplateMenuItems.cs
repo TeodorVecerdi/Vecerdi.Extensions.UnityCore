@@ -6,7 +6,7 @@ using Vecerdi.Extensions.Logging;
 namespace Vecerdi.Extensions.UnityCore.Editor.ObjectTemplates;
 
 internal static class EditorObjectTemplateMenuItems {
-    private const string MenuRoot = "GameObject/Media Vault/";
+    private const string MenuRoot = "GameObject/Vecerdi/";
 
     // Automatically generated menu items
     [MenuItem(MenuRoot + "Label", priority = 0)]
