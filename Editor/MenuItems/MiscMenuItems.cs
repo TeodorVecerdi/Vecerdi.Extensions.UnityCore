@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Vecerdi.Extensions.UnityCore.Editor.MenuItems;
 
 public static class MiscMenuItems {
-    [MenuItem("Media Vault/Open Persistent Data Path")]
+    [MenuItem("Vecerdi.Extensions/Open Persistent Data Path")]
     private static void OpenPersistentDataPath() {
         var path = Application.persistentDataPath;
         var firstEntry = Directory.EnumerateFileSystemEntries(path).FirstOrDefault();
