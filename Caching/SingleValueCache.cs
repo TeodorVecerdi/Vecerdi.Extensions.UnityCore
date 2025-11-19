@@ -157,7 +157,6 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
     private static void DisposeEntry(CacheEntry entry) {
         if (entry.Value is IDisposable disposable) {
             disposable.Dispose();
-            Debug.Log($"Disposed cached value of type {typeof(TValue)}.");
         }
     }
 
