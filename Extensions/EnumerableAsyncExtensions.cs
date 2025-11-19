@@ -49,7 +49,15 @@ public static class EnumerableAsyncExtensions {
         return (await source).ToDictionary(keySelector);
     }
 
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this UniTask<List<TValue>> source, Func<TValue, TKey> keySelector) {
+        return (await source).ToDictionary(keySelector);
+    }
+
     public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this UniTask<IEnumerable<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) {
+        return (await source).ToDictionary(keySelector, elementSelector);
+    }
+
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this UniTask<List<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) {
         return (await source).ToDictionary(keySelector, elementSelector);
     }
 }
