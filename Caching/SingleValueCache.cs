@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Caching;
 
@@ -22,6 +23,7 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
             lock (m_Lock) {
                 if (m_Entry is not { } entry) return false;
                 if (IsExpired(entry)) {
+                    DisposeEntry(entry);
                     m_Entry = null;
                     return false;
                 }
@@ -44,6 +46,7 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
             }
 
             if (IsExpired(entry)) {
+                DisposeEntry(entry);
                 m_Entry = null;
                 value = default;
                 return false;
@@ -69,6 +72,10 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
     /// <param name="value">The value to cache.</param>
     public void Set(TValue value) {
         lock (m_Lock) {
+            if (m_Entry is { } oldEntry) {
+                DisposeEntry(oldEntry);
+            }
+
             m_Entry = new CacheEntry(value, DateTimeOffset.UtcNow);
         }
     }
@@ -87,6 +94,10 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
         lock (m_Lock) {
             if (m_Entry is { } entry && !IsExpired(entry)) {
                 return entry.Value;
+            }
+
+            if (m_Entry is { } oldEntry) {
+                DisposeEntry(oldEntry);
             }
 
             var value = valueFactory();
@@ -117,6 +128,10 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
         var value = await valueFactory();
 
         lock (m_Lock) {
+            if (m_Entry is { } oldEntry) {
+                DisposeEntry(oldEntry);
+            }
+
             m_Entry = new CacheEntry(value, DateTimeOffset.UtcNow);
             return value;
         }
@@ -127,12 +142,24 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
     /// </summary>
     public void Clear() {
         lock (m_Lock) {
+            if (m_Entry is { } entry) {
+                DisposeEntry(entry);
+            }
+
             m_Entry = null;
         }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool IsExpired(CacheEntry entry) => DateTimeOffset.UtcNow - entry.Timestamp > m_TimeToLive;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void DisposeEntry(CacheEntry entry) {
+        if (entry.Value is IDisposable disposable) {
+            disposable.Dispose();
+            Debug.Log($"Disposed cached value of type {typeof(TValue)}.");
+        }
+    }
 
     private readonly record struct CacheEntry(TValue Value, DateTimeOffset Timestamp);
 }
