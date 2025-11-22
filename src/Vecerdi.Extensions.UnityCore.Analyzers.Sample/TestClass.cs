@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Vecerdi.Extensions.UnityCore.Events;
+using Vecerdi.Extensions.UnityCore.Notifiable;
 
 namespace Vecerdi.Extensions.UnityCore.Analyzers.Sample;
 
@@ -7,22 +8,37 @@ namespace Vecerdi.Extensions.UnityCore.Analyzers.Sample;
 [SuppressMessage("Style", "IDE1006:Naming Styles")]
 [SuppressMessage("ReSharper", "InconsistentNaming")]
 public partial class TestClass {
-    [SubscribableProperty]
+    // Test PriorityEvent (original functionality)
+    [Subscribable]
     private readonly PriorityEvent m_NoArgs = new();
 
-    [SubscribableProperty]
+    [Subscribable]
     private readonly PriorityEvent<bool> m_HoverStateChanged = new();
 
-    [SubscribableProperty]
+    [Subscribable]
     private readonly PriorityEvent<int> _clickCount = new();
 
-    [SubscribableProperty]
+    [Subscribable]
     private readonly PriorityEvent<string> m_Message = new();
 
-    [SubscribableProperty]
+    [Subscribable]
     private readonly PriorityEvent<int, string> k_TwoArgs = new();
 
     // Test camelCase support
-    [SubscribableProperty]
+    [Subscribable]
     private readonly PriorityEvent<bool> myEvent = new();
+
+    // Test Notifiable support
+    [Subscribable]
+    private readonly Notifiable<int> m_CurrentValue = new(0);
+
+    [Subscribable]
+    private readonly Notifiable<string> _playerName = new("Player");
+
+    // Test custom property names
+    [Subscribable(PropertyName = "CustomName")]
+    private readonly PriorityEvent<bool> m_SomeEvent = new();
+
+    [Subscribable(PropertyName = "ValueUpdated")]
+    private readonly Notifiable<float> m_Health = new(100f);
 }

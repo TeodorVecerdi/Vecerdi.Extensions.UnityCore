@@ -39,6 +39,11 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
                     /// </example>
                     [AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
                     public sealed class SubscribableAttribute : Attribute {
+                        /// <summary>
+                        /// Optional custom property name. If not specified, the name is derived from the field name.
+                        /// </summary>
+                        public string? PropertyName { get; set; }
+                    }
                 }
                 """, Encoding.UTF8));
         });
@@ -54,15 +59,15 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
             .Collect()
             .SelectMany(static (fields, _) => {
                 // Group fields by their containing class
-                var groupedByClass = new Dictionary<INamedTypeSymbol, (ClassDeclarationSyntax ClassSyntax, List<IFieldSymbol> Fields)>(SymbolEqualityComparer.Default);
+                var groupedByClass = new Dictionary<INamedTypeSymbol, (ClassDeclarationSyntax ClassSyntax, List<FieldInfo> Fields)>(SymbolEqualityComparer.Default);
 
-                foreach (var (classSyntax, classSymbol, field) in fields) {
+                foreach (var (classSyntax, classSymbol, fieldInfo) in fields) {
                     if (!groupedByClass.TryGetValue(classSymbol, out var entry)) {
                         entry = (classSyntax, []);
                         groupedByClass[classSymbol] = entry;
                     }
 
-                    entry.Fields.Add(field);
+                    entry.Fields.Add(fieldInfo);
                 }
 
                 return groupedByClass.Select(kvp => (kvp.Value.ClassSyntax, kvp.Key, kvp.Value.Fields));
@@ -72,7 +77,7 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
         context.RegisterSourceOutput(classProvider, static (spc, source) => GenerateCode(spc, source));
     }
 
-    private static (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, IFieldSymbol Field)? GetFieldInfo(GeneratorAttributeSyntaxContext context) {
+    private static (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, FieldInfo FieldInfo)? GetFieldInfo(GeneratorAttributeSyntaxContext context) {
         if (context.TargetNode is not VariableDeclaratorSyntax and not VariableDeclarationSyntax and not FieldDeclarationSyntax)
             return null;
 
@@ -89,10 +94,23 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
         if (context.TargetSymbol is not IFieldSymbol fieldSymbol)
             return null;
 
-        return (classSyntax, classSymbol, fieldSymbol);
+        // Extract custom property name from attribute if specified
+        string? customPropertyName = null;
+        var attribute = context.Attributes.FirstOrDefault();
+        if (attribute is not null) {
+            foreach (var namedArg in attribute.NamedArguments) {
+                if (namedArg is { Key: "PropertyName", Value.Value: string propertyName }) {
+                    customPropertyName = propertyName;
+                    break;
+                }
+            }
+        }
+
+        var fieldInfo = new FieldInfo(fieldSymbol, customPropertyName);
+        return (classSyntax, classSymbol, fieldInfo);
     }
 
-    private static void GenerateCode(SourceProductionContext context, (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, List<IFieldSymbol> Fields) source) {
+    private static void GenerateCode(SourceProductionContext context, (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, List<FieldInfo> Fields) source) {
         var (classSyntax, classSymbol, fields) = source;
 
         // Check if class is partial
@@ -124,12 +142,28 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
         // Track property names to detect collisions
         var propertyNames = new Dictionary<string, IFieldSymbol>();
 
-        foreach (var field in fields) {
+        foreach (var fieldInfo in fields) {
+            var field = fieldInfo.Field;
             var fieldName = field.Name;
-            var propertyName = ConvertFieldNameToPropertyName(fieldName);
 
-            // Emit warning if field name is incompatible
-            if (fieldName == propertyName) {
+            // Determine if field type is PriorityEvent or IReadOnlyNotifiable
+            var fieldType = field.Type;
+            var fieldTypeKind = DetermineFieldTypeKind(fieldType);
+
+            if (fieldTypeKind == FieldTypeKind.Unsupported) {
+                var location = field.Locations.First();
+                var diagnostic = Diagnostic.Create(DiagnosticDescriptors.UnsupportedFieldType, location, fieldName, fieldType.ToDisplayString());
+                context.ReportDiagnostic(diagnostic);
+                continue;
+            }
+
+            // Determine property name
+            var propertyName = !string.IsNullOrEmpty(fieldInfo.CustomPropertyName)
+                ? fieldInfo.CustomPropertyName! // Use custom name if provided
+                : GeneratePropertyName(fieldName, fieldTypeKind); // Auto-generate name based on field name and type
+
+            // Emit warning if field name is incompatible (only for auto-generated names)
+            if (string.IsNullOrEmpty(fieldInfo.CustomPropertyName) && fieldName == propertyName) {
                 var location = field.Locations.First();
                 var diagnostic = Diagnostic.Create(DiagnosticDescriptors.IncompatibleFieldName, location, fieldName);
                 context.ReportDiagnostic(diagnostic);
@@ -139,7 +173,7 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
             }
 
             // Check for property name collision
-            if (propertyNames.TryGetValue(propertyName, out var existingField)) {
+            if (propertyName != null && propertyNames.ContainsKey(propertyName)) {
                 var location = field.Locations.First();
                 var diagnostic = Diagnostic.Create(DiagnosticDescriptors.PropertyNameCollision, location, fieldName, propertyName);
                 context.ReportDiagnostic(diagnostic);
@@ -149,10 +183,11 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
             }
 
             // Register this property name
-            propertyNames[propertyName] = field;
+            if (propertyName != null) {
+                propertyNames[propertyName] = field;
+            }
 
             // Extract generic type arguments from field type
-            var fieldType = field.Type;
             string? genericArguments = null;
             if (fieldType is INamedTypeSymbol namedType) {
                 if (namedType is { IsGenericType: true, TypeArguments.Length: > 0 }) {
@@ -161,14 +196,16 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
                 }
             }
 
-            // Generate property with or without generic arguments
+            // Generate property based on field type
             if (genericArguments != null) {
                 codeBuilder.AppendLine($"        public global::Vecerdi.Extensions.UnityCore.Events.ISubscribable<{genericArguments}> {propertyName} {{");
             } else {
                 codeBuilder.AppendLine($"        public global::Vecerdi.Extensions.UnityCore.Events.ISubscribable {propertyName} {{");
             }
 
-            codeBuilder.AppendLine($"            get => {fieldName};");
+            // Generate getter based on field type kind
+            var getter = fieldTypeKind == FieldTypeKind.Notifiable ? $"{fieldName}.ValueChanged" : fieldName;
+            codeBuilder.AppendLine($"            get => {getter};");
             codeBuilder.AppendLine("            set { }");
             codeBuilder.AppendLine("        }");
         }
@@ -183,6 +220,41 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
         context.AddSource($"{className}.SubscribableProperties.g.cs", SourceText.From(generatedCode, Encoding.UTF8));
     }
 
+    private static FieldTypeKind DetermineFieldTypeKind(ITypeSymbol fieldType) {
+        if (fieldType is not INamedTypeSymbol namedType)
+            return FieldTypeKind.Unsupported;
+
+        // Check if it's PriorityEvent (generic or non-generic)
+        if (namedType.Name == "PriorityEvent")
+            return FieldTypeKind.PriorityEvent;
+
+        // Check if it implements IReadOnlyNotifiable<T>
+        if (ImplementsInterface(namedType, "IReadOnlyNotifiable"))
+            return FieldTypeKind.Notifiable;
+
+        return FieldTypeKind.Unsupported;
+    }
+
+    private static bool ImplementsInterface(ITypeSymbol type, string interfaceName) {
+        foreach (var @interface in type.AllInterfaces) {
+            if (@interface.Name == interfaceName)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static string GeneratePropertyName(string fieldName, FieldTypeKind fieldTypeKind) {
+        var baseName = ConvertFieldNameToPropertyName(fieldName);
+
+        // For Notifiable types, append "Changed" if not using custom name
+        if (fieldTypeKind == FieldTypeKind.Notifiable) {
+            return baseName + "Changed";
+        }
+
+        return baseName;
+    }
+
     private static string ConvertFieldNameToPropertyName(string fieldName) {
         if (fieldName.Length == 0)
             return fieldName;
@@ -195,7 +267,7 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
             // Plain camelCase - no prefix stripping
             return char.ToUpperInvariant(fieldName[0]) + (fieldName.Length > 1 ? fieldName.Substring(1) : string.Empty);
         }
-        
+
         // If first char is not underscore, skip it (it's a prefix char like 'm', 's', 'k', etc.)
         if (fieldName[0] != '_') {
             startIndex = 1;
@@ -219,5 +291,16 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
         if (stripped.Length == 1)
             return char.ToUpperInvariant(stripped[0]).ToString();
         return char.ToUpperInvariant(stripped[0]) + stripped.Substring(1);
+    }
+
+    private enum FieldTypeKind {
+        PriorityEvent,
+        Notifiable,
+        Unsupported,
+    }
+
+    private class FieldInfo(IFieldSymbol field, string? customPropertyName) {
+        public IFieldSymbol Field { get; } = field;
+        public string? CustomPropertyName { get; } = customPropertyName;
     }
 }

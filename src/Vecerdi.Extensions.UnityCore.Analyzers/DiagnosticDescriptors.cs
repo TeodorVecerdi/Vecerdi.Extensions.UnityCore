@@ -6,7 +6,7 @@ public static class DiagnosticDescriptors {
     public static readonly DiagnosticDescriptor NonPartialClass = new(
         "VUC0001",
         "Class must be partial",
-        "Class '{0}' must be declared as partial to use [SubscribableProperty]",
+        "Class '{0}' must be declared as partial to use [Subscribable]",
         DiagnosticCategory.Usage,
         DiagnosticSeverity.Error,
         true
@@ -34,5 +34,14 @@ public static class DiagnosticDescriptors {
         id: "VUC0004",
         suppressedDiagnosticId: "CS4014",
         justification: "MotionHandle instances do not need to be awaited as they're handled by the animation system. If async/await is needed, use .ToUniTask()."
+    );
+
+    public static readonly DiagnosticDescriptor UnsupportedFieldType = new(
+        "VUC0005",
+        "Unsupported field type for [Subscribable]",
+        "Field '{0}' has unsupported type '{1}'. Only PriorityEvent or types implementing IReadOnlyNotifiable<T> are supported.",
+        DiagnosticCategory.Usage,
+        DiagnosticSeverity.Warning,
+        true
     );
 }
