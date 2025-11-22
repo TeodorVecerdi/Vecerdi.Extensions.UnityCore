@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Vecerdi.Extensions.UnityCore.SourceGenerator;
+namespace Vecerdi.Extensions.UnityCore.Analyzers;
 
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MakeClassPartialCodeFixProvider)), Shared]
 public class MakeClassPartialCodeFixProvider : CodeFixProvider {

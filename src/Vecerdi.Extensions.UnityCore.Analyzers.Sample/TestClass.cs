@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Vecerdi.Extensions.UnityCore.Events;
 
-namespace Vecerdi.Extensions.UnityCore.SourceGenerator.Sample;
+namespace Vecerdi.Extensions.UnityCore.Analyzers.Sample;
 
 [SuppressMessage("Performance", "CA1823:Avoid unused private fields")]
 [SuppressMessage("Style", "IDE1006:Naming Styles")]

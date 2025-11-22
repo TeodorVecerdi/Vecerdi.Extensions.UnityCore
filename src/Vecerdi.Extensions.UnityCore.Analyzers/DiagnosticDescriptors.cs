@@ -1,6 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 
-namespace Vecerdi.Extensions.UnityCore.SourceGenerator;
+namespace Vecerdi.Extensions.UnityCore.Analyzers;
 
 public static class DiagnosticDescriptors {
     public static readonly DiagnosticDescriptor NonPartialClass = new(
@@ -28,5 +28,11 @@ public static class DiagnosticDescriptors {
         DiagnosticCategory.Usage,
         DiagnosticSeverity.Warning,
         true
+    );
+
+    public static readonly SuppressionDescriptor SuppressAwaitableMotionHandle = new(
+        id: "VUC0004",
+        suppressedDiagnosticId: "CS4014",
+        justification: "MotionHandle instances do not need to be awaited as they're handled by the animation system. If async/await is needed, use .ToUniTask()."
     );
 }
