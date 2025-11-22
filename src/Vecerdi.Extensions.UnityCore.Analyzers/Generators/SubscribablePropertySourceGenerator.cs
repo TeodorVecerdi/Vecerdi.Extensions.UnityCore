@@ -3,6 +3,10 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static Microsoft.CodeAnalysis.SymbolDisplayGenericsOptions;
+using static Microsoft.CodeAnalysis.SymbolDisplayGlobalNamespaceStyle;
+using static Microsoft.CodeAnalysis.SymbolDisplayMiscellaneousOptions;
+using static Microsoft.CodeAnalysis.SymbolDisplayTypeQualificationStyle;
 
 namespace Vecerdi.Extensions.UnityCore.Analyzers;
 
@@ -241,7 +245,8 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
             string? genericArguments = null;
             if (fieldType is INamedTypeSymbol namedType) {
                 if (namedType is { IsGenericType: true, TypeArguments.Length: > 0 }) {
-                    var typeArgs = namedType.TypeArguments.Select(t => t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+                    var format = new SymbolDisplayFormat(globalNamespaceStyle: Included, typeQualificationStyle: NameAndContainingTypesAndNamespaces, genericsOptions: IncludeTypeParameters, miscellaneousOptions: EscapeKeywordIdentifiers | UseSpecialTypes | IncludeNullableReferenceTypeModifier);
+                    var typeArgs = namedType.TypeArguments.Select(t => t.ToDisplayString(format));
                     genericArguments = string.Join(", ", typeArgs);
                 }
             }

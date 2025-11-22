@@ -41,4 +41,14 @@ public partial class TestClass {
 
     [Subscribable(PropertyName = "ValueUpdated")]
     private readonly Notifiable<float> m_Health = new(100f);
+
+    // Test nullable types
+    [Subscribable]
+    private readonly PriorityEvent<string?> m_NullableString = new();
+
+    [Subscribable]
+    private readonly PriorityEvent<int?> m_NullableInt = new();
+
+    [Subscribable]
+    private readonly Notifiable<object?> m_NullableObject = new(null);
 }
