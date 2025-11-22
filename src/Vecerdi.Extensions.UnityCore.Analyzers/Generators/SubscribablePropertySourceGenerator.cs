@@ -38,7 +38,7 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
                     /// </code>
                     /// </example>
                     [AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
-                    public sealed class SubscribableAttribute : Attribute {
+                    internal sealed class SubscribableAttribute : Attribute {
                         /// <summary>
                         /// Optional custom property name. If not specified, the name is derived from the field name.
                         /// </summary>
