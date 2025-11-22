@@ -1,5 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using Sirenix.OdinInspector;
+﻿using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.UI;
@@ -10,7 +9,7 @@ public sealed class MatchRectTransform : MonoBehaviour {
     [SerializeField, Required] private RectTransform m_Target = null!;
     [SerializeField] private bool m_UpdateInEditor = true;
 
-    [field: MaybeNull] private RectTransform RectTransform => field ??= (RectTransform)transform;
+    private RectTransform RectTransform => field ??= (RectTransform)transform;
 
     public RectTransform Target {
         get => m_Target;

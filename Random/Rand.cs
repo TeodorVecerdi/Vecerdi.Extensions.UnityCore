@@ -1,5 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using UnityEngine;
 using Vecerdi.Extensions.Logging;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
@@ -12,7 +11,6 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         private static readonly Stack<ulong> s_StateStack = new();
         private static uint s_Iterations;
 
-        [field: MaybeNull]
         private static ILogger Logger => field ??= UnityLoggerFactory.CreateLogger(typeof(Rand).FullName ?? nameof(Rand));
 
         static Rand() {
