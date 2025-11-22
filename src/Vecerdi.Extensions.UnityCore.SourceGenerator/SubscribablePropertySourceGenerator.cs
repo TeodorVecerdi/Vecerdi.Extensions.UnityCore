@@ -29,51 +29,68 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
                     /// <code>
                     /// [SubscribableProperty]
                     /// private readonly PriorityEvent&lt;bool&gt; m_HoverStateChanged = new();
-                    /// &nbsp;
-                    /// // Generates:
-                    /// // public ISubscribable&lt;bool&gt; HoverStateChanged {
-                    /// //     get =&gt; m_HoverStateChanged;
-                    /// //     set { }
-                    /// // }
+                    /// </code>
+                    /// Generates:
+                    /// <code>
+                    /// public ISubscribable&lt;bool&gt; HoverStateChanged {
+                    ///     get =&gt; m_HoverStateChanged;
+                    ///     set { }
+                    /// }
                     /// </code>
                     /// </example>
                     [AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
-                    public sealed class SubscribablePropertyAttribute : Attribute;
+                    public sealed class SubscribablePropertyAttribute : Attribute { }
                 }
                 """, Encoding.UTF8));
         });
 
-        // Filter for classes containing fields with the attribute
+        // Filter for fields with the attribute, then group by containing class
         var classProvider = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (node, _) => node is ClassDeclarationSyntax,
-                transform: static (ctx, _) => GetClassForGeneration(ctx))
+            .ForAttributeWithMetadataName(
+                AttributeFullName,
+                predicate: static (node, _) => node is VariableDeclaratorSyntax or VariableDeclarationSyntax or FieldDeclarationSyntax,
+                transform: static (ctx, _) => GetFieldInfo(ctx))
             .Where(static t => t.HasValue)
-            .Select(static (t, _) => t!.Value);
+            .Select(static (t, _) => t!.Value)
+            .Collect()
+            .SelectMany(static (fields, _) => {
+                // Group fields by their containing class
+                var groupedByClass = new Dictionary<INamedTypeSymbol, (ClassDeclarationSyntax ClassSyntax, List<IFieldSymbol> Fields)>(SymbolEqualityComparer.Default);
+
+                foreach (var (classSyntax, classSymbol, field) in fields) {
+                    if (!groupedByClass.TryGetValue(classSymbol, out var entry)) {
+                        entry = (classSyntax, []);
+                        groupedByClass[classSymbol] = entry;
+                    }
+
+                    entry.Fields.Add(field);
+                }
+
+                return groupedByClass.Select(kvp => (kvp.Value.ClassSyntax, kvp.Key, kvp.Value.Fields));
+            });
 
         // Generate code for each class
         context.RegisterSourceOutput(classProvider, static (spc, source) => GenerateCode(spc, source));
     }
 
-    private static (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, List<IFieldSymbol> Fields)? GetClassForGeneration(GeneratorSyntaxContext context) {
-        var classSyntax = (ClassDeclarationSyntax)context.Node;
-        var semanticModel = context.SemanticModel;
-        var classSymbol = semanticModel.GetDeclaredSymbol(classSyntax);
+    private static (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, IFieldSymbol Field)? GetFieldInfo(GeneratorAttributeSyntaxContext context) {
+        if (context.TargetNode is not VariableDeclaratorSyntax and not VariableDeclarationSyntax and not FieldDeclarationSyntax)
+            return null;
+
+        // Get the containing class
+        var classSyntax = context.TargetNode.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+        if (classSyntax is null)
+            return null;
+
+        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classSyntax);
         if (classSymbol is null)
             return null;
 
-        // Collect all fields with the attribute in this class
-        var fields = new List<IFieldSymbol>();
-        foreach (var member in classSymbol.GetMembers()) {
-            if (member is IFieldSymbol field && field.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeFullName)) {
-                fields.Add(field);
-            }
-        }
-
-        if (fields.Count == 0)
+        // context.TargetSymbol is the field symbol
+        if (context.TargetSymbol is not IFieldSymbol fieldSymbol)
             return null;
 
-        return (classSyntax, classSymbol, fields);
+        return (classSyntax, classSymbol, fieldSymbol);
     }
 
     private static void GenerateCode(SourceProductionContext context, (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, List<IFieldSymbol> Fields) source) {
@@ -119,20 +136,26 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
                 continue;
             }
 
-            // Extract generic type argument from field type
+            // Extract generic type arguments from field type
             var fieldType = field.Type;
-            string? genericArgument = null;
-
-            if (fieldType is INamedTypeSymbol namedType && namedType.IsGenericType && namedType.TypeArguments.Length > 0) {
-                genericArgument = namedType.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            string? genericArguments = null;
+            if (fieldType is INamedTypeSymbol namedType) {
+                if (namedType is { IsGenericType: true, TypeArguments.Length: > 0 }) {
+                    var typeArgs = namedType.TypeArguments.Select(t => t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+                    genericArguments = string.Join(", ", typeArgs);
+                }
             }
 
-            if (genericArgument != null) {
-                codeBuilder.AppendLine($"        public global::Vecerdi.Extensions.UnityCore.Events.ISubscribable<{genericArgument}> {propertyName} {{");
-                codeBuilder.AppendLine($"            get => {fieldName};");
-                codeBuilder.AppendLine("            set { }");
-                codeBuilder.AppendLine("        }");
+            // Generate property with or without generic arguments
+            if (genericArguments != null) {
+                codeBuilder.AppendLine($"        public global::Vecerdi.Extensions.UnityCore.Events.ISubscribable<{genericArguments}> {propertyName} {{");
+            } else {
+                codeBuilder.AppendLine($"        public global::Vecerdi.Extensions.UnityCore.Events.ISubscribable {propertyName} {{");
             }
+
+            codeBuilder.AppendLine($"            get => {fieldName};");
+            codeBuilder.AppendLine("            set { }");
+            codeBuilder.AppendLine("        }");
         }
 
         codeBuilder.AppendLine("    }");
@@ -146,16 +169,28 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
     }
 
     private static string ConvertFieldNameToPropertyName(string fieldName) {
-        // Strip common prefixes: _, m_, s_, __, etc.
-        var prefixes = new[] { "m_", "s_", "k_", "u_", "_" };
-        var stripped = fieldName;
+        if (fieldName.Length == 0)
+            return fieldName;
 
-        foreach (var prefix in prefixes) {
-            if (stripped.StartsWith(prefix, StringComparison.Ordinal)) {
-                stripped = stripped.Substring(prefix.Length);
-                break;
-            }
+        var startIndex = 0;
+
+        // Check for pattern: {any char}?{any number of '_'}
+        // If first char is not underscore, skip it (it's a prefix char like 'm', 's', 'k', etc.)
+        if (fieldName[0] != '_') {
+            startIndex = 1;
         }
+
+        // Skip all underscores after the optional prefix char
+        while (startIndex < fieldName.Length && fieldName[startIndex] == '_') {
+            startIndex++;
+        }
+
+        // If we consumed the entire string, return original
+        if (startIndex >= fieldName.Length)
+            return fieldName;
+
+        // Get the remaining part after stripping prefix
+        var stripped = fieldName.Substring(startIndex);
 
         // Convert to PascalCase
         if (stripped.Length == 0)
