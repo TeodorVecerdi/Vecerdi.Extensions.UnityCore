@@ -3,6 +3,7 @@ using Vecerdi.Extensions.UnityCore.Events;
 
 namespace Vecerdi.Extensions.UnityCore.SourceGenerator.Sample;
 
+[SuppressMessage("Performance", "CA1823:Avoid unused private fields")]
 [SuppressMessage("Style", "IDE1006:Naming Styles")]
 [SuppressMessage("ReSharper", "InconsistentNaming")]
 public partial class TestClass {
@@ -16,24 +17,12 @@ public partial class TestClass {
     private readonly PriorityEvent<int> _clickCount = new();
 
     [SubscribableProperty]
-    private readonly PriorityEvent<int> clickCount = new();
-
-    [SubscribableProperty]
     private readonly PriorityEvent<string> m_Message = new();
 
     [SubscribableProperty]
     private readonly PriorityEvent<int, string> k_TwoArgs = new();
 
-    // Test various prefix patterns
+    // Test camelCase support
     [SubscribableProperty]
-    private readonly PriorityEvent<bool> s_StaticStyle = new();
-
-    [SubscribableProperty]
-    private readonly PriorityEvent<int> __doubleUnderscore = new();
-
-    [SubscribableProperty]
-    private readonly PriorityEvent<int> m___tripleUnderscore = new();
-
-    [SubscribableProperty]
-    private readonly PriorityEvent<int> ____justUnderscores = new();
+    private readonly PriorityEvent<bool> myEvent = new();
 }

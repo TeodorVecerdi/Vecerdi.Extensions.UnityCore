@@ -20,4 +20,13 @@ public static class DiagnosticDescriptors {
         DiagnosticSeverity.Warning,
         true
     );
+
+    public static readonly DiagnosticDescriptor PropertyNameCollision = new(
+        "VUC0003",
+        "Property name collision",
+        "Field '{0}' would generate property '{1}' which collides with another field in this class",
+        DiagnosticCategory.Usage,
+        DiagnosticSeverity.Warning,
+        true
+    );
 }

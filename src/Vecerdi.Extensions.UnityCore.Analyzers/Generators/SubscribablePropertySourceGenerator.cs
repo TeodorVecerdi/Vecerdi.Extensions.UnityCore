@@ -122,6 +122,9 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
         codeBuilder.AppendLine($"    {modifiers} class {className}");
         codeBuilder.AppendLine("    {");
 
+        // Track property names to detect collisions
+        var propertyNames = new Dictionary<string, IFieldSymbol>();
+
         foreach (var field in fields) {
             var fieldName = field.Name;
             var propertyName = ConvertFieldNameToPropertyName(fieldName);
@@ -135,6 +138,19 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
                 // Skip generating property for this field
                 continue;
             }
+
+            // Check for property name collision
+            if (propertyNames.TryGetValue(propertyName, out var existingField)) {
+                var location = field.Locations.First();
+                var diagnostic = Diagnostic.Create(DiagnosticDescriptors.PropertyNameCollision, location, fieldName, propertyName);
+                context.ReportDiagnostic(diagnostic);
+
+                // Skip generating property for this field
+                continue;
+            }
+
+            // Register this property name
+            propertyNames[propertyName] = field;
 
             // Extract generic type arguments from field type
             var fieldType = field.Type;
@@ -175,6 +191,12 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
         var startIndex = 0;
 
         // Check for pattern: {any char}?{any number of '_'}
+        // If first char is lowercase AND second char is NOT underscore, it's camelCase - just capitalize it
+        if (char.IsLower(fieldName[0]) && (fieldName.Length == 1 || fieldName[1] != '_')) {
+            // Plain camelCase - no prefix stripping
+            return char.ToUpperInvariant(fieldName[0]) + (fieldName.Length > 1 ? fieldName.Substring(1) : string.Empty);
+        }
+        
         // If first char is not underscore, skip it (it's a prefix char like 'm', 's', 'k', etc.)
         if (fieldName[0] != '_') {
             startIndex = 1;
