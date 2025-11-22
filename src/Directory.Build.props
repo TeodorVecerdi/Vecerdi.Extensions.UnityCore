@@ -19,8 +19,10 @@
 
         <NoWarn>$(NoWarn);
             CA1002; <!-- Do not expose generic lists -->
+            CA1003; <!-- Use generic event handler instances -->
             CA1031; <!-- Do not catch general exception types -->
             CA1034; <!-- Nested types should not be visible -->
+            CA1051; <!-- Do not declare visible instance fields -->
             CA1054; <!-- URI parameters should not be strings -->
             CA1056; <!-- URI properties should not be strings -->
             CA1062; <!-- Validate arguments of public methods -->
@@ -35,6 +37,7 @@
             CA1724; <!-- Type names should not match namespaces -->
             CA1805; <!-- Do not initialize unnecessarily -->
             CA1812; <!-- Avoid uninstantiated internal classes -->
+            CA1815; <!-- Override equals and operator equals on value types -->
             CA1819; <!-- Properties should not return arrays -->
             CA1848; <!-- Use the LoggerMessage delegates -->
             CA1852; <!-- Seal internal types -->

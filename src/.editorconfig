@@ -133,6 +133,9 @@ csharp_style_throw_expression = true:suggestion
 csharp_style_unused_value_assignment_preference = discard_variable:suggestion
 csharp_style_unused_value_expression_statement_preference = discard_variable:suggestion
 
+# IDE0058: Expression value is never used
+dotnet_diagnostic.IDE0058.severity = none
+
 # Initializer preferences
 resharper_csharp_place_simple_initializer_on_single_line = true
 resharper_csharp_max_initializer_elements_on_line = 1
