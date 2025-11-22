@@ -1,2 +1,2 @@
-$env:PROJECT_NAME_SRC_DIR = Join-Path -Path $PSScriptRoot -ChildPath "../../"
-$env:PROJECT_NAME_ACTIVATED = $true
+$env:VEUC_SG_SRC_DIR = Join-Path -Path $PSScriptRoot -ChildPath "../../"
+$env:VEUC_SG_ACTIVATED = $true
