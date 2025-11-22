@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-namespace Vecerdi.Extensions.UnityCore.SourceGenerator;
+namespace Vecerdi.Extensions.UnityCore.Analyzers;
 
 /// <summary>
 /// Suppresses CS4014 (Because this call is not awaited, execution of the current method continues before the call is completed)
