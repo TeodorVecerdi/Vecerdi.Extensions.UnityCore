@@ -2,17 +2,11 @@
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
+<!--        <NoWarn>$(NoWarn);CS0739</NoWarn>-->
     </PropertyGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\Vecerdi.Extensions.API\Vecerdi.Extensions.API.csproj"/>
         <ProjectReference Include="..\Vecerdi.Extensions.UnityCore.SourceGenerator\Vecerdi.Extensions.UnityCore.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="PolySharp">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
     </ItemGroup>
 </Project>
