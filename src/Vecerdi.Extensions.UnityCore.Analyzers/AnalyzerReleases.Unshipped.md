@@ -1,12 +1,1 @@
 ; Unshipped analyzer release
-### New Rules
-Rule ID | Category | Severity | Notes 
---------|----------|----------|-------
-VUC0001 | Usage | Error    | Class must be partial to use [SubscribableProperty]
-VUC0002 | Usage | Warning  | Field name is incompatible with property naming conventions
-VUC0003 | Usage | Warning  | Property name collision between fields
-
-### New Suppressions
-Rule ID  | Suppressed ID | Justification
----------|---------------|---------------
-VUC1001  | CS4014        | MotionHandle instances do not need to be awaited
