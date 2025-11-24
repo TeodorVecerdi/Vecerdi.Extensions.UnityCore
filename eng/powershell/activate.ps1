@@ -2,7 +2,9 @@ $scriptsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $scriptFiles = @(
     "$scriptsDir/env.ps1",
     "$scriptsDir/locations.ps1",
-    "$scriptsDir/run.ps1"
+    "$scriptsDir/run.ps1",
+    "$scriptsDir/git.ps1",
+    "$scriptsDir/pr.ps1"
 )
 
 foreach ($script in $scriptFiles) {
