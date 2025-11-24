@@ -10,7 +10,7 @@ namespace Vecerdi.Extensions.UnityCore.Analyzers;
 
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MakeClassPartialCodeFixProvider)), Shared]
 public class MakeClassPartialCodeFixProvider : CodeFixProvider {
-    public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create("VSP0001");
+    public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(DiagnosticIds.NonPartialClass);
 
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 
