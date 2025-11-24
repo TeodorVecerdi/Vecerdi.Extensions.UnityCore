@@ -4,7 +4,7 @@ namespace Vecerdi.Extensions.UnityCore.Analyzers;
 
 public static class DiagnosticDescriptors {
     public static readonly DiagnosticDescriptor NonPartialClass = new(
-        "VUC0001",
+        DiagnosticIds.NonPartialClass,
         "Class must be partial",
         "Class '{0}' must be declared as partial to use [Subscribable]",
         DiagnosticCategory.Usage,
@@ -13,7 +13,7 @@ public static class DiagnosticDescriptors {
     );
 
     public static readonly DiagnosticDescriptor IncompatibleFieldName = new(
-        "VUC0002",
+        DiagnosticIds.IncompatibleFieldName,
         "Field name is incompatible with property name",
         "Field '{0}' has a name that is incompatible with property naming conventions (missing prefix like 'm_', '_', etc.)",
         DiagnosticCategory.Usage,
@@ -22,7 +22,7 @@ public static class DiagnosticDescriptors {
     );
 
     public static readonly DiagnosticDescriptor PropertyNameCollision = new(
-        "VUC0003",
+        DiagnosticIds.PropertyNameCollision,
         "Property name collision",
         "Field '{0}' would generate property '{1}' which collides with another field in this class",
         DiagnosticCategory.Usage,
@@ -31,13 +31,13 @@ public static class DiagnosticDescriptors {
     );
 
     public static readonly SuppressionDescriptor SuppressAwaitableMotionHandle = new(
-        id: "VUC0004",
+        id: DiagnosticIds.SuppressAwaitableMotionHandle,
         suppressedDiagnosticId: "CS4014",
         justification: "MotionHandle instances do not need to be awaited as they're handled by the animation system. If async/await is needed, use .ToUniTask()."
     );
 
     public static readonly DiagnosticDescriptor UnsupportedFieldType = new(
-        "VUC0005",
+        DiagnosticIds.UnsupportedFieldType,
         "Unsupported field type for [Subscribable]",
         "Field '{0}' has unsupported type '{1}'. Only PriorityEvent or types implementing IReadOnlyNotifiable<T> are supported.",
         DiagnosticCategory.Usage,

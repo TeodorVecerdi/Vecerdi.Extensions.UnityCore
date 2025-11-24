@@ -3,7 +3,7 @@
   "profiles": {
     "DebugRoslynSourceGenerator": {
       "commandName": "DebugRoslynComponent",
-      "targetProject": "../Vecerdi.Extensions.UnityCore.SourceGenerator.Sample/Vecerdi.Extensions.UnityCore.SourceGenerator.Sample.csproj"
+      "targetProject": "../Vecerdi.Extensions.UnityCore.Analyzers.Sample/Vecerdi.Extensions.UnityCore.Analyzers.Sample.csproj"
     }
   }
 }
