@@ -2,7 +2,6 @@
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path="Directory.Build.props" />
-    <File Path="Directory.Packages.props" />
   </Folder>
   <Project Path="Vecerdi.Extensions.API/Vecerdi.Extensions.API.csproj" />
   <Project Path="Vecerdi.Extensions.UnityCore.Analyzers.Sample/Vecerdi.Extensions.UnityCore.Analyzers.Sample.csproj" />
