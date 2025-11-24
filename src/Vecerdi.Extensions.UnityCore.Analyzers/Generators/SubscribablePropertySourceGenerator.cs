@@ -209,11 +209,6 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
         var propertyNames = new Dictionary<string, IFieldSymbol>();
         var needsNewline = false;
         foreach (var fieldInfo in fields) {
-            if (needsNewline) {
-                codeBuilder.AppendLine();
-                needsNewline = false;
-            }
-
             var field = fieldInfo.Field;
             var fieldName = field.Name;
 
@@ -276,6 +271,10 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
                 var format = new SymbolDisplayFormat(globalNamespaceStyle: Included, typeQualificationStyle: NameAndContainingTypesAndNamespaces, genericsOptions: IncludeTypeParameters, miscellaneousOptions: EscapeKeywordIdentifiers | UseSpecialTypes | IncludeNullableReferenceTypeModifier);
                 var typeArgs = genericTypeSymbol.TypeArguments.Select(t => t.ToDisplayString(format));
                 genericArguments = string.Join(", ", typeArgs);
+            }
+
+            if (needsNewline) {
+                codeBuilder.AppendLine();
             }
 
             // Generate property based on field type
