@@ -55,7 +55,6 @@ public static class EnumerableExtensions {
         }
     }
 
-#nullable disable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsEmptyArray<TSource>(IEnumerable<TSource> source) {
         return source is TSource[] { Length: 0 };
@@ -69,6 +68,4 @@ public static class EnumerableExtensions {
             yield return (index, item);
         }
     }
-    // ReSharper disable once UnusedNullableDirective
-#nullable enable
 }
