@@ -15,13 +15,13 @@ public interface ISubscribable<in T1, in T2> {
 }
 
 public class PriorityEvent : ISubscribable {
-    public void InvokeEvent() { }
+    public void InvokeEvent() => throw null!;
 }
 
 public class PriorityEvent<T> : ISubscribable<T> {
-    public void InvokeEvent(T arg) { }
+    public void InvokeEvent(T arg) => throw null!;
 }
 
 public class PriorityEvent<T1, T2> : ISubscribable<T1, T2> {
-    public void InvokeEvent(T1 arg1, T2 arg2) { }
+    public void InvokeEvent(T1 arg1, T2 arg2) => throw null!;
 }
