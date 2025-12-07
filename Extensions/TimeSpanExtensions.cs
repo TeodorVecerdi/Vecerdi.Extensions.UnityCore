@@ -1,5 +1,4 @@
 ﻿using Humanizer;
-using Humanizer.Localisation;
 
 namespace Vecerdi.Extensions.UnityCore.Extensions;
 
