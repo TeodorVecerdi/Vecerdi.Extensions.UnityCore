@@ -1,7 +1,5 @@
-using System;
 using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
-
 using NotNullAttribute = System.Diagnostics.CodeAnalysis.NotNullAttribute;
 using DoesNotReturnAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute;
 using DoesNotReturnIfAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnIfAttribute;
@@ -13,7 +11,7 @@ namespace Vecerdi.Extensions.UnityCore.Polyfills;
 /// These extensions enable the same API surface as modern .NET while maintaining compatibility.
 /// </summary>
 public static class ThrowHelpers {
-    #region ArgumentNullException
+#region ArgumentNullException
 
     extension(ArgumentNullException) {
         /// <summary>
@@ -68,9 +66,9 @@ public static class ThrowHelpers {
         private static void Throw(string? paramName) => throw new ArgumentNullException(paramName);
     }
 
-    #endregion
+#endregion
 
-    #region ArgumentException
+#region ArgumentException
 
     extension(ArgumentException) {
         /// <summary>
@@ -120,9 +118,9 @@ public static class ThrowHelpers {
         }
     }
 
-    #endregion
+#endregion
 
-    #region ArgumentOutOfRangeException
+#region ArgumentOutOfRangeException
 
     extension(ArgumentOutOfRangeException) {
         /// <summary>
@@ -450,9 +448,9 @@ public static class ThrowHelpers {
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be greater than '{other}'.");
     }
 
-    #endregion
+#endregion
 
-    #region ObjectDisposedException
+#region ObjectDisposedException
 
     extension(ObjectDisposedException) {
         /// <summary>
@@ -494,5 +492,5 @@ public static class ThrowHelpers {
             throw new ObjectDisposedException(type.FullName);
     }
 
-    #endregion
+#endregion
 }
