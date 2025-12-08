@@ -1,9 +1,9 @@
 ﻿using LitMotion;
 using LitMotion.Adapters;
 using LitMotion.Extensions;
+using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Tweening;
 using Vecerdi.Extensions.UnityCore.UI.Interfaces;
-using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.UI;
 

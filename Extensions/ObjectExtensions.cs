@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Extensions;
 
-public static partial class ObjectExtensions {
+public static class ObjectExtensions {
     [ContractAnnotation("null => null; notnull => notnull")]
     public static T? OrNull<T>(this T? obj) where T : class {
         if (obj is Object unityObj)

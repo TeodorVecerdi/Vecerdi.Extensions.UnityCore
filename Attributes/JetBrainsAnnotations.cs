@@ -53,7 +53,7 @@ namespace JetBrains.Annotations;
 /// <seealso cref="StringFormatMethodAttribute"/>
 [AttributeUsage(AttributeTargets.Parameter)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class StructuredMessageTemplateAttribute : Attribute {}
+public sealed class StructuredMessageTemplateAttribute : Attribute { }
 
 /// <summary>
 /// Indicates that the integral value falls into the specified interval.
@@ -72,30 +72,25 @@ public sealed class StructuredMessageTemplateAttribute : Attribute {}
     AttributeTargets.Method | AttributeTargets.Delegate,
     AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class ValueRangeAttribute : Attribute
-{
+public sealed class ValueRangeAttribute : Attribute {
     public object From { get; }
     public object To { get; }
 
-    public ValueRangeAttribute(long from, long to)
-    {
+    public ValueRangeAttribute(long from, long to) {
         From = from;
         To = to;
     }
 
-    public ValueRangeAttribute(ulong from, ulong to)
-    {
+    public ValueRangeAttribute(ulong from, ulong to) {
         From = from;
         To = to;
     }
 
-    public ValueRangeAttribute(long value)
-    {
+    public ValueRangeAttribute(long value) {
         From = To = value;
     }
 
-    public ValueRangeAttribute(ulong value)
-    {
+    public ValueRangeAttribute(ulong value) {
         From = To = value;
     }
 }
@@ -142,12 +137,10 @@ public sealed class InvokerParameterNameAttribute : Attribute { }
 /// </code></example>
 [AttributeUsage(AttributeTargets.All)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class LocalizationRequiredAttribute : Attribute
-{
+public sealed class LocalizationRequiredAttribute : Attribute {
     public LocalizationRequiredAttribute() : this(true) { }
 
-    public LocalizationRequiredAttribute(bool required)
-    {
+    public LocalizationRequiredAttribute(bool required) {
         Required = required;
     }
 
@@ -189,8 +182,7 @@ public sealed class CannotApplyEqualityOperatorAttribute : Attribute { }
 /// </summary>
 [AttributeUsage(AttributeTargets.Parameter)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class InstantHandleAttribute : Attribute
-{
+public sealed class InstantHandleAttribute : Attribute {
     /// <summary>
     /// Requires the method invocation to be used under the <c>await</c> expression for this attribute to take effect.
     /// Can be used for delegate/enumerable parameters of <c>async</c> methods.
@@ -233,15 +225,12 @@ public sealed class PureAttribute : Attribute { }
     AttributeTargets.Class | AttributeTargets.Struct |
     AttributeTargets.Constructor | AttributeTargets.Method | AttributeTargets.Parameter)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class MustDisposeResourceAttribute : Attribute
-{
-    public MustDisposeResourceAttribute()
-    {
+public sealed class MustDisposeResourceAttribute : Attribute {
+    public MustDisposeResourceAttribute() {
         Value = true;
     }
 
-    public MustDisposeResourceAttribute(bool value)
-    {
+    public MustDisposeResourceAttribute(bool value) {
         Value = value;
     }
 
@@ -284,8 +273,7 @@ public sealed class HandlesResourceDisposalAttribute : Attribute { }
 /// </remarks>
 [AttributeUsage(AttributeTargets.Parameter)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class RequireStaticDelegateAttribute : Attribute
-{
+public sealed class RequireStaticDelegateAttribute : Attribute {
     public bool IsError { get; set; }
 }
 
@@ -337,8 +325,7 @@ public sealed class ProvidesContextAttribute : Attribute { }
 /// </example>
 [AttributeUsage(AttributeTargets.Method)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class SourceTemplateAttribute : Attribute
-{
+public sealed class SourceTemplateAttribute : Attribute {
     /// <summary>
     /// Allows specifying the expression to capture for template execution if more than one expression
     /// is available at the expansion point.
@@ -351,8 +338,7 @@ public sealed class SourceTemplateAttribute : Attribute
 /// Provides a value for the <see cref="SourceTemplateAttribute"/> to define how to capture
 /// the expression at the point of expansion
 /// </summary>
-public enum SourceTemplateTargetExpression
-{
+public enum SourceTemplateTargetExpression {
     /// <summary>Selects inner expression</summary>
     /// <example><c>value > 42.{caret}</c> captures <c>42</c></example>
     /// <example><c>_args = args.{caret}</c> captures <c>args</c></example>
@@ -361,7 +347,7 @@ public enum SourceTemplateTargetExpression
     /// <summary>Selects outer expression</summary>
     /// <example><c>value > 42.{caret}</c> captures <c>value > 42</c></example>
     /// <example><c>_args = args.{caret}</c> captures whole assignment</example>
-    Outer = 1
+    Outer = 1,
 }
 
 /// <summary>
@@ -394,8 +380,7 @@ public enum SourceTemplateTargetExpression
 /// </example>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Method, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class MacroAttribute : Attribute
-{
+public sealed class MacroAttribute : Attribute {
     /// <summary>
     /// Allows specifying a macro that will be executed for a <see cref="SourceTemplateAttribute">source template</see>
     /// parameter when the template is expanded.
@@ -467,13 +452,12 @@ public sealed class RegexPatternAttribute : Attribute { }
 /// <summary>
 /// Language of the injected code fragment inside a string literal marked by the <see cref="LanguageInjectionAttribute"/>.
 /// </summary>
-public enum InjectedLanguage
-{
+public enum InjectedLanguage {
     CSS = 0,
     HTML = 1,
     JAVASCRIPT = 2,
     JSON = 3,
-    XML = 4
+    XML = 4,
 }
 
 /// <summary>
@@ -493,15 +477,12 @@ public enum InjectedLanguage
 /// </code></example>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Field | AttributeTargets.Property | AttributeTargets.ReturnValue)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class LanguageInjectionAttribute : Attribute
-{
-    public LanguageInjectionAttribute(InjectedLanguage injectedLanguage)
-    {
+public sealed class LanguageInjectionAttribute : Attribute {
+    public LanguageInjectionAttribute(InjectedLanguage injectedLanguage) {
         InjectedLanguage = injectedLanguage;
     }
 
-    public LanguageInjectionAttribute([NotNull] string injectedLanguage)
-    {
+    public LanguageInjectionAttribute([NotNull] string injectedLanguage) {
         InjectedLanguageName = injectedLanguage;
     }
 
@@ -695,10 +676,8 @@ public sealed class NoReorderAttribute : Attribute { }
     AllowMultiple = true,
     Inherited = false)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class CodeTemplateAttribute : Attribute
-{
-    public CodeTemplateAttribute(string searchTemplate)
-    {
+public sealed class CodeTemplateAttribute : Attribute {
+    public CodeTemplateAttribute(string searchTemplate) {
         SearchTemplate = searchTemplate;
     }
 
@@ -763,18 +742,14 @@ public sealed class CodeTemplateAttribute : Attribute
 /// </summary>
 [AttributeUsage(AttributeTargets.Parameter)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class IgnoreSpellingAndGrammarErrorsAttribute : Attribute
-{
-}
+public sealed class IgnoreSpellingAndGrammarErrorsAttribute : Attribute { }
 
 #region ASP.NET
 
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspChildControlTypeAttribute : Attribute
-{
-    public AspChildControlTypeAttribute([NotNull] string tagName, [NotNull] Type controlType)
-    {
+public sealed class AspChildControlTypeAttribute : Attribute {
+    public AspChildControlTypeAttribute([NotNull] string tagName, [NotNull] Type controlType) {
         TagName = tagName;
         ControlType = controlType;
     }
@@ -798,10 +773,8 @@ public sealed class AspMethodPropertyAttribute : Attribute { }
 
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspRequiredAttributeAttribute : Attribute
-{
-    public AspRequiredAttributeAttribute([NotNull] string attribute)
-    {
+public sealed class AspRequiredAttributeAttribute : Attribute {
+    public AspRequiredAttributeAttribute([NotNull] string attribute) {
         Attribute = attribute;
     }
 
@@ -810,12 +783,10 @@ public sealed class AspRequiredAttributeAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Property)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspTypePropertyAttribute : Attribute
-{
+public sealed class AspTypePropertyAttribute : Attribute {
     public bool CreateConstructorReferences { get; }
 
-    public AspTypePropertyAttribute(bool createConstructorReferences)
-    {
+    public AspTypePropertyAttribute(bool createConstructorReferences) {
         CreateConstructorReferences = createConstructorReferences;
     }
 }
@@ -826,10 +797,8 @@ public sealed class AspTypePropertyAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcAreaMasterLocationFormatAttribute : Attribute
-{
-    public AspMvcAreaMasterLocationFormatAttribute([NotNull] string format)
-    {
+public sealed class AspMvcAreaMasterLocationFormatAttribute : Attribute {
+    public AspMvcAreaMasterLocationFormatAttribute([NotNull] string format) {
         Format = format;
     }
 
@@ -838,10 +807,8 @@ public sealed class AspMvcAreaMasterLocationFormatAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcAreaPartialViewLocationFormatAttribute : Attribute
-{
-    public AspMvcAreaPartialViewLocationFormatAttribute([NotNull] string format)
-    {
+public sealed class AspMvcAreaPartialViewLocationFormatAttribute : Attribute {
+    public AspMvcAreaPartialViewLocationFormatAttribute([NotNull] string format) {
         Format = format;
     }
 
@@ -850,10 +817,8 @@ public sealed class AspMvcAreaPartialViewLocationFormatAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcAreaViewComponentViewLocationFormatAttribute : Attribute
-{
-    public AspMvcAreaViewComponentViewLocationFormatAttribute([NotNull] string format)
-    {
+public sealed class AspMvcAreaViewComponentViewLocationFormatAttribute : Attribute {
+    public AspMvcAreaViewComponentViewLocationFormatAttribute([NotNull] string format) {
         Format = format;
     }
 
@@ -862,10 +827,8 @@ public sealed class AspMvcAreaViewComponentViewLocationFormatAttribute : Attribu
 
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcAreaViewLocationFormatAttribute : Attribute
-{
-    public AspMvcAreaViewLocationFormatAttribute([NotNull] string format)
-    {
+public sealed class AspMvcAreaViewLocationFormatAttribute : Attribute {
+    public AspMvcAreaViewLocationFormatAttribute([NotNull] string format) {
         Format = format;
     }
 
@@ -874,10 +837,8 @@ public sealed class AspMvcAreaViewLocationFormatAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcMasterLocationFormatAttribute : Attribute
-{
-    public AspMvcMasterLocationFormatAttribute([NotNull] string format)
-    {
+public sealed class AspMvcMasterLocationFormatAttribute : Attribute {
+    public AspMvcMasterLocationFormatAttribute([NotNull] string format) {
         Format = format;
     }
 
@@ -886,10 +847,8 @@ public sealed class AspMvcMasterLocationFormatAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcPartialViewLocationFormatAttribute : Attribute
-{
-    public AspMvcPartialViewLocationFormatAttribute([NotNull] string format)
-    {
+public sealed class AspMvcPartialViewLocationFormatAttribute : Attribute {
+    public AspMvcPartialViewLocationFormatAttribute([NotNull] string format) {
         Format = format;
     }
 
@@ -898,10 +857,8 @@ public sealed class AspMvcPartialViewLocationFormatAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcViewComponentViewLocationFormatAttribute : Attribute
-{
-    public AspMvcViewComponentViewLocationFormatAttribute([NotNull] string format)
-    {
+public sealed class AspMvcViewComponentViewLocationFormatAttribute : Attribute {
+    public AspMvcViewComponentViewLocationFormatAttribute([NotNull] string format) {
         Format = format;
     }
 
@@ -910,10 +867,8 @@ public sealed class AspMvcViewComponentViewLocationFormatAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcViewLocationFormatAttribute : Attribute
-{
-    public AspMvcViewLocationFormatAttribute([NotNull] string format)
-    {
+public sealed class AspMvcViewLocationFormatAttribute : Attribute {
+    public AspMvcViewLocationFormatAttribute([NotNull] string format) {
         Format = format;
     }
 
@@ -928,12 +883,10 @@ public sealed class AspMvcViewLocationFormatAttribute : Attribute
 /// </summary>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Method | AttributeTargets.Field | AttributeTargets.Property)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcActionAttribute : Attribute
-{
+public sealed class AspMvcActionAttribute : Attribute {
     public AspMvcActionAttribute() { }
 
-    public AspMvcActionAttribute([NotNull] string anonymousProperty)
-    {
+    public AspMvcActionAttribute([NotNull] string anonymousProperty) {
         AnonymousProperty = anonymousProperty;
     }
 
@@ -947,12 +900,10 @@ public sealed class AspMvcActionAttribute : Attribute
 /// </summary>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Field | AttributeTargets.Property)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcAreaAttribute : Attribute
-{
+public sealed class AspMvcAreaAttribute : Attribute {
     public AspMvcAreaAttribute() { }
 
-    public AspMvcAreaAttribute([NotNull] string anonymousProperty)
-    {
+    public AspMvcAreaAttribute([NotNull] string anonymousProperty) {
         AnonymousProperty = anonymousProperty;
     }
 
@@ -967,12 +918,10 @@ public sealed class AspMvcAreaAttribute : Attribute
 /// </summary>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Method | AttributeTargets.Field | AttributeTargets.Property)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMvcControllerAttribute : Attribute
-{
+public sealed class AspMvcControllerAttribute : Attribute {
     public AspMvcControllerAttribute() { }
 
-    public AspMvcControllerAttribute([NotNull] string anonymousProperty)
-    {
+    public AspMvcControllerAttribute([NotNull] string anonymousProperty) {
         AnonymousProperty = anonymousProperty;
     }
 
@@ -1107,13 +1056,11 @@ public sealed class RouteTemplateAttribute : Attribute { }
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class RouteParameterConstraintAttribute : Attribute
-{
+public sealed class RouteParameterConstraintAttribute : Attribute {
     [NotNull] public string ConstraintName { get; }
     [CanBeNull] public Type ProposedType { get; set; }
 
-    public RouteParameterConstraintAttribute([NotNull] string constraintName)
-    {
+    public RouteParameterConstraintAttribute([NotNull] string constraintName) {
         ConstraintName = constraintName;
     }
 }
@@ -1127,12 +1074,10 @@ public sealed class RouteParameterConstraintAttribute : Attribute
 /// </remarks>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Field | AttributeTargets.Property)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class UriStringAttribute : Attribute
-{
+public sealed class UriStringAttribute : Attribute {
     public UriStringAttribute() { }
 
-    public UriStringAttribute(string httpVerb)
-    {
+    public UriStringAttribute(string httpVerb) {
         HttpVerb = httpVerb;
     }
 
@@ -1148,12 +1093,10 @@ public sealed class UriStringAttribute : Attribute
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspRouteConventionAttribute : Attribute
-{
+public sealed class AspRouteConventionAttribute : Attribute {
     public AspRouteConventionAttribute() { }
 
-    public AspRouteConventionAttribute(string predefinedPattern)
-    {
+    public AspRouteConventionAttribute(string predefinedPattern) {
         PredefinedPattern = predefinedPattern;
     }
 
@@ -1197,8 +1140,7 @@ public sealed class AspRouteVerbsAttribute : Attribute { }
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspAttributeRoutingAttribute : Attribute
-{
+public sealed class AspAttributeRoutingAttribute : Attribute {
     public string HttpVerb { get; set; }
 }
 
@@ -1211,8 +1153,7 @@ public sealed class AspAttributeRoutingAttribute : Attribute
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMinimalApiDeclarationAttribute : Attribute
-{
+public sealed class AspMinimalApiDeclarationAttribute : Attribute {
     public string HttpVerb { get; set; }
 }
 
@@ -1239,8 +1180,7 @@ public sealed class AspMinimalApiHandlerAttribute : Attribute { }
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class AspMinimalApiImplicitEndpointDeclarationAttribute : Attribute
-{
+public sealed class AspMinimalApiImplicitEndpointDeclarationAttribute : Attribute {
     public string HttpVerb { get; set; }
 
     public string RouteTemplate { get; set; }
@@ -1259,12 +1199,10 @@ public sealed class AspMinimalApiImplicitEndpointDeclarationAttribute : Attribut
 
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.Field)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class HtmlElementAttributesAttribute : Attribute
-{
+public sealed class HtmlElementAttributesAttribute : Attribute {
     public HtmlElementAttributesAttribute() { }
 
-    public HtmlElementAttributesAttribute([NotNull] string name)
-    {
+    public HtmlElementAttributesAttribute([NotNull] string name) {
         Name = name;
     }
 
@@ -1273,10 +1211,8 @@ public sealed class HtmlElementAttributesAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Field | AttributeTargets.Property)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class HtmlAttributeValueAttribute : Attribute
-{
-    public HtmlAttributeValueAttribute([NotNull] string name)
-    {
+public sealed class HtmlAttributeValueAttribute : Attribute {
+    public HtmlAttributeValueAttribute([NotNull] string name) {
         Name = name;
     }
 
@@ -1294,10 +1230,8 @@ public sealed class RazorSectionAttribute : Attribute { }
 
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class RazorImportNamespaceAttribute : Attribute
-{
-    public RazorImportNamespaceAttribute([NotNull] string name)
-    {
+public sealed class RazorImportNamespaceAttribute : Attribute {
+    public RazorImportNamespaceAttribute([NotNull] string name) {
         Name = name;
     }
 
@@ -1306,10 +1240,8 @@ public sealed class RazorImportNamespaceAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class RazorInjectionAttribute : Attribute
-{
-    public RazorInjectionAttribute([NotNull] string type, [NotNull] string fieldName)
-    {
+public sealed class RazorInjectionAttribute : Attribute {
+    public RazorInjectionAttribute([NotNull] string type, [NotNull] string fieldName) {
         Type = type;
         FieldName = fieldName;
     }
@@ -1321,10 +1253,8 @@ public sealed class RazorInjectionAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class RazorDirectiveAttribute : Attribute
-{
-    public RazorDirectiveAttribute([NotNull] string directive)
-    {
+public sealed class RazorDirectiveAttribute : Attribute {
+    public RazorDirectiveAttribute([NotNull] string directive) {
         Directive = directive;
     }
 
@@ -1333,14 +1263,12 @@ public sealed class RazorDirectiveAttribute : Attribute
 
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class RazorPageBaseTypeAttribute : Attribute
-{
-    public RazorPageBaseTypeAttribute([NotNull] string baseType)
-    {
+public sealed class RazorPageBaseTypeAttribute : Attribute {
+    public RazorPageBaseTypeAttribute([NotNull] string baseType) {
         BaseType = baseType;
     }
-    public RazorPageBaseTypeAttribute([NotNull] string baseType, string pageName)
-    {
+
+    public RazorPageBaseTypeAttribute([NotNull] string baseType, string pageName) {
         BaseType = baseType;
         PageName = pageName;
     }
@@ -1440,8 +1368,7 @@ public sealed class XamlTwoWayBindingModeByDefaultAttribute : Attribute { }
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Class | AttributeTargets.Interface, AllowMultiple = true)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-public sealed class TestSubjectAttribute : Attribute
-{
+public sealed class TestSubjectAttribute : Attribute {
     /// <summary>
     /// Gets the type being tested.
     /// </summary>
@@ -1451,8 +1378,7 @@ public sealed class TestSubjectAttribute : Attribute
     /// Initializes a new instance of the <see cref="TestSubjectAttribute"/> class with the specified tested type.
     /// </summary>
     /// <param name="subject">The type being tested.</param>
-    public TestSubjectAttribute([NotNull] Type subject)
-    {
+    public TestSubjectAttribute([NotNull] Type subject) {
         Subject = subject;
     }
 }

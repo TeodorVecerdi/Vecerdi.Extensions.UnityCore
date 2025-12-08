@@ -1,10 +1,10 @@
 ﻿using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
-using Vecerdi.Extensions.UnityCore.Random;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Timeout;
+using Vecerdi.Extensions.UnityCore.Random;
 
 namespace Vecerdi.Extensions.UnityCore.Http;
 

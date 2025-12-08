@@ -5,10 +5,10 @@ using UnityEngine;
 namespace Vecerdi.Extensions.UnityCore.UI.Interfaces;
 
 public interface IScaleable {
-    public bool IsValid { get; }
-    public Vector3 Scale { get; set; }
+    bool IsValid { get; }
+    Vector3 Scale { get; set; }
 
-    public MotionHandle AnimateScale(Vector3 scale, float duration, Action<MotionBuilder<Vector3, NoOptions, Vector3MotionAdapter>>? configure = null);
-    public MotionHandle AnimateScale(Vector3 fromScale, Vector3 toScale, float duration, Action<MotionBuilder<Vector3, NoOptions, Vector3MotionAdapter>>? configure = null);
-    public void CancelScaleAnimation();
+    MotionHandle AnimateScale(Vector3 scale, float duration, Action<MotionBuilder<Vector3, NoOptions, Vector3MotionAdapter>>? configure = null);
+    MotionHandle AnimateScale(Vector3 fromScale, Vector3 toScale, float duration, Action<MotionBuilder<Vector3, NoOptions, Vector3MotionAdapter>>? configure = null);
+    void CancelScaleAnimation();
 }

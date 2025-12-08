@@ -1,6 +1,6 @@
-﻿using Vecerdi.Extensions.UnityCore.UI;
+﻿using UnityEngine;
+using Vecerdi.Extensions.UnityCore.UI;
 using Vecerdi.Extensions.UnityCore.UI.Interfaces;
-using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore;
 
