@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
+using UnityEngine;
 using NotNullAttribute = System.Diagnostics.CodeAnalysis.NotNullAttribute;
 using DoesNotReturnAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute;
 using DoesNotReturnIfAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnIfAttribute;
@@ -20,6 +22,7 @@ public static class ThrowHelpers {
         /// <param name="argument">The reference type argument to validate as non-null.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="argument"/> corresponds.</param>
         /// <exception cref="ArgumentNullException"><paramref name="argument"/> is <see langword="null"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         [ContractAnnotation("argument:null => halt")]
         public static void ThrowIfNull(
             [NotNull, NoEnumeration] object? argument,
@@ -37,6 +40,7 @@ public static class ThrowHelpers {
         /// <param name="argument">The reference type argument to validate as non-null.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="argument"/> corresponds.</param>
         /// <exception cref="ArgumentNullException"><paramref name="argument"/> is <see langword="null"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         [ContractAnnotation("argument:null => halt")]
         public static void ThrowIfNull<T>(
             [NotNull, NoEnumeration] T? argument,
@@ -53,6 +57,7 @@ public static class ThrowHelpers {
         /// <param name="argument">The <see cref="IntPtr"/> argument to validate as non-null.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="argument"/> corresponds.</param>
         /// <exception cref="ArgumentNullException"><paramref name="argument"/> is <see cref="IntPtr.Zero"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNull(
             IntPtr argument,
             [CallerArgumentExpression(nameof(argument))] string? paramName = null
@@ -62,6 +67,7 @@ public static class ThrowHelpers {
             }
         }
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void Throw(string? paramName) => throw new ArgumentNullException(paramName);
     }
@@ -78,6 +84,7 @@ public static class ThrowHelpers {
         /// <param name="paramName">The name of the parameter with which <paramref name="argument"/> corresponds.</param>
         /// <exception cref="ArgumentNullException"><paramref name="argument"/> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="argument"/> is empty.</exception>
+        [StackTraceHidden, HideInCallstack]
         [ContractAnnotation("argument:null => halt")]
         public static void ThrowIfNullOrEmpty(
             [NotNull] string? argument,
@@ -95,6 +102,7 @@ public static class ThrowHelpers {
         /// <param name="paramName">The name of the parameter with which <paramref name="argument"/> corresponds.</param>
         /// <exception cref="ArgumentNullException"><paramref name="argument"/> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="argument"/> is empty or consists only of white-space characters.</exception>
+        [StackTraceHidden, HideInCallstack]
         [ContractAnnotation("argument:null => halt")]
         public static void ThrowIfNullOrWhiteSpace(
             [NotNull] string? argument,
@@ -105,12 +113,14 @@ public static class ThrowHelpers {
             }
         }
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowNullOrEmpty(string? argument, string? paramName) {
             ArgumentNullException.ThrowIfNull(argument, paramName);
             throw new ArgumentException("The value cannot be an empty string.", paramName);
         }
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowNullOrWhiteSpace(string? argument, string? paramName) {
             ArgumentNullException.ThrowIfNull(argument, paramName);
@@ -129,6 +139,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-zero.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is zero.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfZero(
             int value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -144,6 +155,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-zero.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is zero.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfZero(
             long value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -159,6 +171,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-zero.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is zero.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfZero(
             float value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -174,6 +187,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-zero.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is zero.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfZero(
             double value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -189,6 +203,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-negative.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNegative(
             int value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -204,6 +219,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-negative.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNegative(
             long value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -219,6 +235,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-negative.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNegative(
             float value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -234,6 +251,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-negative.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNegative(
             double value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -249,6 +267,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-zero and non-negative.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative or zero.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNegativeOrZero(
             int value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -264,6 +283,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-zero and non-negative.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative or zero.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNegativeOrZero(
             long value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -279,6 +299,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-zero and non-negative.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative or zero.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNegativeOrZero(
             float value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -294,6 +315,7 @@ public static class ThrowHelpers {
         /// <param name="value">The argument to validate as non-zero and non-negative.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative or zero.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNegativeOrZero(
             double value,
             [CallerArgumentExpression(nameof(value))] string? paramName = null
@@ -311,6 +333,7 @@ public static class ThrowHelpers {
         /// <param name="other">The value to compare against.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is equal to <paramref name="other"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfEqual<T>(
             T value,
             T other,
@@ -329,6 +352,7 @@ public static class ThrowHelpers {
         /// <param name="other">The value to compare against.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is not equal to <paramref name="other"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfNotEqual<T>(
             T value,
             T other,
@@ -347,6 +371,7 @@ public static class ThrowHelpers {
         /// <param name="other">The value to compare against.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is greater than <paramref name="other"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfGreaterThan<T>(
             T value,
             T other,
@@ -365,6 +390,7 @@ public static class ThrowHelpers {
         /// <param name="other">The value to compare against.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is greater than or equal to <paramref name="other"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfGreaterThanOrEqual<T>(
             T value,
             T other,
@@ -383,6 +409,7 @@ public static class ThrowHelpers {
         /// <param name="other">The value to compare against.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is less than <paramref name="other"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfLessThan<T>(
             T value,
             T other,
@@ -401,6 +428,7 @@ public static class ThrowHelpers {
         /// <param name="other">The value to compare against.</param>
         /// <param name="paramName">The name of the parameter with which <paramref name="value"/> corresponds.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is less than or equal to <paramref name="other"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIfLessThanOrEqual<T>(
             T value,
             T other,
@@ -411,39 +439,48 @@ public static class ThrowHelpers {
             }
         }
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowZero<T>(string? paramName, T value) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be a non-zero value.");
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowNegative<T>(string? paramName, T value) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be a non-negative value.");
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowNegativeOrZero<T>(string? paramName, T value) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be a non-negative and non-zero value.");
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowEqual<T>(string? paramName, T value, T other) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must not be equal to '{other}'.");
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowNotEqual<T>(string? paramName, T value, T other) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be equal to '{other}'.");
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowGreater<T>(string? paramName, T value, T other) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be less than or equal to '{other}'.");
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowGreaterEqual<T>(string? paramName, T value, T other) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be less than '{other}'.");
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowLess<T>(string? paramName, T value, T other) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be greater than or equal to '{other}'.");
 
         [DoesNotReturn]
+        [StackTraceHidden, HideInCallstack]
         private static void ThrowLessEqual<T>(string? paramName, T value, T other) =>
             throw new ArgumentOutOfRangeException(paramName, value, $"{paramName} ('{value}') must be greater than '{other}'.");
     }
@@ -459,6 +496,7 @@ public static class ThrowHelpers {
         /// <param name="condition">The condition to evaluate.</param>
         /// <param name="instance">The object whose type's full name should be included in the exception message.</param>
         /// <exception cref="ObjectDisposedException"><paramref name="condition"/> is <see langword="true"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIf(
             [DoesNotReturnIf(true)] bool condition,
             object instance
@@ -474,6 +512,7 @@ public static class ThrowHelpers {
         /// <param name="condition">The condition to evaluate.</param>
         /// <param name="type">The type whose full name should be included in the exception message.</param>
         /// <exception cref="ObjectDisposedException"><paramref name="condition"/> is <see langword="true"/>.</exception>
+        [StackTraceHidden, HideInCallstack]
         public static void ThrowIf(
             [DoesNotReturnIf(true)] bool condition,
             Type type
@@ -483,10 +522,12 @@ public static class ThrowHelpers {
             }
         }
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowObjectDisposed(object instance) =>
             throw new ObjectDisposedException(instance.GetType().FullName);
 
+        [StackTraceHidden, HideInCallstack]
         [DoesNotReturn]
         private static void ThrowObjectDisposed(Type type) =>
             throw new ObjectDisposedException(type.FullName);
