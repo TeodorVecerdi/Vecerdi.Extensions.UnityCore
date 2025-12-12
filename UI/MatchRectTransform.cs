@@ -9,7 +9,7 @@ public sealed class MatchRectTransform : MonoBehaviour {
     [SerializeField, Required] private RectTransform m_Target = null!;
     [SerializeField] private bool m_UpdateInEditor = true;
 
-    private RectTransform RectTransform => field ??= (RectTransform)transform;
+    private RectTransform RectTransform => OrNull(ref field!) ??= (RectTransform)transform;
 
     public RectTransform Target {
         get => m_Target;
