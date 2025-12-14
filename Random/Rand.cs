@@ -1,7 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using UnityEngine;
-using Vecerdi.Extensions.Logging;
-using ILogger = Microsoft.Extensions.Logging.ILogger;
+﻿using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Random {
     public static class Rand {
@@ -10,8 +7,6 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         private static IRandomProvider s_RandomProvider = new DefaultRandomProvider();
         private static readonly Stack<ulong> s_StateStack = new();
         private static uint s_Iterations;
-
-        private static ILogger Logger => field ??= UnityLoggerFactory.CreateLogger(typeof(Rand).FullName ?? nameof(Rand));
 
         static Rand() {
             s_RandomProvider.Seed = (uint)DateTime.Now.GetHashCode();
@@ -51,7 +46,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
 
         public static void PopState() {
             if (s_StateStack.Count == 0) {
-                Logger.LogError("State stack is empty when trying to call PopState");
+                Debug.LogError("State stack is empty when trying to call PopState");
                 return;
             }
 
