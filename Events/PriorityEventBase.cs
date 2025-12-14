@@ -1,8 +1,8 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Events;
 
-public abstract class PriorityEventBase<TDelegate>(ILogger logger) where TDelegate : Delegate {
+public abstract class PriorityEventBase<TDelegate> where TDelegate : Delegate {
     protected readonly List<Handler> Handlers = [];
     protected bool IsInvoking;
     protected event Action? InvokeFinished;
@@ -11,7 +11,7 @@ public abstract class PriorityEventBase<TDelegate>(ILogger logger) where TDelega
 
     public void Subscribe(TDelegate handler, int priority = 0) {
         if (IsInvoking) {
-            logger.LogDebug("Subscribing to an event while it is being invoked");
+            Debug.LogWarning("Subscribing to an event while it is being invoked");
             InvokeFinished += SubscribeOnFinished;
 
             void SubscribeOnFinished() {
@@ -32,7 +32,7 @@ public abstract class PriorityEventBase<TDelegate>(ILogger logger) where TDelega
 
     public void Unsubscribe(TDelegate handler) {
         if (IsInvoking) {
-            logger.LogDebug("Unsubscribing from an event while it is being invoked");
+            Debug.LogWarning("Unsubscribing to an event while it is being invoked");
             InvokeFinished += UnsubscribeOnFinish;
 
             void UnsubscribeOnFinish() {
