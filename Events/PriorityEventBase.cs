@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Events;
 
@@ -32,7 +32,6 @@ public abstract class PriorityEventBase<TDelegate> where TDelegate : Delegate {
 
     public void Unsubscribe(TDelegate handler) {
         if (IsInvoking) {
-            Debug.LogWarning("Unsubscribing to an event while it is being invoked");
             InvokeFinished += UnsubscribeOnFinish;
 
             void UnsubscribeOnFinish() {
