@@ -87,7 +87,7 @@ public interface IKeyboardShortcutsProvider {
     /// <param name="contextName">A unique name for this context (for debugging/logging).</param>
     /// <param name="allowedActions">Action paths that should remain active in this context.</param>
     /// <returns>A disposable that, when disposed, pops this context.</returns>
-    IDisposable PushExclusiveContext(string contextName, params string[] allowedActions);
+    IDisposable PushExclusiveContext(string contextName, params ReadOnlySpan<string> allowedActions);
 
     /// <summary>
     /// Pushes an input context that disables specific actions while allowing all others.
@@ -95,5 +95,5 @@ public interface IKeyboardShortcutsProvider {
     /// <param name="contextName">A unique name for this context.</param>
     /// <param name="disabledActions">Action paths that should be disabled in this context.</param>
     /// <returns>A disposable that, when disposed, pops this context.</returns>
-    IDisposable PushDisabledContext(string contextName, params string[] disabledActions);
+    IDisposable PushDisabledContext(string contextName, params ReadOnlySpan<string> disabledActions);
 }
