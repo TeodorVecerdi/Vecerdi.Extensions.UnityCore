@@ -42,24 +42,17 @@ public interface IKeyboardShortcutsProvider {
     bool Unsubscribe(string actionPath, Action handler);
 
     /// <summary>
-    /// Checks if a modifier action is currently pressed by action path (e.g., "UI/Shift", "UI/Control").
+    /// Checks if a specific modifier (or combination of modifiers) is currently pressed.
     /// </summary>
-    /// <param name="actionPath">The path of the modifier action.</param>
-    /// <returns>True if the action is pressed; false otherwise or if the action doesn't exist.</returns>
-    bool IsModifierPressed(string actionPath);
+    /// <param name="modifiers">The modifier(s) to check.</param>
+    /// <returns>True if all specified modifiers are pressed; false otherwise.</returns>
+    bool IsModifierPressed(KeyboardModifiers modifiers);
 
     /// <summary>
     /// Gets all currently pressed modifiers as a flags enum.
     /// </summary>
     /// <returns>A <see cref="KeyboardModifiers"/> value representing all currently pressed modifiers.</returns>
     KeyboardModifiers GetPressedModifiers();
-
-    /// <summary>
-    /// Checks if a specific modifier (or combination of modifiers) is currently pressed.
-    /// </summary>
-    /// <param name="modifiers">The modifier(s) to check.</param>
-    /// <returns>True if all specified modifiers are pressed; false otherwise.</returns>
-    bool IsModifierPressed(KeyboardModifiers modifiers);
 
     /// <summary>
     /// Checks if a specific modifier is supported by this implementation.
