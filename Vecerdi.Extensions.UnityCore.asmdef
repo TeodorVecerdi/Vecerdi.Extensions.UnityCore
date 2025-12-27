@@ -5,7 +5,8 @@
         "LitMotion",
         "LitMotion.Extensions",
         "UniTask",
-        "Unity.RenderPipelines.Core.Runtime"
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
