@@ -26,20 +26,39 @@ public interface IKeyboardShortcutsProvider {
 
     /// <summary>
     /// Subscribes to a keyboard shortcut action by its path (e.g., "UI/Submit", "Player/TogglePlayback").
+    /// Throws if the action is not found.
+    /// </summary>
+    /// <param name="actionPath">The path of the input action (e.g., "UI/Submit").</param>
+    /// <param name="handler">The handler to invoke when the action is performed.</param>
+    /// <param name="priority">Optional priority for handler ordering (lower values run first).</param>
+    /// <exception cref="ArgumentException">Thrown if the action path is not found.</exception>
+    void Subscribe(string actionPath, Action handler, int priority = 0);
+
+    /// <summary>
+    /// Attempts to subscribe to a keyboard shortcut action by its path.
     /// </summary>
     /// <param name="actionPath">The path of the input action (e.g., "UI/Submit").</param>
     /// <param name="handler">The handler to invoke when the action is performed.</param>
     /// <param name="priority">Optional priority for handler ordering (lower values run first).</param>
     /// <returns>True if the action was found and subscription succeeded; false otherwise.</returns>
-    bool Subscribe(string actionPath, Action handler, int priority = 0);
+    bool TrySubscribe(string actionPath, Action handler, int priority = 0);
 
     /// <summary>
     /// Unsubscribes from a keyboard shortcut action.
+    /// Throws if the action is not found.
     /// </summary>
     /// <param name="actionPath">The path of the input action.</param>
     /// <param name="handler">The handler to remove.</param>
-    /// <returns>True if the handler was found and removed; false otherwise.</returns>
-    bool Unsubscribe(string actionPath, Action handler);
+    /// <exception cref="ArgumentException">Thrown if the action path is not found.</exception>
+    void Unsubscribe(string actionPath, Action handler);
+
+    /// <summary>
+    /// Attempts to unsubscribe from a keyboard shortcut action.
+    /// </summary>
+    /// <param name="actionPath">The path of the input action.</param>
+    /// <param name="handler">The handler to remove.</param>
+    /// <returns>True if the action was found and handler removed; false otherwise.</returns>
+    bool TryUnsubscribe(string actionPath, Action handler);
 
     /// <summary>
     /// Checks if a specific modifier (or combination of modifiers) is currently pressed.
