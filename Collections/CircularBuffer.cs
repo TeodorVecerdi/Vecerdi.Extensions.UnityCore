@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Diagnostics.CodeAnalysis;
+using Vecerdi.Extensions.UnityCore.Polyfills;
 
 namespace Vecerdi.Extensions.UnityCore.Collections;
 
@@ -85,9 +86,7 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     /// <param name="items">The collection whose elements should be added to the end of the <see cref="CircularBuffer{T}" />.</param>
     /// <exception cref="T:System.ArgumentNullException"><paramref name="items" /> is <see langword="null" />.</exception>
     public void PushBack(T[] items) {
-        if (items is null) {
-            throw new ArgumentNullException(nameof(items));
-        }
+        ArgumentNullException.ThrowIfNull(items);
 
         if (items.Length == 0) {
             return;
@@ -214,9 +213,7 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     /// <param name="items">The collection whose elements should be added to the end of the <see cref="CircularBuffer{T}" />.</param>
     /// <exception cref="T:System.ArgumentNullException"><paramref name="items" /> is <see langword="null" />.</exception>
     public void AddRange(IEnumerable<T> items) {
-        if (items is null) {
-            throw new ArgumentNullException(nameof(items));
-        }
+        ArgumentNullException.ThrowIfNull(items);
 
         foreach (var item in items) {
             PushBack(item);
@@ -261,13 +258,8 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     /// <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="arrayIndex" /> is less than 0.</exception>
     /// <exception cref="T:System.ArgumentException">The number of elements in the source <see cref="CircularBuffer{T}" /> is greater than the available space from <paramref name="arrayIndex" /> to the end of the destination <paramref name="array" />.</exception>
     public void CopyTo(T[] array, int arrayIndex) {
-        if (array is null) {
-            throw new ArgumentNullException(nameof(array));
-        }
-
-        if (arrayIndex < 0) {
-            throw new ArgumentOutOfRangeException(nameof(arrayIndex), arrayIndex, "Array index must be non-negative.");
-        }
+        ArgumentNullException.ThrowIfNull(array);
+        ArgumentOutOfRangeException.ThrowIfLessThan(arrayIndex, 0);
 
         if (array.Length - arrayIndex < m_Size) {
             throw new ArgumentException("Destination array is not large enough to copy all the items in the collection.");
