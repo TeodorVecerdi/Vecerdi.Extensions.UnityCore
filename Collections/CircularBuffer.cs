@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System.Buffers;
+using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using Vecerdi.Extensions.UnityCore.Polyfills;
 
@@ -286,6 +287,27 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
         return array;
     }
 
+    /// <summary>
+    /// Returns the buffer contents as a sequence in front-to-back order.
+    /// </summary>
+    /// <remarks>
+    /// The returned sequence references the underlying buffer storage and may span one or two segments depending on whether the buffer is wrapped.
+    /// </remarks>
+    public ReadOnlySequence<T> AsSequence() {
+        var (front, back) = GetSegments();
+        if (front.IsEmpty) {
+            return ReadOnlySequence<T>.Empty;
+        }
+
+        if (back.IsEmpty) {
+            return new ReadOnlySequence<T>(front);
+        }
+
+        var startSegment = new BufferSequenceSegment(front, 0);
+        var endSegment = startSegment.Append(back);
+        return new ReadOnlySequence<T>(startSegment, 0, endSegment, endSegment.Memory.Length);
+    }
+
     /// <summary>Returns an enumerator that iterates through the collection.</summary>
     /// <returns>An enumerator that can be used to iterate through the collection.</returns>
     public Enumerator GetEnumerator() => new(this);
@@ -349,6 +371,19 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
         }
 
         return new Memory<T>(m_Buffer, 0, m_End);
+    }
+
+    private sealed class BufferSequenceSegment : ReadOnlySequenceSegment<T> {
+        public BufferSequenceSegment(ReadOnlyMemory<T> memory, long runningIndex) {
+            Memory = memory;
+            RunningIndex = runningIndex;
+        }
+
+        public BufferSequenceSegment Append(ReadOnlyMemory<T> memory) {
+            var segment = new BufferSequenceSegment(memory, RunningIndex + Memory.Length);
+            Next = segment;
+            return segment;
+        }
     }
 
     public struct Enumerator : IEnumerator<T> {
