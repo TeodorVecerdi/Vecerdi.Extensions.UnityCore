@@ -1,4 +1,5 @@
-namespace Vecerdi.Extensions.UnityCore.Polyfills;
+// ReSharper disable once CheckNamespace
+namespace System;
 
 /// <summary>
 /// Provides Guid version 7 factory polyfills that mirror the modern .NET API surface.

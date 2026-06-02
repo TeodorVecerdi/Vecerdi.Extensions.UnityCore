@@ -1,5 +1,3 @@
-using Vecerdi.Extensions.UnityCore.Polyfills;
-
 namespace Vecerdi.Extensions.UnityCore.Input;
 
 /// <summary>

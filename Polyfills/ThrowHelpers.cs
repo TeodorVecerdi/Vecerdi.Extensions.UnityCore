@@ -6,7 +6,8 @@ using NotNullAttribute = System.Diagnostics.CodeAnalysis.NotNullAttribute;
 using DoesNotReturnAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute;
 using DoesNotReturnIfAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnIfAttribute;
 
-namespace Vecerdi.Extensions.UnityCore.Polyfills;
+// ReSharper disable once CheckNamespace
+namespace System;
 
 /// <summary>
 /// Provides polyfill extension members for exception throw helper methods that exist in newer .NET versions.

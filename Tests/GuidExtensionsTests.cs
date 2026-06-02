@@ -1,6 +1,5 @@
 using System;
 using NUnit.Framework;
-using Vecerdi.Extensions.UnityCore.Polyfills;
 
 namespace Vecerdi.Extensions.UnityCore.Tests;
 
