@@ -12,7 +12,7 @@ public readonly struct ThrottledCall() {
     public void Invoke(TimeSpan interval, Action action) {
         var now = Stopwatch.GetTimestamp();
         var last = m_LastInvokeTimestamp.Value;
-        var elapsed = TimeSpan.FromTicks(now - last);
+        var elapsed = Stopwatch.GetElapsedTime(last);
 
         if (last < 0 || elapsed >= interval) {
             // Enough time has passed, invoke immediately
