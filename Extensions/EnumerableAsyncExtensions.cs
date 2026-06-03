@@ -1,7 +1,13 @@
-﻿namespace Vecerdi.Extensions.UnityCore.Extensions;
+﻿using System.Threading.Tasks;
+
+namespace Vecerdi.Extensions.UnityCore.Extensions;
 
 public static class EnumerableAsyncExtensions {
     public static async UniTask<List<T>> ToList<T>(this UniTask<IEnumerable<T>> source) {
+        return (await source).ToList();
+    }
+
+    public static async UniTask<List<T>> ToList<T>(this Task<IEnumerable<T>> source) {
         return (await source).ToList();
     }
 
