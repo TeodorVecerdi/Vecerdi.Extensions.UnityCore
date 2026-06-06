@@ -47,7 +47,15 @@ public static class EnumerableAsyncExtensions {
         return (await source).OrderBy(keySelector);
     }
 
+    public static async UniTask<IOrderedEnumerable<T>> OrderByAsync<T>(this UniTask<List<T>> source, Func<T, IComparable> keySelector) {
+        return (await source).OrderBy(keySelector);
+    }
+
     public static async UniTask<IOrderedEnumerable<T>> OrderByDescendingAsync<T>(this UniTask<IEnumerable<T>> source, Func<T, IComparable> keySelector) {
+        return (await source).OrderByDescending(keySelector);
+    }
+
+    public static async UniTask<IOrderedEnumerable<T>> OrderByDescendingAsync<T>(this UniTask<List<T>> source, Func<T, IComparable> keySelector) {
         return (await source).OrderByDescending(keySelector);
     }
 
