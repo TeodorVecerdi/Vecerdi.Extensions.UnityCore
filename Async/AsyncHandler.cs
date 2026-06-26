@@ -16,6 +16,8 @@ public sealed class AsyncHandler {
     public class Scope : IDisposable {
         public CancellationToken Token => m_LinkedCts.Token;
 
+        public void Cancel() => m_AnimationCts.Cancel();
+
         private readonly AsyncHandler m_Handler;
         private readonly CancellationTokenSource m_AnimationCts;
         private readonly CancellationTokenSource m_LinkedCts;
