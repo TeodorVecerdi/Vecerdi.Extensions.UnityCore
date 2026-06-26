@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Vecerdi.Extensions.UnityCore.Utilities;
 
 /// <summary>
@@ -94,6 +96,7 @@ public static class LanguageCodeConverter {
     /// </summary>
     /// <param name="languageCode">The language code to convert (can be 2 or 3 letters).</param>
     /// <returns>The ISO 639-1 (2-letter) language code, or the original code if no conversion is available.</returns>
+    [return: NotNullIfNotNull(nameof(languageCode))]
     public static string? ToIso639_1(string? languageCode) {
         if (string.IsNullOrWhiteSpace(languageCode)) {
             return languageCode;
