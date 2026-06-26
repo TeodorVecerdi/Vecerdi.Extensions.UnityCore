@@ -100,6 +100,10 @@ public static class LanguageCodeConverter {
         }
 
         var code = languageCode.Trim();
+        var separatorIndex = code.IndexOfAny(['-', '_']);
+        if (separatorIndex > 0) {
+            code = code[..separatorIndex];
+        }
 
         // If it's already a 2-letter code, return as-is
         if (code.Length == 2) {
