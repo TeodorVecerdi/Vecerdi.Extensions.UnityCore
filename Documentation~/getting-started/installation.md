@@ -84,14 +84,17 @@ directory) to unlock these features on top of Unity's bundled Roslyn version; re
 setup is a prerequisite for embedding this package in a project that doesn't already have it.
 Don't expect to drop the folder into an unmodified Unity project and have it build.
 
-## The optional analyzer package
+## The companion analyzer package
 
-`Vecerdi.Extensions.UnityCore.Analyzers` is a separate, optional DLL — in MediaVault it lives at
+`Vecerdi.Extensions.UnityCore.Analyzers` is a separate DLL — in MediaVault it lives at
 `Assets/External/Libraries/Vecerdi.Extensions.UnityCore.Analyzers.1.5.0/`. It supplies the
-`[Subscribable]` source generator that the [events](../events/index.md) area's `PriorityEvent`
-and `Notifiable<T>` types rely on to turn a private field into a public property, plus a Roslyn
-analyzer for LitMotion's `MotionHandle`. The package's own event types compile without it, but
-code using `[Subscribable]` needs the analyzer referenced by the consuming assembly.
+`[Subscribable]` source generator that turns a private event field into a public property, plus
+a Roslyn analyzer for LitMotion's `MotionHandle`. It is **not** optional for the package itself:
+`Notifiable<T>` and `SimpleKeyboardShortcutsProvider` use `[Subscribable]` internally, and
+`Notifiable<T>`'s `ValueChanged` interface member only exists through the generated property —
+without the analyzer the package does not compile. Consuming assemblies that use
+`[Subscribable]` in their own code need the analyzer applied to them as well; see the
+[events area](../events/index.md) for the generator's contract.
 
 ## A note on usings
 
