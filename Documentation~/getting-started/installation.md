@@ -8,6 +8,7 @@ sources:
   - Editor/Vecerdi.Extensions.UnityCore.Editor.asmdef
   - Tests/Vecerdi.Extensions.UnityCore.Tests.asmdef
   - csc.rsp
+  - .gitignore
   - Extensions/ObjectExtensions.cs
   - OptionalValue.cs
   - UI/MatchRectTransform.cs
@@ -69,20 +70,42 @@ UPM packages with their own assembly definitions:
 
 ## Compiler requirements
 
-The package's `csc.rsp` doesn't set flags directly — it points at the repository's shared
-response file:
+The source uses C# language features beyond what Unity accepts by default — extension members
+(`extension(...)` blocks) and the `field` keyword appear throughout the package — so building it
+needs two things: the compiling assemblies need `LangVersion` set to `preview` (or at least a
+version that supports these features) with `Nullable` set to `enable`, and the Unity Editor's
+own compiler needs to understand that language version at all.
+
+**Setting the language version.** Unity auto-applies any `csc.rsp` file it finds in the same
+folder as an assembly's `.asmdef`. This package has one, but it's git-ignored (see this folder's
+`.gitignore`) because it just forwards to MediaVault's shared response file —
+`-nullable:enable -warnaserror -langversion:preview -nowarn:0436` via
+`@Assets/../Build/FirstParty.csc.rsp` — a convenience for this repository, not something the
+package ships to consumers. Embedding the package elsewhere means creating your own `csc.rsp`
+next to `Vecerdi.Extensions.UnityCore.asmdef` (and the `Editor`/`Tests` asmdefs, or one
+project-wide file at `Assets/csc.rsp`) containing at least:
 
 ```
-@Assets/../Build/FirstParty.csc.rsp
+-langversion:preview
+-nullable:enable
 ```
 
-which resolves to `-nullable:enable -warnaserror -langversion:preview -nowarn:0436`. The source
-uses C# preview features that depend on this — extension members (`extension(...)` blocks) and
-the `field` keyword appear throughout the package — so it will **not** compile against a vanilla
-Unity C# setup. MediaVault runs a patched compiler configuration (see the repository's `Build/`
-directory) to unlock these features on top of Unity's bundled Roslyn version; reproducing that
-setup is a prerequisite for embedding this package in a project that doesn't already have it.
-Don't expect to drop the folder into an unmodified Unity project and have it build.
+> [!NOTE]
+> `-warnaserror` and `-nowarn:0436` are this repository's own strictness choices, not
+> requirements of the package — only the language version and nullable flags are load-bearing.
+
+**Upgrading the Editor's compiler.** `LangVersion` alone isn't enough: Unity ships an older
+Roslyn compiler that doesn't understand C# 14 syntax like extension members no matter what
+`LangVersion` you request. Use
+[UnityRoslynUpdater](https://github.com/DaZombieKiller/UnityRoslynUpdater) to replace the
+Editor's compiler with one that actually supports it — this is a prerequisite for any project
+using this package, not a MediaVault-specific step.
+
+**Polyfilling the BCL.** Newer language features assume BCL APIs and compiler-required
+attributes that Unity's older target framework doesn't ship. This project restores
+[PolySharp](https://www.nuget.org/packages/PolySharp) via NuGetForUnity
+(`Packages/nuget-packages/InstalledPackages/PolySharp.1.16.0/`) to backfill most of them; the
+package's own [polyfills](../utilities/polyfills-and-hacks.md) cover what PolySharp doesn't.
 
 ## The companion analyzer package
 
