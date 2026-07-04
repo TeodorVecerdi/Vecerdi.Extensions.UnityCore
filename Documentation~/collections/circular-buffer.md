@@ -86,6 +86,6 @@ variable does not allocate.
 
 ## See also
 
-- [ChunkedList](chunked-list.md) — the package's growable segmented list.
-- [Collection extensions](collection-extensions.md) — helpers that operate on any
-  `ICollection<T>`.
+- [ChunkedList](chunked-list.md) — allocation-free chunked iteration over an existing list.
+- [Collection extensions](collection-extensions.md) — helpers for `IReadOnlyList<T>`,
+  `IEnumerable<T>`, and `HashSet<T>`.
