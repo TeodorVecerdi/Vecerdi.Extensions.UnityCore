@@ -1,0 +1,223 @@
+---
+title: Your first service
+description: A guided walkthrough building one consumer class that touches results, cancellation, change notification, and UI fading together.
+order: 2
+tags: [getting-started]
+sources:
+  - Errors/
+  - Async/AsyncHandler.cs
+  - Notifiable/Notifiable.cs
+  - Notifiable/INotifiable.cs
+  - Events/PriorityEvent.cs
+  - UI/FadeableBehaviour.cs
+  - BaseUIBehaviour.cs
+---
+
+# Your first service
+
+The package's areas are documented one at a time, but real controllers reach across all of them
+in the space of a few lines: a service returns a [result](../errors/error-or.md) instead of
+throwing, the caller guards the call with an [`AsyncHandler`](../async/async-handler.md) scope so
+a re-triggered load cancels the stale one, the loaded value is exposed through a
+[`Notifiable<T>`](../events/index.md) so other UI can react without polling, and the panel showing
+it all fades in with [`AsFadeable`](../ui/fadeable-and-scaleable.md). This walkthrough builds one
+small, complete example that uses all four so you can see how they fit — not a new API surface,
+just the existing ones in their most common shape.
+
+## What we're building
+
+A `FriendPresenceCard`: a `MonoBehaviour` that loads a friend's online/offline status from a
+service, shows it once loaded, and fades itself in and out around the load. Showing the card
+again — say, because the friend ID changed — cancels whatever load was still in flight. A
+separate label component reacts to status changes without the card needing to know it exists.
+
+## Step 1: A result instead of an exception
+
+The service call can fail — no such friend, the backend is unreachable — and that's an expected
+outcome, not a bug, so it returns `ErrorOr<T>` rather than throwing:
+
+```csharp
+using Cysharp.Threading.Tasks;
+using Vecerdi.Extensions.UnityCore.Errors;
+
+public sealed record FriendStatus(string DisplayName, bool IsOnline);
+
+public interface IFriendStatusService {
+    UniTask<ErrorOr<FriendStatus>> GetStatusAsync(string friendId, CancellationToken cancellationToken);
+}
+```
+
+`FriendStatus` is a `record` deliberately: `Notifiable<T>` (step 3) skips raising its change event
+when the new value equals the old one, and records get that equality comparison for free. Any
+implementation of `GetStatusAsync` returns `Error.NotFound(...)` (or another factory from
+[the error model](../errors/error-model.md)) on failure and a `FriendStatus` on success — see
+[ErrorOr](../errors/error-or.md) for the full producing/consuming API.
+
+## Step 2: Guarding the load
+
+`FriendPresenceCard` needs an `AsyncHandler` field to own the in-flight load. Every call to load a
+status creates a new scope from it; if a load is already running, creating the new scope cancels
+the old one immediately:
+
+```csharp
+using Vecerdi.Extensions.UnityCore.Async;
+
+public sealed class FriendPresenceCard : BaseUIBehaviour {
+    private readonly AsyncHandler m_LoadHandler = new();
+    // ...
+}
+```
+
+This matters the moment the card can be asked to load a second friend before the first load
+finishes — a list scrolling past cards quickly, or a caller re-showing the same card for a
+different ID. Without it, an old response could overwrite a newer one. See
+[AsyncHandler](../async/async-handler.md) for how `Scope` disposal and the controller-field
+pattern work.
+
+## Step 3: Exposing the result
+
+Rather than a plain field, the loaded status lives in a `Notifiable<FriendStatus?>` so other
+components can subscribe to changes instead of polling the card every frame. Marking the field
+`[Subscribable]` generates a public `ISubscribable<FriendStatus?>`-typed property for it, which
+means the containing class must be `partial`:
+
+```csharp
+using Vecerdi.Extensions.UnityCore.Events;
+using Vecerdi.Extensions.UnityCore.Notifiable;
+
+public sealed partial class FriendPresenceCard : BaseUIBehaviour {
+    [Subscribable] private readonly Notifiable<FriendStatus?> m_Status = new(null);
+    // ...
+}
+```
+
+The generated property is named `StatusChanged` — the field's `m_` prefix stripped, plus
+`Changed` appended, because `Notifiable<T>` wraps an event rather than being one itself. `[Subscribable]`
+needs the companion analyzer package referenced by your project; see
+[the installation article](installation.md#the-optional-analyzer-package) if it isn't already.
+Assigning `m_Status.Value` is enough to notify subscribers — equal values are a no-op, so
+re-loading the same status twice in a row doesn't spuriously fire `StatusChanged`.
+
+## Step 4: Showing it
+
+`BaseUIBehaviour.AsFadeable` hands back a cached `IFadeable` wrapping a `CanvasGroup` it adds to
+the `GameObject` if one isn't already there. The card starts invisible and fades in once the load
+succeeds:
+
+```csharp
+using Vecerdi.Extensions.UnityCore.UI.Interfaces;
+
+private IFadeable Fadeable => field ??= AsFadeable(manageRaycasting: true);
+```
+
+`manageRaycasting: true` means the card also stops (and starts) blocking raycasts as it fades out
+(and in), so a hidden card can't eat clicks meant for whatever's behind it. See
+[Fadeable and scaleable](../ui/fadeable-and-scaleable.md) for the full contract and
+[Tweening](../tweening/index.md) for the `WithDefaults` easing preset every animation here uses
+under the hood.
+
+## Putting it together
+
+The load method ties the four steps into one flow: create the scope, await the service call,
+bail out through `TryGetError` on failure, otherwise update the notifiable and fade in.
+
+```csharp
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using Vecerdi.Extensions.UnityCore;
+using Vecerdi.Extensions.UnityCore.Async;
+using Vecerdi.Extensions.UnityCore.Errors;
+using Vecerdi.Extensions.UnityCore.Events;
+using Vecerdi.Extensions.UnityCore.Notifiable;
+using Vecerdi.Extensions.UnityCore.UI.Interfaces;
+
+public sealed partial class FriendPresenceCard : BaseUIBehaviour {
+    [SerializeField] private string m_FriendId = "";
+    [SerializeField] private float m_FadeDuration = 0.2f;
+
+    [Subscribable] private readonly Notifiable<FriendStatus?> m_Status = new(null);
+    private readonly AsyncHandler m_LoadHandler = new();
+
+    private IFadeable Fadeable => field ??= AsFadeable(manageRaycasting: true);
+
+    // Set by whatever wires up the scene; a real project would resolve this
+    // through its own DI container instead of a bare field.
+    public IFriendStatusService FriendStatusService { get; set; } = null!;
+
+    private void Awake() {
+        Fadeable.Alpha = 0.0f;
+    }
+
+    private void OnEnable() {
+        LoadAsync(m_FriendId, destroyCancellationToken).Forget();
+    }
+
+    private void OnDisable() {
+        m_LoadHandler.Cancel();
+    }
+
+    public void ShowFriend(string friendId) {
+        m_FriendId = friendId;
+        LoadAsync(friendId, destroyCancellationToken).Forget();
+    }
+
+    private async UniTaskVoid LoadAsync(string friendId, CancellationToken cancellationToken) {
+        using var scope = m_LoadHandler.Create(cancellationToken);
+
+        var result = await FriendStatusService.GetStatusAsync(friendId, scope.Token);
+        if (result.TryGetError(out var error)) {
+            Debug.LogWarning($"Failed to load presence for '{friendId}': {error.Description}");
+            m_Status.Value = null;
+            return;
+        }
+
+        m_Status.Value = result.Value;
+        await Fadeable.AnimateAlpha(1.0f, m_FadeDuration).ToUniTask(scope.Token);
+    }
+}
+```
+
+Calling `ShowFriend` again before a previous load finishes cancels it: `m_LoadHandler.Create`
+cancels whatever scope it was still tracking, which cancels `scope.Token`, which cancels the
+`await` inside `GetStatusAsync` and the animation `ToUniTask` — the stale call never reaches
+`m_Status.Value = result.Value`. `OnDisable` calls `m_LoadHandler.Cancel()` directly so a load
+in flight doesn't keep running after the card is disabled.
+
+A second component can react to the card without the card knowing about it, using the generated
+`StatusChanged` property the same way you'd use any `ISubscribable<T>`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+
+public sealed class FriendPresenceLabel : MonoBehaviour {
+    [SerializeField] private FriendPresenceCard m_Card = null!;
+    [SerializeField] private TMP_Text m_Label = null!;
+
+    private void OnEnable() {
+        m_Card.StatusChanged += OnStatusChanged;
+    }
+
+    private void OnDisable() {
+        m_Card.StatusChanged -= OnStatusChanged;
+    }
+
+    private void OnStatusChanged(FriendStatus? status) {
+        m_Label.text = status switch {
+            null => "…",
+            { IsOnline: true } => $"{status.DisplayName} • Online",
+            _ => $"{status.DisplayName} • Offline",
+        };
+    }
+}
+```
+
+## See also
+
+- [ErrorOr](../errors/error-or.md) — the result type `GetStatusAsync` returns, and the error model
+  behind it.
+- [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope guarding the load.
+- [Notifiable](../events/index.md) and [priority events](../events/priority-events.md) — the
+  change-notification layer and the `[Subscribable]` generator.
+- [Fadeable and scaleable](../ui/fadeable-and-scaleable.md) and [Tweening](../tweening/index.md) —
+  the fade contract and the motion conventions it builds on.
