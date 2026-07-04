@@ -98,10 +98,13 @@ handle, and rethrow.
 ## Writing a custom loader
 
 Implement `IAssetLoader<T, TKey>` for your key type and register it in `AddAssetManager`'s
-configure callback. A complete pair for audio clips:
+configure callback. A complete pair for audio clips (compile-verified copyable file:
+[`assets/FileAudioClipLoader.cs`](../assets/FileAudioClipLoader.cs)):
 
 ```csharp
+using System;
 using System.IO;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;

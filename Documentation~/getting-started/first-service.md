@@ -19,7 +19,7 @@ The package's areas are documented one at a time, but real controllers reach acr
 in the space of a few lines: a service returns a [result](../errors/error-or.md) instead of
 throwing, the caller guards the call with an [`AsyncHandler`](../async/async-handler.md) scope so
 a re-triggered load cancels the stale one, the loaded value is exposed through a
-[`Notifiable<T>`](../events/index.md) so other UI can react without polling, and the panel showing
+[`Notifiable<T>`](../events/notifiable.md) so other UI can react without polling, and the panel showing
 it all fades in with [`AsFadeable`](../ui/fadeable-and-scaleable.md). This walkthrough builds one
 small, complete example that uses all four so you can see how they fit — not a new API surface,
 just the existing ones in their most common shape.
@@ -94,7 +94,7 @@ public sealed partial class FriendPresenceCard : BaseUIBehaviour {
 The generated property is named `StatusChanged` — the field's `m_` prefix stripped, plus
 `Changed` appended, because `Notifiable<T>` wraps an event rather than being one itself. `[Subscribable]`
 needs the companion analyzer package referenced by your project; see
-[the installation article](installation.md#the-optional-analyzer-package) if it isn't already.
+[the installation article](installation.md#the-companion-analyzer-package) if it isn't already.
 Assigning `m_Status.Value` is enough to notify subscribers — equal values are a no-op, so
 re-loading the same status twice in a row doesn't spuriously fire `StatusChanged`.
 
@@ -119,10 +119,14 @@ under the hood.
 ## Putting it together
 
 The load method ties the four steps into one flow: create the scope, await the service call,
-bail out through `TryGetError` on failure, otherwise update the notifiable and fade in.
+bail out through `TryGetError` on failure, otherwise update the notifiable and fade in. The
+complete listing — including the service interface and the label below — is available as a
+compile-verified copyable file at [`assets/FriendPresenceCard.cs`](../assets/FriendPresenceCard.cs).
 
 ```csharp
+using System.Threading;
 using Cysharp.Threading.Tasks;
+using LitMotion;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore;
 using Vecerdi.Extensions.UnityCore.Async;
@@ -217,7 +221,7 @@ public sealed class FriendPresenceLabel : MonoBehaviour {
 - [ErrorOr](../errors/error-or.md) — the result type `GetStatusAsync` returns, and the error model
   behind it.
 - [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope guarding the load.
-- [Notifiable](../events/index.md) and [priority events](../events/priority-events.md) — the
+- [Notifiable](../events/notifiable.md) and [priority events](../events/priority-events.md) — the
   change-notification layer and the `[Subscribable]` generator.
 - [Fadeable and scaleable](../ui/fadeable-and-scaleable.md) and [Tweening](../tweening/index.md) —
   the fade contract and the motion conventions it builds on.
