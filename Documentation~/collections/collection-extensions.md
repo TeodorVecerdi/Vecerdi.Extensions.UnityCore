@@ -93,5 +93,5 @@ that makes no difference, `set.AddRange(items)` works as you'd expect.
   sublists.
 - [Async LINQ helpers](../async/async-linq.md) — `Select`/`Where`-style operators over
   `UniTask`-producing sequences.
-- [Extensions area](../extensions/index.md) — the package's object, string, span, and Unity-type
+- [Extensions area](../extensions/README.md) — the package's object, string, span, and Unity-type
   extensions.

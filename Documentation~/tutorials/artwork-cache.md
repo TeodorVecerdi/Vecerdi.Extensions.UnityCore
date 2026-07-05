@@ -16,7 +16,7 @@ sources:
 A scrolling roster of playable characters needs a portrait per card, loaded from disk, without
 loading the same portrait twice when a hero appears in two lists and without leaking a
 `Texture2D` every time a card scrolls out of view and back in. This tutorial builds a
-`HeroPortraitCard` component using the [asset management](../asset-management/index.md) area:
+`HeroPortraitCard` component using the [asset management](../asset-management/README.md) area:
 register the [asset manager](../asset-management/asset-manager.md) once at startup, load each
 portrait through [`LoadSpriteAsync`](../asset-management/textures-and-sprites.md), hold the
 resulting [`AssetHandle<Sprite>`](../asset-management/handles.md) for as long as the card shows it,

@@ -12,7 +12,7 @@ of articles written by different hands read like one book. It mirrors the conven
 Vecerdi.Extensions.UI documentation; when in doubt, imitate the exemplars:
 [`errors/error-or.md`](errors/error-or.md) (flagship API guide),
 [`collections/circular-buffer.md`](collections/circular-buffer.md) (small-area guide), and
-[`errors/index.md`](errors/index.md) (area index).
+[`errors/README.md`](errors/README.md) (area index).
 
 ## Audience
 
@@ -24,7 +24,7 @@ library, almost nothing here is configured in the Inspector, so most articles ar
 
 ## File layout
 
-- One folder per area (`errors/`, `asset-management/`, `tweening/`, …), each with an `index.md`.
+- One folder per area (`errors/`, `asset-management/`, `tweening/`, …), each with a `README.md`.
 - Article files are kebab-case: `error-or.md`, `circular-buffer.md`.
 - Cross-cutting content lives in `getting-started/` and `tutorials/`.
 - Files starting with `_` are meta (this guide) and never linked from content.
@@ -37,7 +37,7 @@ Every article starts with this YAML block:
 ---
 title: ErrorOr                  # matches the H1
 description: One sentence for index pages and future site generators. Ends with a period.
-order: 1                        # sort position within the folder (index.md is 0)
+order: 1                        # sort position within the folder (README.md is 0)
 tags: [errors, results]         # lowercase, 1-4 tags, reuse existing tags before inventing
 sources:                        # code this article documents — the staleness contract:
   - Errors/                     # when these paths change, this article is suspect
@@ -57,7 +57,7 @@ never reference sibling packages or the host application.
 - Headings are sentence case ("Composing results", not "Composing Results").
 - End guides with a short **See also** section of relative links when there are natural next
   steps. Omit it rather than padding it.
-- Index pages (`index.md`): a 2–3 paragraph area overview, then an **Articles** table
+- Index pages (`README.md`): a 2–3 paragraph area overview, then an **Articles** table
   (`Article | What it covers`), then optionally a **Types at a glance** table mapping
   public types to the article that documents them.
 
@@ -144,7 +144,7 @@ specific enough that someone who did not write the article can take the picture.
 When an article carries a complete, reusable code listing, extract it into `assets/` as a
 standalone `.cs` file with **all** using directives — it must compile when copied into a
 consumer project — plus a header comment naming the article it belongs to. Link the file from
-the article next to its listing, and add a row to [`assets/index.md`](assets/index.md). The
+the article next to its listing, and add a row to [`assets/README.md`](assets/README.md). The
 listing stays in the article (readers shouldn't need to leave the page); the file is the
 copy-paste convenience. Unity ignores everything under `Documentation~`, so companion sources
 never compile in place.
@@ -153,8 +153,8 @@ never compile in place.
 
 - Always relative, always with the `.md` extension: `[results](../errors/error-or.md)`.
 - Link a term the first time it appears in an article, not every time.
-- Every article must be reachable from its folder's `index.md`; every folder from the root
-  [`index.md`](index.md).
+- Every article must be reachable from its folder's `README.md`; every folder from the root
+  [`README.md`](README.md).
 
 ## Terminology
 

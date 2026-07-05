@@ -4,11 +4,12 @@ The foundation layer of the Vecerdi.* Unity packages: result-based error handlin
 ref-counted async asset manager, priority-ordered events with source-generated subscriptions,
 fixed-capacity collections, LitMotion tweening conventions, and a broad set of extensions,
 polyfills, and editor tooling. Everything built on top — including
-[Vecerdi.Extensions.UI](../Vecerdi.Extensions.UI/) and the MediaVault application — consumes
-these primitives.
+[Vecerdi.Extensions.UI](../Vecerdi.Extensions.UI/) — consumes these primitives. Originally built
+for [MediaVault](https://github.com/TeodorVecerdi), a Unity-based desktop media app; now
+maintained as a standalone library.
 
-Full documentation lives in [`Documentation~/`](Documentation~/index.md), starting with
-[Getting Started](Documentation~/getting-started/index.md).
+Full documentation lives in [`Documentation~/`](Documentation~/README.md), starting with
+[Getting Started](Documentation~/getting-started/README.md).
 
 ## What's inside
 
@@ -19,7 +20,7 @@ make expected failure part of the method signature: services return
 timestamp, and the originating exception. `Map`, `Discard`, `Unwrap`, and `WrapExceptions`
 compose results and convert at the exception boundary.
 
-**Ref-counted asset loading.** [`IAssetManager`](Documentation~/asset-management/index.md)
+**Ref-counted asset loading.** [`IAssetManager`](Documentation~/asset-management/README.md)
 deduplicates concurrent loads by key identity, hands out disposable ref-counted handles,
 keeps released assets alive through a configurable grace window (fast scroll-out/scroll-in
 never reloads), and destroys Unity objects safely on the main thread. Custom sources plug in
@@ -49,7 +50,7 @@ handing out cached instances via `AsFadeable()`/`AsScaleable()`.
 
 **Collections and extensions.** [`CircularBuffer<T>`](Documentation~/collections/circular-buffer.md)
 (fixed-capacity ring with zero-copy segment access), [`ChunkedList<T>`](Documentation~/collections/chunked-list.md)
-(allocation-free batching), and [extension methods](Documentation~/extensions/index.md) for
+(allocation-free batching), and [extension methods](Documentation~/extensions/README.md) for
 Unity fake-null (`OrNull`), strings (`ToSlug`), zero-allocation span splitting, and more.
 
 **Utilities.** [Deterministic seeded random](Documentation~/utilities/random.md) with a state
@@ -68,8 +69,8 @@ GameObject menu, [label-based editor resource discovery](Documentation~/editor/e
 ## Installation
 
 This is an embedded package, not a UPM package: no registry, no `package.json`. It lives as a
-folder (in MediaVault, a git submodule at `Assets/Scripts/Vecerdi.Extensions.UnityCore`) with
-its own runtime, Editor, and Tests asmdefs. Dependencies: LitMotion, UniTask, Input System, SRP
+folder (typically a git submodule at `Assets/Scripts/Vecerdi.Extensions.UnityCore` in the host
+project) with its own runtime, Editor, and Tests asmdefs. Dependencies: LitMotion, UniTask, Input System, SRP
 Core, Odin Inspector (precompiled, paid), Microsoft.Extensions.* abstractions (NuGet), and the
 companion `Vecerdi.Extensions.UnityCore.Analyzers` DLL (required — it generates the
 `[Subscribable]` surface the package itself uses). The source uses C# preview features
@@ -97,7 +98,7 @@ it will not build in a vanilla Unity project. The full audited story is in
 
 ## Tutorials
 
-Cross-feature walkthroughs live in [`Documentation~/tutorials/`](Documentation~/tutorials/index.md):
+Cross-feature walkthroughs live in [`Documentation~/tutorials/`](Documentation~/tutorials/README.md):
 a debounced search controller, a ref-counted artwork cache for scrolling lists, and a reactive
 settings-panel state model.
 

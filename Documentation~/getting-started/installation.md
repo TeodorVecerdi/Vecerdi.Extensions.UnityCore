@@ -60,7 +60,7 @@ UPM packages with their own assembly definitions:
 | Dependency | Used by | Provided by |
 |---|---|---|
 | Odin Inspector (`Sirenix.*`) | [`ObjectExtensions`](../extensions/object-extensions.md), `OptionalValue<T>`, [`MatchRectTransform`](../ui/match-rect-transform.md), [object templates](../editor/object-templates.md) | Precompiled DLLs (`Sirenix.Utilities.dll`, `Sirenix.OdinInspector.Editor.dll`, and others) under `Assets/External/Plugins/Sirenix/Assemblies/` — a third-party asset, not a UPM package |
-| Microsoft.Extensions.DependencyInjection / Options / Configuration / Logging (abstractions) | [Asset management's](../asset-management/index.md) DI registration (`AssetManagementServiceCollectionExtensions`, `AssetManager`) | NuGet DLLs restored by NuGetForUnity under `Packages/nuget-packages/InstalledPackages/` (e.g. `Microsoft.Extensions.DependencyInjection.10.0.9/`, `Microsoft.Extensions.Options.10.0.9/`, `Microsoft.Extensions.Configuration.10.0.9/`, `Microsoft.Extensions.Logging.10.0.9/`) |
+| Microsoft.Extensions.DependencyInjection / Options / Configuration / Logging (abstractions) | [Asset management's](../asset-management/README.md) DI registration (`AssetManagementServiceCollectionExtensions`, `AssetManager`) | NuGet DLLs restored by NuGetForUnity under `Packages/nuget-packages/InstalledPackages/` (e.g. `Microsoft.Extensions.DependencyInjection.10.0.9/`, `Microsoft.Extensions.Options.10.0.9/`, `Microsoft.Extensions.Configuration.10.0.9/`, `Microsoft.Extensions.Logging.10.0.9/`) |
 | `JetBrains.Annotations` | Nullability and usage attributes across the package | **Not an external dependency** — vendored directly inside the package at `Attributes/JetBrainsAnnotations.cs` |
 
 > [!WARNING]
@@ -117,7 +117,7 @@ a Roslyn analyzer for LitMotion's `MotionHandle`. It is **not** optional for the
 `Notifiable<T>`'s `ValueChanged` interface member only exists through the generated property —
 without the analyzer the package does not compile. Consuming assemblies that use
 `[Subscribable]` in their own code need the analyzer applied to them as well; see the
-[events area](../events/index.md) for the generator's contract.
+[events area](../events/README.md) for the generator's contract.
 
 ## A note on usings
 
