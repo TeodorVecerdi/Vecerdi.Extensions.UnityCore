@@ -11,8 +11,8 @@ Vecerdi.Extensions.UnityCore is the foundation layer of the Vecerdi.* Unity pack
 result-based error handling, a ref-counted async asset manager, priority-ordered events and
 change notification, fixed-capacity collections, LitMotion tweening conventions, and a broad
 set of extensions, polyfills, and editor tooling. Everything built on top — including
-Vecerdi.Extensions.UI and the MediaVault application — consumes these primitives. This index
-maps the documentation; if you are new, start with
+Vecerdi.Extensions.UI and the games and apps that depend on it — consumes these primitives. This
+index maps the documentation; if you are new, start with
 [Getting Started](getting-started/index.md).
 
 ## Areas
@@ -35,7 +35,8 @@ maps the documentation; if you are new, start with
 ## Highlights
 
 - **Failures as values** — [`ErrorOr<T>`](errors/error-or.md) makes expected failure part of
-  the method signature; it is the standard return type of MediaVault's service layer.
+  the method signature; it is the standard return type for a service-layer method whose failure
+  modes are expected, not exceptional.
 - **Ref-counted asset loading** — the [asset manager](asset-management/index.md) deduplicates
   concurrent loads, tracks handle lifetimes, and disposes assets shortly after the last
   reference is released.

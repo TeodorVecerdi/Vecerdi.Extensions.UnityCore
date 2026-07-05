@@ -25,7 +25,7 @@ using Vecerdi.Extensions.UnityCore.PlayMode;
 
 internal static class ServiceConfiguration {
     static ServiceConfiguration() {
-        PlayModeManager.RegisterExitPlayModeAction("MediaVault.App: ServiceConfiguration", () => {
+        PlayModeManager.RegisterExitPlayModeAction("ServiceConfiguration", () => {
             UnityLoggerFactory.Initialize(null);
         });
     }
@@ -62,12 +62,11 @@ In a player build, `PlayModeManager` compiles to a stub whose methods carry
 `[Conditional("UNITY_EDITOR")]`. Since `UNITY_EDITOR` is never defined in a player, every call
 site — including its argument expressions, such as a lambda allocation — is removed by the
 compiler entirely. Production code can therefore register cleanup actions unconditionally, with
-no `#if UNITY_EDITOR` guards and zero runtime cost in builds. That is exactly how MediaVault.App
-uses it: `ServiceConfiguration.cs` resets the logger factory, `Content/ThemeInitializer.cs`
-unsubscribes a static theme-changed handler, and
-`Input/Extensions/InputServiceCollectionExtensions.cs` registers
-`KeyboardShortcuts.ResetProvider` so the [static shortcuts locator](keyboard-shortcuts.md)
-doesn't carry a destroyed provider into the next play session.
+no `#if UNITY_EDITOR` guards and zero runtime cost in builds. That is what makes the pattern
+practical for cross-cutting concerns: resetting a logger factory, unsubscribing a static
+theme-changed handler, or registering `KeyboardShortcuts.ResetProvider` as a cleanup action so
+the [static shortcuts locator](keyboard-shortcuts.md) doesn't carry a destroyed provider into the
+next play session.
 
 ## PlayModeTransient
 

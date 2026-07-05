@@ -18,7 +18,7 @@ actually invokes the event keeps that power to itself.
 Neither type is meant to be exposed on a public field directly. The companion `[Subscribable]`
 source generator turns a private `PriorityEvent`/`PriorityEvent<T>`/`Notifiable<T>` field into a
 public `ISubscribable`-typed property with a conventional name, which is the pattern used
-throughout `Vecerdi.Extensions.UI` and MediaVault's own controllers for `Clicked`,
+throughout `Vecerdi.Extensions.UI` and consumer controllers alike for `Clicked`,
 `HoverStateChanged`, `ValueChanged`, and similar members.
 
 ## Articles

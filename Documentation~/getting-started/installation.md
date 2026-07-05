@@ -25,10 +25,10 @@ sources:
 Vecerdi.Extensions.UnityCore is not published to any package registry and has no `package.json` —
 it isn't a UPM package. It lives embedded in a project under `Assets/`, as a plain folder with
 its own assembly definitions: `Vecerdi.Extensions.UnityCore.asmdef` for the runtime code, plus an
-`Editor/` and a `Tests/` folder each with their own asmdef. In MediaVault, this folder is a git
-submodule at `Assets/Scripts/Vecerdi.Extensions.UnityCore`. "Installing" the package means adding
-this folder to a project — as a submodule, a subtree, or a plain copy — and satisfying the
-dependencies below so the two asmdefs actually compile.
+`Editor/` and a `Tests/` folder each with their own asmdef. A common setup embeds it as a git
+submodule at a path like `Assets/Scripts/Vecerdi.Extensions.UnityCore`. "Installing" the package
+means adding this folder to a project — as a submodule, a subtree, or a plain copy — and
+satisfying the dependencies below so the two asmdefs actually compile.
 
 > [!NOTE]
 > There is no installer, no menu item, and no version to pick from a registry. Whatever is
@@ -78,9 +78,9 @@ own compiler needs to understand that language version at all.
 
 **Setting the language version.** Unity auto-applies any `csc.rsp` file it finds in the same
 folder as an assembly's `.asmdef`. This package has one, but it's git-ignored (see this folder's
-`.gitignore`) because it just forwards to MediaVault's shared response file —
+`.gitignore`) because it just forwards to your project's own shared response file —
 `-nullable:enable -warnaserror -langversion:preview -nowarn:0436` via
-`@Assets/../Build/FirstParty.csc.rsp` — a convenience for this repository, not something the
+`@Assets/../Build/FirstParty.csc.rsp` — a convenience for that project, not something the
 package ships to consumers. Embedding the package elsewhere means creating your own `csc.rsp`
 next to `Vecerdi.Extensions.UnityCore.asmdef` (and the `Editor`/`Tests` asmdefs, or one
 project-wide file at `Assets/csc.rsp`) containing at least:
@@ -99,7 +99,7 @@ Roslyn compiler that doesn't understand C# 14 syntax like extension members no m
 `LangVersion` you request. Use
 [UnityRoslynUpdater](https://github.com/DaZombieKiller/UnityRoslynUpdater) to replace the
 Editor's compiler with one that actually supports it — this is a prerequisite for any project
-using this package, not a MediaVault-specific step.
+using this package.
 
 **Polyfilling the BCL.** Newer language features assume BCL APIs and compiler-required
 attributes that Unity's older target framework doesn't ship. This project restores
@@ -109,9 +109,9 @@ package's own [polyfills](../utilities/polyfills-and-hacks.md) cover what PolySh
 
 ## The companion analyzer package
 
-`Vecerdi.Extensions.UnityCore.Analyzers` is a separate DLL — in MediaVault it lives at
-`Assets/External/Libraries/Vecerdi.Extensions.UnityCore.Analyzers.1.5.0/`. It supplies the
-`[Subscribable]` source generator that turns a private event field into a public property, plus
+`Vecerdi.Extensions.UnityCore.Analyzers` is a separate DLL — a project vendoring it might place
+it at a path like `Assets/External/Libraries/Vecerdi.Extensions.UnityCore.Analyzers.1.5.0/`. It
+supplies the `[Subscribable]` source generator that turns a private event field into a public property, plus
 a Roslyn analyzer for LitMotion's `MotionHandle`. It is **not** optional for the package itself:
 `Notifiable<T>` and `SimpleKeyboardShortcutsProvider` use `[Subscribable]` internally, and
 `Notifiable<T>`'s `ValueChanged` interface member only exists through the generated property —

@@ -45,9 +45,9 @@ without scheduling a replacement.
 | `Reschedule(TimeSpan delay, Action action)` | Cancels the pending call, if any, and schedules `action` after `delay` |
 | `Cancel()` | Cancels the pending call without scheduling anything |
 
-MediaVault's `NotificationManager` uses one to keep a progress spinner from flickering: showing
-the spinner is immediate, but hiding it is debounced by 300 ms so that back-to-back "process
-finished, process started" transitions never blink it off and on:
+A loading-spinner controller can use one to keep the spinner from flickering: showing it is
+immediate, but hiding it is debounced by 300 ms so that back-to-back "task finished, task
+started" transitions never blink it off and on:
 
 ```csharp
 if (anyProcessNotification) {
@@ -87,7 +87,7 @@ unaffected by `Time.timeScale` or frame pacing.
 
 Because only the delegate from the *scheduling* call runs on the trailing edge, don't capture
 per-event values in the closure — stash the latest value in a field and read it when the action
-fires. MediaVault's video progress bar throttles seek events during a drag exactly this way:
+fires. A replay scrubber throttles seek events during a drag exactly this way:
 
 ```csharp
 // Store the latest position; the throttled action reads it at fire time.

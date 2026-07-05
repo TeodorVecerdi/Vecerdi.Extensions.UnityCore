@@ -24,15 +24,15 @@ Select a folder in the Project window and open the label picker at the bottom-ri
 Inspector (the blue label icon on the preview bar). Type `EditorResources` and confirm — the
 label appears on the folder, and everything inside it (at any depth) becomes discoverable.
 
-<!-- CAPTURE: The Inspector for a selected Project-window folder (e.g. Assets/Graphics in
-     MediaVault) with the asset label popup open, showing the EditorResources label applied
+<!-- CAPTURE: The Inspector for a selected Project-window folder (e.g. Assets/Graphics)
+     with the asset label popup open, showing the EditorResources label applied
      to the folder. Crop to the bottom of the Inspector: the preview/label bar and the open
      label popup. -->
 ![Applying the EditorResources label to a folder](images/editor-resources-label.png)
 
-A project can have any number of labeled folders; lookups search all of them. MediaVault, for
-example, labels `Assets/Graphics` (which holds `EditorIcons/`) alongside a root
-`Assets/EditorResources` folder.
+A project can have any number of labeled folders; lookups search all of them. A project might
+label `Assets/Graphics` (holding `EditorIcons/`) alongside a root `Assets/EditorResources`
+folder, for instance.
 
 > [!NOTE]
 > The labeled-folder set is captured once, in an `[InitializeOnLoad]` static constructor. A
