@@ -225,3 +225,5 @@ public sealed class FriendPresenceLabel : MonoBehaviour {
   change-notification layer and the `[Subscribable]` generator.
 - [Fadeable and scaleable](../ui/fadeable-and-scaleable.md) and [Tweening](../tweening/index.md) —
   the fade contract and the motion conventions it builds on.
+- [Player stats HUD](../tutorials/player-stats-hud.md) — the same `Notifiable` + `[Subscribable]`
+  publisher/subscriber shape scaled up to one model and several independent widgets.
