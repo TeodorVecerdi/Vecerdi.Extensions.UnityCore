@@ -42,8 +42,8 @@ chest #N opened ─▶ using (Rand.StateScope(chestSeed)) { …same rolls… }  
 
 ## 1. Model rarity tiers and item pools
 
-Start with the rarity enum, a loot item, and a pool of items per rarity. Keep pools as arrays so
-they can be handed straight to `Rand.ListItem`, which takes an `IList<T>`:
+Start with the rarity enum, a loot item, and a pool of items per rarity. Keep pools as lists or
+arrays so they can be handed straight to `Rand.ListItem`, which takes an `IList<T>`:
 
 ```csharp
 using System.Collections.Generic;
@@ -61,8 +61,8 @@ public enum Rarity {
 public sealed record LootItem(string Id, Rarity Rarity);
 ```
 
-The pools are just a `Dictionary<Rarity, LootItem[]>` the table is constructed with — one array of
-candidate items per tier. The table picks a tier, then a specific item from that tier's array.
+The pools are just a `Dictionary<Rarity, List<LootItem>>` the table is constructed with — one list of
+candidate items per tier. The table picks a tier, then a specific item from that tier's list.
 
 ## 2. Weight the rarity tiers with WeightedRandom
 
@@ -83,13 +83,6 @@ private readonly WeightedRandom<Rarity> m_RarityPicker = new(
 Those weights read as "common is 60× as likely as legendary." A `Next()` call draws once from
 `Rand`'s shared sequence and returns the tier whose cumulative bucket the draw lands in — common
 about 60% of the time, legendary about 1%.
-
-> [!WARNING]
-> `WeightedRandom<T>` does not check that the elements and weights arrays are the same length, and
-> it throws `ArgumentException` only when *no* weights are supplied at all. A mismatched pair
-> produces a picker that throws `ArgumentOutOfRangeException` from `Next()` once a draw lands past
-> the shorter array — keep the two lists in lockstep. If every weight is zero (or negative), the
-> constructor falls back to a uniform distribution rather than dividing by zero.
 
 ## 3. Roll a drop
 

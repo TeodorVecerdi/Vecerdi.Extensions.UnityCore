@@ -34,9 +34,7 @@ ApplyDamage(int) ─▶ m_Health.Value = …   ─▶ HealthChanged fires ─▶
 ```
 
 The rule that makes it clean: **the publisher never subscribes to its own events.** It only
-raises them. Everything that reacts lives in a separate component. (An earlier version of this
-tutorial had one class both publish *and* subscribe to the same notifiable — nobody structures
-real code that way, and it hid the whole point of the API.)
+raises them. Everything that reacts lives in a separate component.
 
 <!-- CAPTURE: A game HUD overlaid on gameplay: a health bar (partly depleted) in one corner and a
      score counter in another. Crop to include both HUD elements and enough of the scene to read
