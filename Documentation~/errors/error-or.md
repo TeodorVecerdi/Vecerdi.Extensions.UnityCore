@@ -14,7 +14,7 @@ sources:
 missing, a request timing out, a lookup with no match — return a result instead of throwing, so
 failure handling is part of the method signature and the compiler reminds every caller to deal
 with it. Exceptions stay reserved for bugs and truly exceptional states. This is the dominant
-return type across MediaVault's service layer, typically as `UniTask<ErrorOr<T>>`.
+return type for a service layer, typically as `UniTask<ErrorOr<T>>`.
 
 Both result types are small readonly structs: returning one allocates nothing beyond the error
 record itself, and only on the failure path.

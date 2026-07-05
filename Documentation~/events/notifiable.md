@@ -104,7 +104,7 @@ that needs to force-notify must hold the concrete type.
 ## Composing with [Subscribable]
 
 Like a raw priority event, a notifiable is usually a private field with a generated public
-surface. MediaVault's copilot streaming state is the pattern end to end — a provider implements
+surface. A quest tracker's active-quest state is the pattern end to end — a service implements
 `INotifiable<T>` by delegating to an internal `Notifiable<T>` and letting the generator produce
 the `ValueChanged` property:
 
@@ -112,16 +112,16 @@ the `ValueChanged` property:
 using Vecerdi.Extensions.UnityCore;
 using Vecerdi.Extensions.UnityCore.Notifiable;
 
-internal sealed partial class MessageStreamingStateProvider : IMessageStreamingStateProvider, INotifiable<MessageId?> {
+internal sealed partial class QuestTrackerService : IQuestTrackerService, INotifiable<QuestId?> {
     [Subscribable(PropertyName = "ValueChanged")]
-    private readonly Notifiable<MessageId?> m_Notifiable = new(null);
+    private readonly Notifiable<QuestId?> m_Notifiable = new(null);
 
-    public MessageId? Value {
+    public QuestId? Value {
         get => m_Notifiable.Value;
         set => m_Notifiable.Value = value;
     }
 
-    public void SetValueWithoutNotify(MessageId? value) {
+    public void SetValueWithoutNotify(QuestId? value) {
         m_Notifiable.SetValueWithoutNotify(value);
     }
 }

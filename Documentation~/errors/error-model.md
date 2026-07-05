@@ -43,12 +43,12 @@ culture) instead of the default `DateTimeOffset` rendering, so a logged error re
 Error { Description = No subtitle file found, Level = Error, Code = 7, Timestamp = 2023-01-01 12:00:00.000 }
 ```
 
-MediaVault's service layer leans on this — an error is passed straight to the logger as a
-structured value and the formatting takes care of itself:
+A service layer leans on this — an error is passed straight to the logger as a structured value
+and the formatting takes care of itself:
 
 ```csharp
-if (movieDetailsResult.TryGetError(out var error)) {
-    logger.LogWarning("Failed to fetch movie details from TMDB for ID {TmdbId}: {Error}", tmdbId, error);
+if (playerStatsResult.TryGetError(out var error)) {
+    logger.LogWarning("Failed to fetch player stats for ID {PlayerId}: {Error}", playerId, error);
     return error;
 }
 ```
@@ -114,8 +114,8 @@ exception:
 
 Every factory also has a generic overload — `Error.NotFound<T>(...)` — that returns an
 `ErrorOr<T>` directly instead of a bare `Error`, for spots where the implicit conversion can't
-kick in. A real example from MediaVault's TMDB client, where the `catch` block must produce the
-method's `ErrorOr<T>` and type inference needs the help:
+kick in. A real example from an HTTP client fetching JSON, where the `catch` block must produce
+the method's `ErrorOr<T>` and type inference needs the help:
 
 ```csharp
 using Cysharp.Threading.Tasks;
@@ -131,7 +131,7 @@ private async UniTask<ErrorOr<T>> MakeRequestAsync<T>(string url, CancellationTo
         var json = await response.Content.ReadAsStringAsync();
         return JsonSerializer.Deserialize<T>(json, m_JsonOptions)!;
     } catch (JsonException e) {
-        return Error.Failure<T>("Failed to deserialize search results", exception: e);
+        return Error.Failure<T>("Failed to deserialize response", exception: e);
     }
 }
 ```

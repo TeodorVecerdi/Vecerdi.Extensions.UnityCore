@@ -17,16 +17,16 @@ If you already have the package in your project and just want to know where to r
 paths below route by what you're building:
 
 - **Service-layer authors** — writing methods that can fail and need to be awaited safely — read
-  [Errors](../errors/index.md) first, then [Async](../async/index.md) for cancelling stale work
+  [Errors](../errors/README.md) first, then [Async](../async/README.md) for cancelling stale work
   when a caller re-triggers it.
 - **UI builders** — animating panels, buttons, or anything else that fades or scales — read
-  [Tweening](../tweening/index.md) for the shared motion conventions, then
-  [UI](../ui/index.md) for the `IFadeable`/`IScaleable` contracts built on top of them.
+  [Tweening](../tweening/README.md) for the shared motion conventions, then
+  [UI](../ui/README.md) for the `IFadeable`/`IScaleable` contracts built on top of them.
 - **Editor tooling users** — configuring object templates, menu items, or custom drawers — read
-  [Editor](../editor/index.md) directly; it doesn't depend on the runtime areas above.
+  [Editor](../editor/README.md) directly; it doesn't depend on the runtime areas above.
 
 Everyone else can start with the [installation](installation.md) article and skim the root
-[index](../index.md) for the full area map.
+[README](../README.md) for the full area map.
 
 ## Articles
 
@@ -34,3 +34,7 @@ Everyone else can start with the [installation](installation.md) article and ski
 |---|---|
 | [Installation](installation.md) | Adding the package as an embedded folder, its dependency table, and compiler requirements |
 | [Your first service](first-service.md) | A guided walkthrough combining a result-returning service, a cancellation scope, a notifiable value, and a fading panel |
+
+Once the pieces here click, the [tutorials](../tutorials/README.md) go further: each one builds a
+complete game feature — a HUD, an ability bar, a loot system, a turn-order pipeline — or a
+desktop-tool search field, end to end.

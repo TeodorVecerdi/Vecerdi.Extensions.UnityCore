@@ -10,9 +10,9 @@ tags: [index, async]
 The async area covers two related concerns: cancelling stale work when new work supersedes it,
 and shaping `UniTask`-returning code so it reads like ordinary C#. [`AsyncHandler`](async-handler.md)
 is the foundation — a small cancellation manager that cancels whatever it was tracking the moment
-you ask it to track something new. It is the standard way MediaVault's controllers handle
-re-triggered async work: type a new character in a search box, navigate to a new page, request a
-new load — the previous run's `CancellationToken` is cancelled and the new run gets a fresh one.
+you ask it to track something new. It is the standard way controllers handle re-triggered async
+work: type a new character in a search box, navigate to a new page, request a new load — the
+previous run's `CancellationToken` is cancelled and the new run gets a fresh one.
 
 [Delayed and throttled calls](delayed-and-throttled-calls.md) are two small structs built directly
 on `AsyncHandler`: `DelayedCall` reschedules a pending action (debouncing), `ThrottledCall` limits

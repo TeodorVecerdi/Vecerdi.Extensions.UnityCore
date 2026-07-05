@@ -113,7 +113,7 @@ private IFadeable Fadeable => field ??= AsFadeable(manageRaycasting: true);
 `manageRaycasting: true` means the card also stops (and starts) blocking raycasts as it fades out
 (and in), so a hidden card can't eat clicks meant for whatever's behind it. See
 [Fadeable and scaleable](../ui/fadeable-and-scaleable.md) for the full contract and
-[Tweening](../tweening/index.md) for the `WithDefaults` easing preset every animation here uses
+[Tweening](../tweening/README.md) for the `WithDefaults` easing preset every animation here uses
 under the hood.
 
 ## Putting it together
@@ -223,5 +223,7 @@ public sealed class FriendPresenceLabel : MonoBehaviour {
 - [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope guarding the load.
 - [Notifiable](../events/notifiable.md) and [priority events](../events/priority-events.md) — the
   change-notification layer and the `[Subscribable]` generator.
-- [Fadeable and scaleable](../ui/fadeable-and-scaleable.md) and [Tweening](../tweening/index.md) —
+- [Fadeable and scaleable](../ui/fadeable-and-scaleable.md) and [Tweening](../tweening/README.md) —
   the fade contract and the motion conventions it builds on.
+- [Player stats HUD](../tutorials/player-stats-hud.md) — the same `Notifiable` + `[Subscribable]`
+  publisher/subscriber shape scaled up to one model and several independent widgets.

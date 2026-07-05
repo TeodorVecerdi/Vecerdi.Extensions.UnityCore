@@ -12,7 +12,7 @@ in the package's UI story lives in Vecerdi.Extensions.UI. [`IFadeable`](fadeable
 and [`IScaleable`](fadeable-and-scaleable.md) describe "this thing can be faded" and "this thing
 can be scaled" without committing to a concrete component — `FadeableBehaviour` implements the
 former over a `CanvasGroup`, `ScaleableBehaviour` implements the latter over a `Transform`, and
-both build their motions on the [tweening](../tweening/index.md) conventions. `BaseUIBehaviour`
+both build their motions on the [tweening](../tweening/README.md) conventions. `BaseUIBehaviour`
 is the usual entry point: its `AsFadeable()`/`AsScaleable()` methods hand back a cached instance
 without you ever constructing one directly.
 

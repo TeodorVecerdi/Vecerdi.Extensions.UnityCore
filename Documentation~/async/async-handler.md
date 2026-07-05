@@ -40,8 +40,8 @@ private async UniTaskVoid PerformSearchAsync(string query) {
 }
 ```
 
-This is adapted from `MediaSearchFieldHandler` (`MediaVault.App`): every keystroke that changes
-the search text calls `PerformSearchAsync` again, and the `using var scope = m_SearchHandler.Create(...)`
+This is the common shape for a search-as-you-type field: every keystroke that changes the search
+text calls `PerformSearchAsync` again, and the `using var scope = m_SearchHandler.Create(...)`
 at the top means the previous keystroke's in-flight search is cancelled the instant a new one
 starts — there is never more than one search running, and results can't arrive out of order.
 
@@ -79,8 +79,7 @@ any order without one clobbering a newer scope's bookkeeping.
 
 `AsyncHandler.IsActive` reports whether a scope is currently current (created and not yet
 disposed). `AsyncHandler.Cancel()` cancels that scope's token without creating a replacement —
-use it to stop in-flight work on teardown, the way `MediaSearchFieldHandler` cancels the search
-handler from `OnDisable`:
+use it to stop in-flight work on teardown, such as cancelling a search handler from `OnDisable`:
 
 ```csharp
 private void OnDisable() {
@@ -92,9 +91,9 @@ private void OnDisable() {
 
 ## The controller-field pattern
 
-The idiom across MediaVault is always the same shape: an `AsyncHandler` as a private field on a
-controller, one `Create()` call per re-triggerable operation, and a `Cancel()` call in a teardown
-method for good measure. This covers search-as-you-type, navigation-triggered loads, and any other
+The idiom is always the same shape: an `AsyncHandler` as a private field on a controller, one
+`Create()` call per re-triggerable operation, and a `Cancel()` call in a teardown method for good
+measure. This covers search-as-you-type, navigation-triggered loads, and any other
 "the latest request wins" flow without hand-rolled `CancellationTokenSource` bookkeeping at each
 call site.
 

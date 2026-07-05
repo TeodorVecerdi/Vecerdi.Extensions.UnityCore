@@ -54,8 +54,8 @@ Unity internals that a Unity upgrade could rename. Second, the knob is drawn fro
 loaded through [`EditorResource<T>`](editor-resources.md) at
 `EditorIcons/AngleAttribute/AngleBackground` and `EditorIcons/AngleAttribute/AngleForeground`.
 The package does not ship these textures: the host project must provide them under a folder
-labeled `EditorResources` (MediaVault keeps them in `Assets/Graphics/EditorIcons/`). Without
-them, the drawer fails during repaint.
+labeled `EditorResources` (a common convention is a project's `Assets/Graphics/EditorIcons/`
+folder). Without them, the drawer fails during repaint.
 
 ## The TMP font asset save lock
 

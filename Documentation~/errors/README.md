@@ -19,9 +19,9 @@ plain C# `record` with static factories for the common cases, so producing a wel
 is a one-liner. Extensions cover composition — mapping values, discarding them, and converting
 between result-land and exception-land at the boundaries where they meet.
 
-This pattern is used pervasively by MediaVault's service layer, so the samples in this area
-mirror real call sites: `UniTask<ErrorOr<T>>` signatures, `TryGetError` early returns, and
-errors propagated upward unchanged.
+This pattern is used pervasively in service layers, so the samples in this area mirror real call
+sites: `UniTask<ErrorOr<T>>` signatures, `TryGetError` early returns, and errors propagated
+upward unchanged.
 
 ## Articles
 

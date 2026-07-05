@@ -168,14 +168,13 @@ drives `EnabledStateChanged`.
 
 ## Real-world shape
 
-MediaVault.App implements its own `KeyboardShortcutsService` against the same
+A consumer can implement its own `KeyboardShortcutsService` against the same
 `IKeyboardShortcutsProvider` interface rather than using `SimpleKeyboardShortcutsProvider`
-directly. It's registered through DI (`AddInputServices`/`AddKeyboardShortcuts` in
-`Input/Extensions/InputServiceCollectionExtensions.cs`) and adds a typed primary `PriorityEvent`
-per action — generated as public events via `[Subscribable]` — alongside the same dynamic,
-path-based `Subscribe`/`Unsubscribe` surface the interface defines, so call sites can either
-subscribe to `service.TogglePlaybackPerformed` directly or go through the generic path-based
-API. It also calls `KeyboardShortcuts.SetProvider(instance)` itself when the DI container
+directly. Registered through DI, it can add a typed primary `PriorityEvent` per action —
+generated as public events via `[Subscribable]` — alongside the same dynamic, path-based
+`Subscribe`/`Unsubscribe` surface the interface defines, so call sites can either subscribe to
+`service.TogglePlaybackPerformed` directly or go through the generic path-based API. Such a
+service typically calls `KeyboardShortcuts.SetProvider(instance)` itself when the DI container
 creates the singleton, and registers `KeyboardShortcuts.ResetProvider` with
 `PlayModeManager.RegisterExitPlayModeAction("KeyboardShortcuts.ResetProvider", KeyboardShortcuts.ResetProvider)`
 so the static accessor doesn't hold a stale reference across editor play sessions — see

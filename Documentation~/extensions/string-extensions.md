@@ -10,8 +10,9 @@ sources:
 # String extensions
 
 `StringExtensions` contains two members: `ToSlug`, which turns arbitrary text into a
-URL-friendly identifier, and `Indent`, which re-indents a multi-line string. MediaVault uses
-`ToSlug` to derive the slugs in navigation routes like `/movies/{slug}` from media titles.
+URL-friendly identifier, and `Indent`, which re-indents a multi-line string. A project might use
+`ToSlug` to derive slugs for routes like `/levels/{slug}` from level titles, or for shareable
+links in a level browser.
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Extensions;

@@ -67,9 +67,9 @@ The full overload exposes the `Sprite.Create` parameters:
 | `meshType` | `FullRect` | Tight or full-rect sprite mesh |
 | `border` | `default` | 9-slice border sizes |
 
-The main sample below is MediaVault's `TmdbImageLoader`, condensed: a loader object that owns one
-sprite handle at a time, swapping in the newly loaded image and releasing the previous one only
-after the swap — so the on-screen sprite is never destroyed while it's still visible:
+The sample below is a condensed loader object that owns one sprite handle at a time, swapping in
+the newly loaded image and releasing the previous one only after the swap — so the on-screen
+sprite is never destroyed while it's still visible:
 
 ```csharp
 using Cysharp.Threading.Tasks;

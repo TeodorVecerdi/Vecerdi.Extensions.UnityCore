@@ -13,14 +13,13 @@ sources:
 Async code that fetches a collection and immediately transforms it normally needs an
 intermediate local: await first, then `Where`, then `ToList`. The extensions in
 `Vecerdi.Extensions.UnityCore.Extensions` remove that step by lifting the common LINQ operators
-onto the *task* itself, so a fetch-filter-materialize pipeline reads as one expression. This is
-adapted from MediaVault's `WatchController`:
+onto the *task* itself, so a fetch-filter-materialize pipeline reads as one expression:
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Extensions;
 
-m_Subtitles = await SubtitleService.GetSubtitlesAsync(m_LoadedLeaf, cancellationToken)
-    .WhereAsync(s => !s.IsForced)
+m_Consumables = await InventoryService.GetItemsAsync(m_LoadedCharacter, cancellationToken)
+    .WhereAsync(i => i.IsConsumable)
     .ToList();
 ```
 
@@ -49,20 +48,20 @@ rather than a full cross product. The verified surface:
 If the combination you want is missing — say `WhereAsync` on a `Task<List<T>>` — await it into a
 local and use plain LINQ; the extensions are conveniences, not a framework.
 
-`ToDictionaryAsync` is the workhorse in practice, indexing a repository fetch by id in one step
-(this shape appears throughout MediaVault's catalog and recommendation services):
+`ToDictionaryAsync` is the workhorse in practice, indexing a fetched collection by id in one step
+(this shape appears anywhere a repository or service fetch needs to become a lookup):
 
 ```csharp
-var scoredRecommendations = await ScoringService.ComputeRecommendationScoresAsync(catalogItems, cancellationToken)
-    .ToDictionaryAsync(r => r.CatalogItem.Id);
+var scoresByPlayerId = await LeaderboardService.ComputeScoresAsync(participants, cancellationToken)
+    .ToDictionaryAsync(s => s.PlayerId);
 ```
 
 The `OrderByAsync` pair returns `UniTask<IOrderedEnumerable<T>>`, which is why `ToList` has an
 `IOrderedEnumerable` overload — the two chain:
 
 ```csharp
-var collections = await CollectionService.GetAllCollectionsAsync(cancellationToken)
-    .OrderByDescendingAsync(c => c.UpdatedAt)
+var saveSlots = await SaveSlotService.GetAllSlotsAsync(cancellationToken)
+    .OrderByDescendingAsync(s => s.UpdatedAt)
     .ToList();
 ```
 
@@ -79,9 +78,9 @@ UniTask's `WhenAll` shorthand — returning a fully materialized result in sourc
 projections run concurrently, not one at a time:
 
 ```csharp
-// All DownloadPosterAsync calls run concurrently; results keep the input order.
-var posters = await GetCatalogItemsAsync(cancellationToken)
-    .SelectAsync(item => DownloadPosterAsync(item, cancellationToken));
+// All DownloadThumbnailAsync calls run concurrently; results keep the input order.
+var thumbnails = await GetInventoryItemsAsync(cancellationToken)
+    .SelectAsync(item => DownloadThumbnailAsync(item, cancellationToken));
 ```
 
 Use it deliberately: concurrent projection is exactly right for independent I/O, and exactly
@@ -97,11 +96,11 @@ knows — or must insist — that the value is present:
 | `AsNonNull<T>()` | Reinterprets `UniTask<T?>` as `UniTask<T>` with no runtime check — an assertion to the compiler only |
 | `ThrowIfNull<T>(string? message = null)` | Awaits and throws `InvalidOperationException` when the result is null |
 
-`ThrowIfNull` is the safe default and is used liberally across MediaVault wherever a lookup is
-known to succeed by construction:
+`ThrowIfNull` is the safe default and is used liberally wherever a lookup is known to succeed by
+construction:
 
 ```csharp
-var lastWatched = await CatalogItemResolver.GetByIdAsync(id, cancellationToken).ThrowIfNull();
+var equippedWeapon = await ItemDatabase.GetByIdAsync(id, cancellationToken).ThrowIfNull();
 ```
 
 The default exception message names the expected type; pass a message when the caller has better

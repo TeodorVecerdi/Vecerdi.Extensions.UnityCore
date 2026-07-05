@@ -167,7 +167,7 @@ public async UniTask ShowAsync(float duration, CancellationToken cancellationTok
 
 ## See also
 
-- [Tweening](../tweening/index.md) — the `WithDefaults` preset and motion handle conventions
+- [Tweening](../tweening/README.md) — the `WithDefaults` preset and motion handle conventions
   both behaviours build on.
 - [MatchRectTransform](match-rect-transform.md) — the area's other UI helper, unrelated to
   animation.

@@ -58,9 +58,8 @@ is what loaders use to declare [dependencies](keys-and-loaders.md) of mixed asse
 
 A handle returned by `AcquireAsync` is often consumed and disposed in one method. When the asset
 must outlive that scope — a sprite assigned to a card that stays on screen — store the handle in
-a field and dispose it when the owner goes away. This is exactly what MediaVault's
-`TmdbImageLoader` does, including the swap idiom that keeps the previous image alive until the
-new one is ready:
+a field and dispose it when the owner goes away. A common shape for this is an image loader with
+a swap idiom that keeps the previous image alive until the new one is ready:
 
 ```csharp
 using Cysharp.Threading.Tasks;
