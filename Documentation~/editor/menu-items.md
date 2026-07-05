@@ -53,7 +53,7 @@ Unity passes a `csc.rsp` sitting next to an assembly definition to the C# compil
 building that assembly, so this is how an assembly opts into the repository's compiler flags —
 language version, extra defines, analyzer settings — without editing per-assembly settings by
 hand. The two source files are expected at `Build/FirstParty/csc.rsp` and
-`Build/ThirdParty/csc.rsp` two levels above `Assets/` (the host repository's layout); if the
+`Build/ThirdParty/csc.rsp`, next to `Assets/` (the host repository's layout); if the
 required file is missing, the command logs an error for that assembly and skips it.
 
 ## CompilationConfiguration
