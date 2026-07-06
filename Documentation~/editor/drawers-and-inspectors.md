@@ -5,6 +5,7 @@ order: 4
 tags: [editor]
 sources:
   - Editor/Attributes/AngleAttributeDrawer.cs
+  - Editor/UIToolkit/UIToolkitDrawerCompat.cs
   - Attributes/AngleAttribute.cs
   - Editor/Editors/FontAssetSaveDisabler.cs
 ---
@@ -47,15 +48,20 @@ outside `0–360`; typed values are stored as-is), and drag on the field's label
 (`Vecerdi.Extensions.UnityCore.Attributes`), so annotating fields adds no editor dependency to
 your code; the drawer lives in the editor assembly.
 
-Two implementation details are worth knowing. First, the drawer reflects into internal
-`EditorGUI` float-field machinery to host a real Unity float field inside the custom layout —
-that is what keeps label-scrubbing and text editing native, but it also couples the drawer to
-Unity internals that a Unity upgrade could rename. Second, the knob is drawn from two textures
-loaded through [`EditorResource<T>`](editor-resources.md) at
-`EditorIcons/AngleAttribute/AngleBackground` and `EditorIcons/AngleAttribute/AngleForeground`.
-The package does not ship these textures: the host project must provide them under a folder
-labeled `EditorResources` (a common convention is a project's `Assets/Graphics/EditorIcons/`
-folder). Without them, the drawer fails during repaint.
+The drawer is built entirely from UI Toolkit: the knob is a handful of `VisualElement`s styled
+by a stylesheet the package ships in its own `EditorResources`-labeled folder (loaded through
+[`EditorResource<T>`](editor-resources.md) as `AngleAttribute/AngleDrawer`), and the numeric
+field is a standard `FloatField` bound to the property — there are no textures to provide and
+no reliance on internal Unity APIs, so label scrubbing and text editing stay native for free.
+
+The drawer also routes through `UIToolkitDrawerCompat`, a small helper for UI Toolkit drawers
+hosted by inspectors that embed them through an IMGUI bridge (notably Odin Inspector). It
+compensates for two quirks of such embeddings — `[Header]`/`[Space]` decorators rendering
+twice, and field labels never receiving the inspector's aligned label width — by hiding the
+embedded duplicate decorator container and adopting labels that no other system aligns. Under
+Unity's own inspector both code paths detect a healthy host and stay inert. The helper is
+public: any custom `CreatePropertyGUI` drawer built on a `BaseField<T>` can opt in with
+`UIToolkitDrawerCompat.ApplyTo(field)`.
 
 ## The TMP font asset save lock
 
@@ -86,5 +92,5 @@ machine, and the state survives editor restarts.
 
 ## See also
 
-- [Editor resources](editor-resources.md) — the label-based lookup the angle knob's textures
-  load through.
+- [Editor resources](editor-resources.md) — the label-based lookup the angle knob's stylesheet
+  loads through.

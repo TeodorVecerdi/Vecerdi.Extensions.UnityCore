@@ -14,7 +14,7 @@ usual trade-offs: no `Resources/` folder that ships assets into the build, no ha
 path that breaks the moment a folder moves. Instead, you put the asset anywhere under a folder
 carrying the `EditorResources` asset label, and editor code looks it up by a path relative to
 that folder — or just by name. The package's own tooling eats this dog food: the
-[`[Angle]` drawer](drawers-and-inspectors.md) loads its knob textures through it, and the
+[`[Angle]` drawer](drawers-and-inspectors.md) loads its knob stylesheet through it, and the
 [object templates](object-templates.md) singleton locates its `EditorObjectTemplates.asset`
 the same way.
 
@@ -43,14 +43,14 @@ folder, for instance.
 ## Loading by path
 
 `GetAssetPath<T>` and `Load<T>` resolve a path *relative to the labeled folders*. With
-`Assets/Graphics` labeled, the drawer's texture at
-`Assets/Graphics/EditorIcons/AngleAttribute/AngleBackground.png` loads as:
+`Assets/Graphics` labeled, an icon at
+`Assets/Graphics/EditorIcons/Tools/WrenchIcon.png` loads as:
 
 ```csharp
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Editor;
 
-var texture = EditorResources.Load<Texture2D>("EditorIcons/AngleAttribute/AngleBackground");
+var texture = EditorResources.Load<Texture2D>("EditorIcons/Tools/WrenchIcon");
 ```
 
 The extension is optional. With an extension, each labeled folder is probed directly for the
@@ -68,13 +68,13 @@ search runs again.
 labeled folders — the query is an asset name combined with a `t:` type filter:
 
 ```csharp
-var icon = EditorResources.Find<Texture2D>("AngleBackground");
-var allIcons = EditorResources.FindAll<Texture2D>("Angle");
+var icon = EditorResources.Find<Texture2D>("WrenchIcon");
+var allIcons = EditorResources.FindAll<Texture2D>("Wrench");
 ```
 
 A query containing a `/` is treated as a path-qualified name: the last segment is the name to
 search for, and the rest must appear (case-insensitively) in the match's path relative to a
-labeled folder — `Find<Texture2D>("AngleAttribute/AngleBackground")` matches the icon above but
+labeled folder — `Find<Texture2D>("Tools/WrenchIcon")` matches the icon above but
 not a same-named texture elsewhere. `Find` returns the first match; `FindAll` returns them all.
 
 ## The API at a glance
@@ -95,15 +95,20 @@ Most consumers don't call `Load` repeatedly — they declare an `EditorResource<
 read its `Value`:
 
 ```csharp
-using UnityEngine;
+using UnityEngine.UIElements;
 using Vecerdi.Extensions.UnityCore.Editor;
 
-private static readonly EditorResource<Texture2D> s_KnobTexture =
-    new("EditorIcons/AngleAttribute/AngleBackground");
+private static readonly EditorResource<StyleSheet> s_StyleSheet =
+    new("AngleAttribute/AngleDrawer");
 
-// Later, e.g. inside OnGUI:
-GUI.DrawTexture(rect, s_KnobTexture.Value!, ScaleMode.ScaleToFit);
+// Later, when building UI:
+if (s_StyleSheet.Value is { } styleSheet) {
+    field.styleSheets.Add(styleSheet);
+}
 ```
+
+This is exactly how the [`[Angle]` drawer](drawers-and-inspectors.md) loads its knob stylesheet
+from the package's own labeled `_EditorResources` folder.
 
 `Value` loads on first access and caches the result. The cache is destroyed-object aware: it
 checks the stored reference through the package's Unity-null-safe `OrNull` helper, so an asset
@@ -120,4 +125,4 @@ custom drawer icons, editor window art, or editor configuration singletons like
 - [Object templates](object-templates.md) — the `EditorObjectTemplates` singleton resolved via
   `EditorResource<T>`.
 - [Drawers and inspectors](drawers-and-inspectors.md) — the `[Angle]` drawer, whose knob
-  textures load through this system.
+  stylesheet loads through this system.
