@@ -1,0 +1,55 @@
+.angle-field {
+    min-height: 40px;
+    align-items: center;
+}
+
+.angle-field__knob {
+    width: 36px;
+    height: 36px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+/* Rotating container; doubles as the dark backing disc. */
+.angle-field__dial {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(42, 42, 42);
+    border-radius: 18px;
+}
+
+.angle-field__ring {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    border-width: 2px;
+    border-color: rgb(179, 179, 179);
+    border-radius: 14px;
+}
+
+/* The nub straddles the ring at the top; rotation moves it around the dial. */
+.angle-field__indicator {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 4px;
+    background-color: rgb(179, 179, 179);
+}
+
+.angle-field__knob:hover .angle-field__ring,
+.angle-field__knob--active .angle-field__ring {
+    border-color: rgb(125, 171, 240);
+}
+
+.angle-field__knob:hover .angle-field__indicator,
+.angle-field__knob--active .angle-field__indicator {
+    background-color: rgb(125, 171, 240);
+}
