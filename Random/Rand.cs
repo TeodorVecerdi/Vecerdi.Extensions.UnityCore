@@ -351,50 +351,66 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random unit vector
+        /// Returns a uniformly distributed random unit <see cref="Vector2"/> — a random direction on the unit circle
         /// </summary>
-        public static Vector3 UnitVector3 => new Vector3(Gaussian(), Gaussian(), Gaussian()).normalized;
+        public static Vector2 UnitVector2 {
+            get {
+                var angle = Float * TwoPI;
+                return new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            }
+        }
 
         /// <summary>
-        /// Returns a random unit vector
+        /// Returns a uniformly distributed random unit <see cref="Vector3"/> — a random direction on the unit sphere
         /// </summary>
-        public static Vector2 UnitVector2 => new Vector2(Gaussian(), Gaussian()).normalized;
+        public static Vector3 UnitVector3 {
+            get {
+                var z = 2.0f * Float - 1.0f;
+                var angle = Float * TwoPI;
+                var r = MathF.Sqrt(1.0f - z * z);
+                return new Vector3(r * MathF.Cos(angle), r * MathF.Sin(angle), z);
+            }
+        }
 
         /// <summary>
-        /// Returns a random point inside the unit circle
+        /// Returns a uniformly distributed random point inside the unit circle
         /// </summary>
         public static Vector2 InsideUnitCircle {
             get {
-                Vector2 vector;
-                do {
-                    vector = new Vector2(Float - 0.5f, Float - 0.5f) * 2f;
-                } while (vector.sqrMagnitude > 1.0f);
-
-                return vector;
+                var angle = Float * TwoPI;
+                var radius = MathF.Sqrt(Float);
+                return new Vector2(
+                    radius * MathF.Cos(angle),
+                    radius * MathF.Sin(angle)
+                );
             }
         }
 
         /// <summary>
-        /// Returns a random point inside the unit circle
+        /// Returns a uniformly distributed random point inside the unit circle, lifted onto the XZ plane (<c>y</c> is always 0)
         /// </summary>
         public static Vector3 InsideUnitCircleVec3 {
             get {
-                var insideUnitCircle = InsideUnitCircle;
-                return new Vector3(insideUnitCircle.x, 0.0f, insideUnitCircle.y);
+                var v = InsideUnitCircle;
+                return new Vector3(v.x, 0.0f, v.y);
             }
         }
 
         /// <summary>
-        /// Returns a random point inside the unit sphere
+        /// Returns a uniformly distributed random point inside the unit sphere
         /// </summary>
         public static Vector3 InsideUnitSphere {
             get {
-                Vector3 vector;
-                do {
-                    vector = new Vector3(Float - 0.5f, Float - 0.5f, Float - 0.5f) * 2f;
-                } while (vector.sqrMagnitude > 1.0f);
+                var z = 2.0f * Float - 1.0f;
+                var angle = Float * TwoPI;
+                var directionRadius = MathF.Sqrt(1.0f - z * z);
+                var volumeRadius = MathF.Cbrt(Float);
 
-                return vector;
+                return new Vector3(
+                    volumeRadius * directionRadius * MathF.Cos(angle),
+                    volumeRadius * directionRadius * MathF.Sin(angle),
+                    volumeRadius * z
+                );
             }
         }
 
