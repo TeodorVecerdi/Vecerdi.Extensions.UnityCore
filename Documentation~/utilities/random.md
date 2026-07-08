@@ -101,13 +101,14 @@ transform; `Gaussian(centerX, widthFactor)` shifts and scales that sample to a g
 deviation. `GaussianAsymmetric(centerX, lowerWidthFactor, upperWidthFactor)` applies a different width
 depending on which side of `centerX` the sample lands, useful for skewed distributions.
 
-`UnitVector3` and `UnitVector2` build a direction from three (or two) independent `Gaussian`
-samples and normalize the result — sampling from a normal distribution per axis before
-normalizing gives a uniformly distributed direction, unlike normalizing a uniform cube/square
-sample. `InsideUnitCircle` and `InsideUnitSphere` instead use rejection sampling: draw a point in
-the enclosing square/cube and retry until it lands inside the circle/sphere. `InsideUnitCircleVec3`
-is `InsideUnitCircle` lifted onto the XZ plane (`y` is always `0`), for spreading points on a
-ground plane.
+`UnitVector2` and `UnitVector3` return a uniformly distributed direction, sampled directly: the 2D
+case picks a random angle; the 3D case uses Archimedes' method (a uniform `z` plus a uniform angle),
+which distributes points evenly over the sphere. `InsideUnitCircle` and `InsideUnitSphere` return a
+point uniformly distributed over the disc/ball via inverse-transform sampling — a random angle (and,
+for the sphere, a random direction) with the radius drawn as `√u` in 2D and `∛u` in 3D so that area/
+volume is covered evenly. All four are branch-free and consume a fixed number of draws (no rejection
+loop), which keeps draw counts predictable for the seekable counter. `InsideUnitCircleVec3` is
+`InsideUnitCircle` lifted onto the XZ plane (`y` is always `0`), for spreading points on a ground plane.
 
 `Rotation` returns a uniformly distributed random orientation — every rotation is equally likely —
 sampled directly as a quaternion with Shoemake's algorithm rather than by composing Euler angles
