@@ -68,24 +68,34 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float from 0 to 1 (both inclusive)
+        /// Returns a random float in <c>[0, 1)</c> (0 inclusive, 1 exclusive)
         /// </summary>
-        public static float Float => s_RandomProvider.GetFloat32(s_Iterations++);
+        public static float Float => ToFloat32(NextWord());
 
         /// <summary>
-        /// Returns a random integer
+        /// Returns a random double in <c>[0, 1)</c> (0 inclusive, 1 exclusive)
         /// </summary>
-        public static int Int => (int)s_RandomProvider.GetUInt32(s_Iterations++);
+        public static double Double => ToFloat64(NextWord());
 
         /// <summary>
-        /// Return a random unsigned integer
+        /// Returns a random <see cref="int"/> across its full range (including negative values)
         /// </summary>
-        public static uint UInt => s_RandomProvider.GetUInt32(s_Iterations++);
+        public static int Int => unchecked((int)UInt);
 
         /// <summary>
-        /// Returns a random long
+        /// Returns a random <see cref="uint"/> across its full range
         /// </summary>
-        public static long Long => BitConverter.ToInt64(Bytes(8), 0);
+        public static uint UInt => (uint)(NextWord() >> 32);
+
+        /// <summary>
+        /// Returns a random <see cref="long"/> across its full range, from a single 64-bit draw
+        /// </summary>
+        public static long Long => unchecked((long)NextWord());
+
+        /// <summary>
+        /// Returns a random <see cref="ulong"/> across its full range, from a single 64-bit draw
+        /// </summary>
+        public static ulong ULong => NextWord();
 
         /// <summary>
         /// Returns a random bool
