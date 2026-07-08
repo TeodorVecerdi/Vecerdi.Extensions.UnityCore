@@ -132,7 +132,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         public static byte[] Bytes(int count) {
             var buffer = new byte[count];
             for (var i = 0; i < buffer.Length; i++) {
-                buffer[i] = (byte)(Int % 256);
+                buffer[i] = (byte)UInt;
             }
 
             return buffer;
