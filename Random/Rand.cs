@@ -15,6 +15,10 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// </summary>
         private readonly record struct RandState(ulong Seed, ulong Iterations);
 
+        /// <summary>
+        /// The provider that backs all random generation. Assigning a new provider preserves the current
+        /// <see cref="IRandomProvider.Seed"/> and resets the iteration counter to zero.
+        /// </summary>
         public static IRandomProvider RandomProvider {
             get => s_RandomProvider;
             set {
@@ -134,6 +138,9 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             return buffer;
         }
 
+        /// <summary>
+        /// Shuffles <paramref name="list"/> in place using the Fisher–Yates algorithm
+        /// </summary>
         public static void Shuffle<T>(IList<T> list) {
             var n = list.Count;
             while (n > 1) {
@@ -232,6 +239,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="min">Minimum range (inclusive)</param>
         /// <param name="max">Maximum range (exclusive)</param>
         /// <returns>A random integer from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive)</returns>
+        /// <remarks>Uniformly distributed with no modulo bias (uses rejection sampling), and handles the full <see cref="int"/> range without overflow.</remarks>
         public static int Range(int min, int max) {
             if (max <= min)
                 return min;
@@ -249,11 +257,11 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive)
+        /// Returns a random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive)
         /// </summary>
         /// <param name="min">Minimum range (inclusive)</param>
-        /// <param name="max">Maximum range (inclusive)</param>
-        /// <returns>A random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive)</returns>
+        /// <param name="max">Maximum range (exclusive)</param>
+        /// <returns>A random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive)</returns>
         public static float Range(float min, float max) {
             if (max <= (double)min)
                 return min;
@@ -261,16 +269,16 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float from 0 (inclusive) to <paramref name="max"/> (inclusive)
+        /// Returns a random float from 0 (inclusive) to <paramref name="max"/> (exclusive)
         /// </summary>
-        /// <param name="max">Maximum range (inclusive)</param>
-        /// <returns>A random float from 0 (inclusive) to <paramref name="max"/> (inclusive)</returns>
+        /// <param name="max">Maximum range (exclusive)</param>
+        /// <returns>A random float from 0 (inclusive) to <paramref name="max"/> (exclusive)</returns>
         public static float Range(float max) {
             return Range(0.0f, max);
         }
 
         /// <summary>
-        /// Returns a random float from <paramref name="range"/>.x to <paramref name="range"/>.y
+        /// Returns a random float from <paramref name="range"/>.x (inclusive) to <paramref name="range"/>.y (exclusive)
         /// </summary>
         public static float Range(Vector2 range) {
             return Range(range.x, range.y);
@@ -302,6 +310,9 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             return RangeInclusive(range.x, range.y);
         }
 
+        /// <summary>
+        /// Returns a sample from the standard normal distribution (mean 0, standard deviation 1) using the Box–Muller transform
+        /// </summary>
         public static float Gaussian() {
             var u1 = 1.0f - Float;
             var u2 = Float;
@@ -313,10 +324,22 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             return magnitude * MathF.Sin(angle);
         }
 
+        /// <summary>
+        /// Returns a sample from a normal distribution centered on <paramref name="centerX"/> and scaled by <paramref name="widthFactor"/>
+        /// </summary>
+        /// <param name="centerX">The mean of the distribution</param>
+        /// <param name="widthFactor">The standard deviation (scale) applied to the sample</param>
         public static float Gaussian(float centerX, float widthFactor) {
             return Gaussian() * widthFactor + centerX;
         }
 
+        /// <summary>
+        /// Returns a sample from a normal distribution centered on <paramref name="centerX"/> that uses a different
+        /// width on each side of the center, producing a skewed distribution
+        /// </summary>
+        /// <param name="centerX">The mean of the distribution</param>
+        /// <param name="lowerWidthFactor">The standard deviation applied to samples below <paramref name="centerX"/></param>
+        /// <param name="upperWidthFactor">The standard deviation applied to samples above <paramref name="centerX"/></param>
         public static float GaussianAsymmetric(float centerX = 0.0f, float lowerWidthFactor = 1.0f, float upperWidthFactor = 1.0f) {
             var num = Gaussian();
             if (num <= 0.0f)
@@ -373,7 +396,8 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random rotation
+        /// Returns a uniformly distributed random rotation, sampled with Shoemake's algorithm so that every
+        /// orientation is equally likely
         /// </summary>
         public static Quaternion Rotation {
             get {
