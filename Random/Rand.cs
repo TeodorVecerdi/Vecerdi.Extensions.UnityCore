@@ -489,6 +489,25 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             return bytes;
         }
 
+        /// <summary>
+        /// Advances the shared iteration counter and returns the next raw 64-bit word from the provider.
+        /// </summary>
+        private static ulong NextWord() => s_RandomProvider.GetUInt64(s_Iterations++);
+
+        /// <summary>
+        /// Maps a raw 64-bit word to a float in <c>[0, 1)</c> using its top 24 bits (float's mantissa width).
+        /// </summary>
+        private static float ToFloat32(ulong word) => (word >> 40) * (1.0f / (1u << 24));
+
+        /// <summary>
+        /// Maps a raw 64-bit word to a double in <c>[0, 1)</c> using its top 53 bits (double's mantissa width).
+        /// </summary>
+        private static double ToFloat64(ulong word) => (word >> 11) * (1.0 / (1ul << 53));
+
+        /// <summary>
+        /// Returns a uniformly distributed <see cref="uint"/> in <c>[0, <paramref name="range"/>)</c> using Lemire's
+        /// method: a single multiply in the common path, with rejection only for the rare biased tail.
+        /// </summary>
         private static uint NextBoundedUInt32(uint range) {
             var product = (ulong)range * UInt;
             var low = (uint)product;
