@@ -4,21 +4,16 @@ namespace Vecerdi.Extensions.UnityCore.Random {
     public static class Rand {
         private const float TwoPI = 6.2831853071795864f;
 
-        private static IRandomProvider s_RandomProvider = new DefaultRandomProvider();
-        private static readonly Stack<ulong> s_StateStack = new();
-        private static uint s_Iterations;
+        private static IRandomProvider s_RandomProvider = new DefaultRandomProvider {
+            Seed = unchecked(((ulong)(uint)Guid.NewGuid().GetHashCode() << 32) | (uint)Guid.NewGuid().GetHashCode()),
+        };
+        private static readonly Stack<RandState> s_StateStack = new();
+        private static ulong s_Iterations;
 
-        static Rand() {
-            s_RandomProvider.Seed = (uint)DateTime.Now.GetHashCode();
-        }
-
-        private static ulong StateCompressed {
-            get => s_RandomProvider.Seed | ((ulong)s_Iterations << 32);
-            set {
-                s_RandomProvider.Seed = (uint)(value & uint.MaxValue);
-                s_Iterations = (uint)((value >> 32) & uint.MaxValue);
-            }
-        }
+        /// <summary>
+        /// A snapshot of the generator state: the provider <see cref="IRandomProvider.Seed"/> and the draw counter.
+        /// </summary>
+        private readonly record struct RandState(ulong Seed, ulong Iterations);
 
         public static IRandomProvider RandomProvider {
             get => s_RandomProvider;
@@ -30,27 +25,35 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             }
         }
 
+        /// <summary>
+        /// Saves the current state (seed and iteration counter) onto an internal stack. Use <see cref="PopState"/> to restore it.
+        /// </summary>
         public static void PushState() {
-            s_StateStack.Push(StateCompressed);
+            s_StateStack.Push(new RandState(s_RandomProvider.Seed, s_Iterations));
         }
 
         /// <summary>
         /// Replaces the current seed with <paramref name="replacementSeed"/>. Use <see cref="PopState"/> to undo this operation and retrieve the original state
         /// </summary>
-        public static void PushState(int replacementSeed) {
+        public static void PushState(long replacementSeed) {
             PushState();
 
-            s_RandomProvider.Seed = (uint)replacementSeed;
-            s_Iterations = 0U;
+            s_RandomProvider.Seed = unchecked((ulong)replacementSeed);
+            s_Iterations = 0UL;
         }
 
+        /// <summary>
+        /// Restores the most recently pushed state. Logs an error (does not throw) if no state has been pushed.
+        /// </summary>
         public static void PopState() {
             if (s_StateStack.Count == 0) {
                 Debug.LogError("State stack is empty when trying to call PopState");
                 return;
             }
 
-            StateCompressed = s_StateStack.Pop();
+            var state = s_StateStack.Pop();
+            s_RandomProvider.Seed = state.Seed;
+            s_Iterations = state.Iterations;
         }
 
         /// <summary>
@@ -59,7 +62,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// revert to the previous state.
         /// </summary>
         /// <returns>An instance of <see cref="IDisposable"/> that will revert the state when disposed</returns>
-        public static IDisposable StateScope(int replacementSeed) {
+        public static IDisposable StateScope(long replacementSeed) {
             PushState(replacementSeed);
             return new PopStateScope();
         }
@@ -413,7 +416,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="max">Maximum range (exclusive)</param>
         /// <param name="seed">Custom seed</param>
         /// <returns>A random integer in from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive) using <paramref name="seed"/> as a seed</returns>
-        public static int RangeSeeded(int min, int max, int seed) {
+        public static int RangeSeeded(int min, int max, long seed) {
             PushState(seed);
             var num = Range(min, max);
             PopState();
@@ -421,13 +424,13 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float in from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive) using <paramref name="seed"/> as a seed
+        /// Returns a random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive) using <paramref name="seed"/> as a seed
         /// </summary>
         /// <param name="min">Minimum range (inclusive)</param>
-        /// <param name="max">Maximum range (inclusive)</param>
+        /// <param name="max">Maximum range (exclusive)</param>
         /// <param name="seed">Custom seed</param>
-        /// <returns>A random float in from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive) using <paramref name="seed"/> as a seed</returns>
-        public static float RangeSeeded(float min, float max, int seed) {
+        /// <returns>A random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive) using <paramref name="seed"/> as a seed</returns>
+        public static float RangeSeeded(float min, float max, long seed) {
             PushState(seed);
             var num = Range(min, max);
             PopState();
@@ -441,7 +444,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="max">Maximum range (inclusive)</param>
         /// <param name="seed">Custom seed</param>
         /// <returns>A random integer in from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive) using <paramref name="seed"/> as a seed</returns>
-        public static int RangeInclusiveSeeded(int min, int max, int seed) {
+        public static int RangeInclusiveSeeded(int min, int max, long seed) {
             PushState(seed);
             var num = RangeInclusive(min, max);
             PopState();
@@ -449,11 +452,11 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float from 0 to 1 (both inclusive) using <paramref name="seed"/> as a seed
+        /// Returns a random float in <c>[0, 1)</c> (0 inclusive, 1 exclusive) using <paramref name="seed"/> as a seed
         /// </summary>
         /// <param name="seed">Custom seed</param>
-        /// <returns>A random float from 0 to 1 (both inclusive) using <paramref name="seed"/> as a seed</returns>
-        public static float FloatSeeded(int seed) {
+        /// <returns>A random float in <c>[0, 1)</c> using <paramref name="seed"/> as a seed</returns>
+        public static float FloatSeeded(long seed) {
             PushState(seed);
             var num = Float;
             PopState();
@@ -466,7 +469,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="chance">The chance (between 0 and 1)</param>
         /// <param name="seed">Custom seed</param>
         /// <returns>true if a random chance occurs using <paramref name="seed"/> as a seed, false otherwise</returns>
-        public static bool ChanceSeeded(float chance, int seed) {
+        public static bool ChanceSeeded(float chance, long seed) {
             PushState(seed);
             var flag = Chance(chance);
             PopState();
@@ -479,7 +482,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="count">The number of bytes to generate</param>
         /// <param name="seed">Custom seed</param>
         /// <returns>An array of <paramref name="count"/> random bytes</returns>
-        public static byte[] BytesSeeded(int count, int seed) {
+        public static byte[] BytesSeeded(int count, long seed) {
             PushState(seed);
             var bytes = Bytes(count);
             PopState();
@@ -502,27 +505,32 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         private sealed class DefaultRandomProvider : IRandomProvider {
+            private ulong m_MixedSeed;
+
             // ReSharper disable once MemberHidesStaticFromOuterClass
-            public uint Seed { get; set; } = (uint)DateTime.Now.Ticks;
-
-            public uint GetUInt32(uint iterations) {
-                return GetHash((int)iterations);
+            public required ulong Seed {
+                get;
+                set {
+                    field = value;
+                    // Pre-mix the seed once (not per draw) so structured/nearby seeds — e.g. procedural coordinates or
+                    // sequential level indices — map to well-separated starting offsets instead of adjacent ones.
+                    m_MixedSeed = Mix64(value);
+                }
             }
 
-            public float GetFloat32(uint iterations) {
-                var u = GetUInt32(iterations);
-                return (u >> 8) * (1.0f / (1 << 24));
+            /// <inheritdoc />
+            public ulong GetUInt64(ulong index) {
+                // SplitMix64 over a Weyl sequence: index*golden walks the sequence from the pre-mixed seed offset.
+                // The +1 keeps the first draw of seed 0 off SplitMix64's fixed point (Mix64(0) == 0). Modular by design.
+                return Mix64(unchecked(m_MixedSeed + (index + 1UL) * 0x9E3779B97F4A7C15UL));
             }
 
-            private uint GetHash(int value) {
-                var num1 = Rotate(Seed + 409645513U + 4U + (uint)(value * -1028477379), 17) * 658815097U;
-                var num2 = (num1 ^ (num1 >> 15)) * 562027853U;
-                var num3 = (num2 ^ (num2 >> 13)) * 3770947547U;
-                return num3 ^ (num3 >> 16);
-            }
-
-            private static uint Rotate(uint value, int count) {
-                return (value << count) | (value >> (32 - count));
+            private static ulong Mix64(ulong x) {
+                unchecked {
+                    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;
+                    x = (x ^ (x >> 27)) * 0x94D049BB133111EBUL;
+                    return x ^ (x >> 31);
+                }
             }
         }
 
