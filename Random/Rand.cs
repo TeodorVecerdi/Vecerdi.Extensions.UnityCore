@@ -283,13 +283,24 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             return RangeInclusive(range.x, range.y);
         }
 
-        public static float Gaussian(float centerX = 0.0f, float widthFactor = 1f) {
-            return Mathf.Sqrt(-2f * Mathf.Log(Float)) * Mathf.Sin(TwoPI * Float) * widthFactor + centerX;
+        public static float Gaussian() {
+            var u1 = 1.0f - Float;
+            var u2 = Float;
+
+            var logTerm = MathF.Log(u1);
+            var magnitude = MathF.Sqrt(-2.0f * logTerm);
+            var angle = TwoPI * u2;
+
+            return magnitude * MathF.Sin(angle);
         }
 
-        public static float GaussianAsymmetric(float centerX = 0.0f, float lowerWidthFactor = 1f, float upperWidthFactor = 1f) {
-            var num = Mathf.Sqrt(-2f * Mathf.Log(Float)) * Mathf.Sin(TwoPI * Float);
-            if (num <= 0.0)
+        public static float Gaussian(float centerX, float widthFactor) {
+            return Gaussian() * widthFactor + centerX;
+        }
+
+        public static float GaussianAsymmetric(float centerX = 0.0f, float lowerWidthFactor = 1.0f, float upperWidthFactor = 1.0f) {
+            var num = Gaussian();
+            if (num <= 0.0f)
                 return num * lowerWidthFactor + centerX;
             return num * upperWidthFactor + centerX;
         }
