@@ -75,6 +75,11 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         public static int Int => (int)s_RandomProvider.GetUInt32(s_Iterations++);
 
         /// <summary>
+        /// Return a random unsigned integer
+        /// </summary>
+        public static uint UInt => s_RandomProvider.GetUInt32(s_Iterations++);
+
+        /// <summary>
         /// Returns a random long
         /// </summary>
         public static long Long => BitConverter.ToInt64(Bytes(8), 0);
