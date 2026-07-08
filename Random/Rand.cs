@@ -104,7 +104,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <summary>
         /// Returns a random bool
         /// </summary>
-        public static bool Bool => Float < 0.5;
+        public static bool Bool => Double < 0.5;
 
         /// <summary>
         /// Returns a random sign. (Either 1 or -1)
@@ -121,7 +121,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
                 return false;
             if (chance >= 1.0)
                 return true;
-            return Float < (double)chance;
+            return Double < chance;
         }
 
         /// <summary>
@@ -170,10 +170,10 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// Returns either <paramref name="a"/>, <paramref name="b"/>, or <paramref name="c"/> randomly.
         /// </summary>
         public static T Element<T>(T a, T b, T c) {
-            var num = Float;
-            if (num < 0.333330005407333)
+            var num = Double;
+            if (num < 1.0 / 3.0)
                 return a;
-            if (num < 0.666660010814667)
+            if (num < 2.0 / 3.0)
                 return b;
             return c;
         }
@@ -182,7 +182,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// Returns either <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/>, or <paramref name="d"/> randomly.
         /// </summary>
         public static T Element<T>(T a, T b, T c, T d) {
-            var num = Float;
+            var num = Double;
             if (num < 0.25)
                 return a;
             if (num < 0.5)
@@ -196,14 +196,14 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// Returns either <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/>, <paramref name="d"/>, or <paramref name="e"/> randomly.
         /// </summary>
         public static T Element<T>(T a, T b, T c, T d, T e) {
-            var num = Float;
-            if (num < 0.2f)
+            var num = Double;
+            if (num < 0.2)
                 return a;
-            if (num < 0.4f)
+            if (num < 0.4)
                 return b;
-            if (num < 0.6f)
+            if (num < 0.6)
                 return c;
-            if (num < 0.8f)
+            if (num < 0.8)
                 return d;
             return e;
         }
@@ -212,16 +212,16 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// Returns either <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/>, <paramref name="d"/>, <paramref name="e"/>, or <paramref name="f"/> randomly.
         /// </summary>
         public static T Element<T>(T a, T b, T c, T d, T e, T f) {
-            var num = Float;
-            if (num < 0.166659995913506)
+            var num = Double;
+            if (num < 1.0 / 6.0)
                 return a;
-            if (num < 0.333330005407333)
+            if (num < 2.0 / 6.0)
                 return b;
-            if (num < 0.5)
+            if (num < 3.0 / 6.0)
                 return c;
-            if (num < 0.666660010814667)
+            if (num < 4.0 / 6.0)
                 return d;
-            if (num < 0.833329975605011)
+            if (num < 5.0 / 6.0)
                 return e;
             return f;
         }
