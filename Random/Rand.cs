@@ -345,12 +345,23 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <summary>
         /// Returns a random rotation
         /// </summary>
-        public static Quaternion Rotation => Quaternion.Euler(360.0f * new Vector3(Float, Float, Float));
+        public static Quaternion Rotation {
+            get {
+                float u1 = Float, u2 = Float, u3 = Float;
 
-        /// <summary>
-        /// Returns a random rotation with uniform distribution
-        /// </summary>
-        public static Quaternion RotationUniform => Quaternion.Euler(360.0f * new Vector3(Gaussian(), Gaussian(), Gaussian()));
+                var r1 = MathF.Sqrt(1.0f - u1);
+                var r2 = MathF.Sqrt(u1);
+                var t1 = 2.0f * MathF.PI * u2;
+                var t2 = 2.0f * MathF.PI * u3;
+
+                var x = MathF.Sin(t1) * r1;
+                var y = MathF.Cos(t1) * r1;
+                var z = MathF.Sin(t2) * r2;
+                var w = MathF.Cos(t2) * r2;
+
+                return new Quaternion(x, y, z, w);
+            }
+        }
 
         /// <summary>
         /// Generates a random color using an HSV range and alpha range.
