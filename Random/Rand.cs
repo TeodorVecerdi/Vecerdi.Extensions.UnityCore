@@ -222,7 +222,8 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         public static int Range(int min, int max) {
             if (max <= min)
                 return min;
-            return min + Mathf.Abs(Int % (max - min));
+            var range = (uint)((long)max - min);
+            return (int)(min + NextBoundedUInt32(range));
         }
 
         /// <summary>
@@ -252,7 +253,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="max">Maximum range (inclusive)</param>
         /// <returns>A random float from 0 (inclusive) to <paramref name="max"/> (inclusive)</returns>
         public static float Range(float max) {
-            return Range(0f, max);
+            return Range(0.0f, max);
         }
 
         /// <summary>
@@ -483,6 +484,21 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             var bytes = Bytes(count);
             PopState();
             return bytes;
+        }
+
+        private static uint NextBoundedUInt32(uint range) {
+            var product = (ulong)range * UInt;
+            var low = (uint)product;
+
+            if (low < range) {
+                var threshold = unchecked(0u - range) % range;
+                while (low < threshold) {
+                    product = (ulong)range * UInt;
+                    low = (uint)product;
+                }
+            }
+
+            return (uint)(product >> 32);
         }
 
         private sealed class DefaultRandomProvider : IRandomProvider {
