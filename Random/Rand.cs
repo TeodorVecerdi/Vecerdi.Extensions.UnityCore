@@ -478,7 +478,8 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             }
 
             public float GetFloat(uint iterations) {
-                return (float)((GetInt(iterations) - (double)int.MinValue) / uint.MaxValue);
+                var u = (uint)GetInt(iterations);
+                return (u >> 8) * (1.0f / (1 << 24));
             }
 
             private uint GetHash(int value) {

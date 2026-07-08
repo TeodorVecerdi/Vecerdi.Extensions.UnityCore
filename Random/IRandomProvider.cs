@@ -11,10 +11,8 @@
         int GetInt(uint iterations);
 
         /// <summary>
-        /// Returns a random float between 0 and 1 based on the seed and <paramref name="iterations"/>.
+        /// Returns a random float in [0, 1) based on the seed and <paramref name="iterations"/>.
         /// </summary>
-        /// <param name="iterations"></param>
-        /// <returns></returns>
         float GetFloat(uint iterations);
     }
 }
