@@ -300,7 +300,10 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         public static int RangeInclusive(int min, int max) {
             if (max <= min)
                 return min;
-            return Range(min, max + 1);
+            var count = (long)max - min + 1L;
+            if (count > uint.MaxValue)
+                return (int)(min + UInt); // full [int.MinValue, int.MaxValue] span: every uint offset is valid
+            return (int)(min + NextBoundedUInt32((uint)count));
         }
 
         /// <summary>
