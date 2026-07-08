@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using Vecerdi.Extensions.UnityCore.Extensions;
 
 namespace Vecerdi.Extensions.UnityCore.Random {
     public static class Rand {
@@ -454,11 +455,11 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             float valueMin = 0.0f, float valueMax = 1.0f, float alphaMin = 1.0f, float alphaMax = 1.0f
         ) {
             var color = Color.HSVToRGB(
-                Range(Mathf.Clamp01(hueMin), Mathf.Clamp01(hueMax)),
-                Range(Mathf.Clamp01(saturationMin), Mathf.Clamp01(saturationMax)),
-                Range(Mathf.Clamp01(valueMin), Mathf.Clamp01(valueMax))
+                Range(MathF.Clamp01(hueMin), MathF.Clamp01(hueMax)),
+                Range(MathF.Clamp01(saturationMin), MathF.Clamp01(saturationMax)),
+                Range(MathF.Clamp01(valueMin), MathF.Clamp01(valueMax))
             );
-            color.a = Range(Mathf.Clamp01(alphaMin), Mathf.Clamp01(alphaMax));
+            color.a = Range(MathF.Clamp01(alphaMin), MathF.Clamp01(alphaMax));
             return color;
         }
 
