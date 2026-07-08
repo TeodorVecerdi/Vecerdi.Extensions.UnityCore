@@ -33,21 +33,27 @@ var direction = Rand.UnitVector2;
 | Member | Description |
 |---|---|
 | `Seed` | The current seed, get and set |
-| `GetInt(uint iterations)` | A random integer derived from the seed and `iterations` |
-| `GetFloat(uint iterations)` | A random float in `[0, 1]` derived from the seed and `iterations` |
+| `GetUInt64(ulong index)` | A random 64-bit word derived from the seed and `index` — the single primitive everything else is built on |
 
-The built-in `DefaultRandomProvider` implements both as a hash of `Seed` combined with
-`iterations` — a rotate-and-multiply mix, not a linear congruential generator. This is what
-makes `Rand` deterministic in the way that matters for gameplay: `GetInt`/`GetFloat` are pure
-functions of `(Seed, iterations)`, so you can compute the value at iteration 500 without having
-generated the preceding 499. Every property and method that consumes randomness — `Float`,
-`Int`, `Range`, `Element`, and so on — reads the shared iteration counter and increments it, so
+The built-in `DefaultRandomProvider` is a counter-based generator built on **SplitMix64** (the same
+well-tested mix used by Java's `SplittableRandom`). It pre-mixes the seed once, then for each draw adds
+`index × golden-gamma` to that offset and runs the SplitMix64 finalizer. Pre-mixing means structured or
+nearby seeds — sequential level indices, procedural coordinates — map to well-separated streams rather
+than shifted copies of one another. This is what makes `Rand` deterministic in the way that matters for
+gameplay: `GetUInt64` is a pure function of `(Seed, index)`, so you can compute the value at index 500
+without having generated the preceding 499 — handy for procedural generation, where you can seed by
+chunk or coordinate and jump straight to any cell. Every property and method that consumes randomness —
+`Float`, `Int`, `Range`, `Element`, and so on — reads the shared draw counter and increments it, so
 calls compose into one continuous, replayable sequence for the current seed.
 
-`Rand`'s *default* seed is not itself deterministic: the static constructor seeds it from
-`DateTime.Now.GetHashCode()`, so a fresh process gets a different sequence every run. Determinism
-is something you opt into, by fixing the seed yourself — through `RandomProvider.Seed`, or one of
-the scoped-reseeding APIs below.
+Both the seed and the draw counter are 64-bit, so a single seed yields a 2⁶⁴ period — you won't exhaust
+it in practice — and the full 2⁶⁴ seed space is addressable.
+
+`Rand`'s *default* seed is not itself deterministic: it is initialized from two `Guid.NewGuid()`
+hashes (backed by the OS random source) folded into a 64-bit value, so a fresh process gets a
+different sequence every run with no risk of two quick launches colliding on the same seed. Determinism is
+something you opt into, by fixing the seed yourself — through `RandomProvider.Seed`, or one of the
+scoped-reseeding APIs below.
 
 > [!WARNING]
 > `Rand` holds all of this state in `static` fields with no locking. It is not thread-safe —
@@ -60,9 +66,12 @@ The instance-free surface covers the common cases directly:
 
 | Member | Description |
 |---|---|
-| `Float` | A random float in `[0, 1]`, both bounds inclusive |
+| `Float` | A random float in `[0, 1)` — `0` inclusive, `1` exclusive |
+| `Double` | A random double in `[0, 1)` — `0` inclusive, `1` exclusive |
 | `Int` | A random `int` across its full range |
-| `Long` | A random `long`, built from 8 random `Bytes` |
+| `UInt` | A random `uint` across its full range |
+| `Long` | A random `long` across its full range, from a single 64-bit draw |
+| `ULong` | A random `ulong` across its full range, from a single 64-bit draw |
 | `Bool` | `true` roughly half the time (`Float < 0.5`) |
 | `Sign` | `1` or `-1` |
 | `Chance(float chance)` | `true` with probability `chance`; clamps `chance <= 0` to always-false and `chance >= 1` to always-true |
@@ -76,28 +85,34 @@ The instance-free surface covers the common cases directly:
 | Member | Bounds |
 |---|---|
 | `Range(int min, int max)` / `Range(int max)` | `min` inclusive, `max` exclusive |
-| `Range(float min, float max)` / `Range(float max)` | Both bounds inclusive |
-| `Range(Vector2 range)` | Float range from `range.x` to `range.y`, both inclusive |
+| `Range(float min, float max)` / `Range(float max)` | `min` inclusive, `max` exclusive |
+| `Range(Vector2 range)` | Float range from `range.x` inclusive to `range.y` exclusive |
 | `Range(Vector2Int range)` | Int range from `range.x` inclusive to `range.y` exclusive |
 | `RangeInclusive(int min, int max)` / `RangeInclusive(Vector2Int range)` | Both bounds inclusive |
 
+Integer `Range` is unbiased: it uses rejection sampling (Lemire's method) rather than a modulo fold, so
+every value in the span is equally likely, and it covers the full `int` range without overflow. Float
+`Range` is a linear map of `Float`, so it inherits the half-open `[min, max)` bound.
+
 ## Gaussian, vectors, rotations, and color
 
-`Gaussian(centerX, widthFactor)` draws from a normal distribution via the Box–Muller transform;
-`GaussianAsymmetric(centerX, lowerWidthFactor, upperWidthFactor)` applies a different width
+`Gaussian()` draws a standard normal sample (mean `0`, standard deviation `1`) via the Box–Muller
+transform; `Gaussian(centerX, widthFactor)` shifts and scales that sample to a given mean and standard
+deviation. `GaussianAsymmetric(centerX, lowerWidthFactor, upperWidthFactor)` applies a different width
 depending on which side of `centerX` the sample lands, useful for skewed distributions.
 
-`UnitVector3` and `UnitVector2` build a direction from three (or two) independent `Gaussian`
-samples and normalize the result — sampling from a normal distribution per axis before
-normalizing gives a uniformly distributed direction, unlike normalizing a uniform cube/square
-sample. `InsideUnitCircle` and `InsideUnitSphere` instead use rejection sampling: draw a point in
-the enclosing square/cube and retry until it lands inside the circle/sphere. `InsideUnitCircleVec3`
-is `InsideUnitCircle` lifted onto the XZ plane (`y` is always `0`), for spreading points on a
-ground plane.
+`UnitVector2` and `UnitVector3` return a uniformly distributed direction, sampled directly: the 2D
+case picks a random angle; the 3D case uses Archimedes' method (a uniform `z` plus a uniform angle),
+which distributes points evenly over the sphere. `InsideUnitCircle` and `InsideUnitSphere` return a
+point uniformly distributed over the disc/ball via inverse-transform sampling — a random angle (and,
+for the sphere, a random direction) with the radius drawn as `√u` in 2D and `∛u` in 3D so that area/
+volume is covered evenly. All four are branch-free and consume a fixed number of draws (no rejection
+loop), which keeps draw counts predictable for the seekable counter. `InsideUnitCircleVec3` is
+`InsideUnitCircle` lifted onto the XZ plane (`y` is always `0`), for spreading points on a ground plane.
 
-`Rotation` builds Euler angles from three independent `Float` samples; `RotationUniform` builds
-them from three `Gaussian` samples instead, per its doc comment intended to distribute more
-evenly than `Rotation`.
+`Rotation` returns a uniformly distributed random orientation — every rotation is equally likely —
+sampled directly as a quaternion with Shoemake's algorithm rather than by composing Euler angles
+(which would cluster samples near the poles).
 
 `ColorHSV(hueMin, hueMax, saturationMin, saturationMax, valueMin, valueMax, alphaMin, alphaMax)`
 picks each HSV channel and alpha independently within clamped `[0, 1]` sub-ranges, matching
@@ -121,9 +136,9 @@ whatever sequence the caller was on, without disturbing it:
 | Member | Description |
 |---|---|
 | `PushState()` | Saves the current seed and iteration count onto an internal stack |
-| `PushState(int replacementSeed)` | Pushes, then sets the seed to `replacementSeed` and resets iterations to `0` |
+| `PushState(long replacementSeed)` | Pushes, then sets the seed to `replacementSeed` and resets the draw counter to `0` |
 | `PopState()` | Restores the most recently pushed state; logs an error (does not throw) if the stack is empty |
-| `StateScope(int replacementSeed)` | `PushState(replacementSeed)` that returns an `IDisposable` — disposing calls `PopState()` |
+| `StateScope(long replacementSeed)` | `PushState(replacementSeed)` that returns an `IDisposable` — disposing calls `PopState()` |
 
 `StateScope` is the idiomatic form for a deterministic section inside otherwise non-deterministic
 code:
@@ -141,12 +156,12 @@ each is `PushState(seed)`, the equivalent unseeded call, then `PopState()`:
 
 | Member | Equivalent to |
 |---|---|
-| `RangeSeeded(int min, int max, int seed)` | `Range(min, max)` under `seed` |
-| `RangeSeeded(float min, float max, int seed)` | `Range(min, max)` under `seed` |
-| `RangeInclusiveSeeded(int min, int max, int seed)` | `RangeInclusive(min, max)` under `seed` |
-| `FloatSeeded(int seed)` | `Float` under `seed` |
-| `ChanceSeeded(float chance, int seed)` | `Chance(chance)` under `seed` |
-| `BytesSeeded(int count, int seed)` | `Bytes(count)` under `seed` |
+| `RangeSeeded(int min, int max, long seed)` | `Range(min, max)` under `seed` |
+| `RangeSeeded(float min, float max, long seed)` | `Range(min, max)` under `seed` |
+| `RangeInclusiveSeeded(int min, int max, long seed)` | `RangeInclusive(min, max)` under `seed` |
+| `FloatSeeded(long seed)` | `Float` under `seed` |
+| `ChanceSeeded(float chance, long seed)` | `Chance(chance)` under `seed` |
+| `BytesSeeded(int count, long seed)` | `Bytes(count)` under `seed` |
 
 ## WeightedRandom&lt;T&gt;
 

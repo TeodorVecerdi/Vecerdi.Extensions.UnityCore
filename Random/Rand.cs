@@ -1,25 +1,25 @@
 ﻿using UnityEngine;
+using Vecerdi.Extensions.UnityCore.Extensions;
 
 namespace Vecerdi.Extensions.UnityCore.Random {
     public static class Rand {
         private const float TwoPI = 6.2831853071795864f;
 
-        private static IRandomProvider s_RandomProvider = new DefaultRandomProvider();
-        private static readonly Stack<ulong> s_StateStack = new();
-        private static uint s_Iterations;
+        private static IRandomProvider s_RandomProvider = new DefaultRandomProvider {
+            Seed = unchecked(((ulong)(uint)Guid.NewGuid().GetHashCode() << 32) | (uint)Guid.NewGuid().GetHashCode()),
+        };
+        private static readonly Stack<RandState> s_StateStack = new();
+        private static ulong s_Iterations;
 
-        static Rand() {
-            s_RandomProvider.Seed = (uint)DateTime.Now.GetHashCode();
-        }
+        /// <summary>
+        /// A snapshot of the generator state: the provider <see cref="IRandomProvider.Seed"/> and the draw counter.
+        /// </summary>
+        private readonly record struct RandState(ulong Seed, ulong Iterations);
 
-        private static ulong StateCompressed {
-            get => s_RandomProvider.Seed | ((ulong)s_Iterations << 32);
-            set {
-                s_RandomProvider.Seed = (uint)(value & uint.MaxValue);
-                s_Iterations = (uint)((value >> 32) & uint.MaxValue);
-            }
-        }
-
+        /// <summary>
+        /// The provider that backs all random generation. Assigning a new provider preserves the current
+        /// <see cref="IRandomProvider.Seed"/> and resets the iteration counter to zero.
+        /// </summary>
         public static IRandomProvider RandomProvider {
             get => s_RandomProvider;
             set {
@@ -30,27 +30,35 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             }
         }
 
+        /// <summary>
+        /// Saves the current state (seed and iteration counter) onto an internal stack. Use <see cref="PopState"/> to restore it.
+        /// </summary>
         public static void PushState() {
-            s_StateStack.Push(StateCompressed);
+            s_StateStack.Push(new RandState(s_RandomProvider.Seed, s_Iterations));
         }
 
         /// <summary>
         /// Replaces the current seed with <paramref name="replacementSeed"/>. Use <see cref="PopState"/> to undo this operation and retrieve the original state
         /// </summary>
-        public static void PushState(int replacementSeed) {
+        public static void PushState(long replacementSeed) {
             PushState();
 
-            s_RandomProvider.Seed = (uint)replacementSeed;
-            s_Iterations = 0U;
+            s_RandomProvider.Seed = unchecked((ulong)replacementSeed);
+            s_Iterations = 0UL;
         }
 
+        /// <summary>
+        /// Restores the most recently pushed state. Logs an error (does not throw) if no state has been pushed.
+        /// </summary>
         public static void PopState() {
             if (s_StateStack.Count == 0) {
                 Debug.LogError("State stack is empty when trying to call PopState");
                 return;
             }
 
-            StateCompressed = s_StateStack.Pop();
+            var state = s_StateStack.Pop();
+            s_RandomProvider.Seed = state.Seed;
+            s_Iterations = state.Iterations;
         }
 
         /// <summary>
@@ -59,30 +67,45 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// revert to the previous state.
         /// </summary>
         /// <returns>An instance of <see cref="IDisposable"/> that will revert the state when disposed</returns>
-        public static IDisposable StateScope(int replacementSeed) {
+        public static IDisposable StateScope(long replacementSeed) {
             PushState(replacementSeed);
             return new PopStateScope();
         }
 
         /// <summary>
-        /// Returns a random float from 0 to 1 (both inclusive)
+        /// Returns a random float in <c>[0, 1)</c> (0 inclusive, 1 exclusive)
         /// </summary>
-        public static float Float => s_RandomProvider.GetFloat(s_Iterations++);
+        public static float Float => ToFloat32(NextWord());
 
         /// <summary>
-        /// Returns a random integer
+        /// Returns a random double in <c>[0, 1)</c> (0 inclusive, 1 exclusive)
         /// </summary>
-        public static int Int => s_RandomProvider.GetInt(s_Iterations++);
+        public static double Double => ToFloat64(NextWord());
 
         /// <summary>
-        /// Returns a random long
+        /// Returns a random <see cref="int"/> across its full range (including negative values)
         /// </summary>
-        public static long Long => BitConverter.ToInt64(Bytes(8), 0);
+        public static int Int => unchecked((int)UInt);
+
+        /// <summary>
+        /// Returns a random <see cref="uint"/> across its full range
+        /// </summary>
+        public static uint UInt => (uint)(NextWord() >> 32);
+
+        /// <summary>
+        /// Returns a random <see cref="long"/> across its full range, from a single 64-bit draw
+        /// </summary>
+        public static long Long => unchecked((long)NextWord());
+
+        /// <summary>
+        /// Returns a random <see cref="ulong"/> across its full range, from a single 64-bit draw
+        /// </summary>
+        public static ulong ULong => NextWord();
 
         /// <summary>
         /// Returns a random bool
         /// </summary>
-        public static bool Bool => Float < 0.5;
+        public static bool Bool => Double < 0.5;
 
         /// <summary>
         /// Returns a random sign. (Either 1 or -1)
@@ -99,7 +122,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
                 return false;
             if (chance >= 1.0)
                 return true;
-            return Float < (double)chance;
+            return Double < chance;
         }
 
         /// <summary>
@@ -110,12 +133,15 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         public static byte[] Bytes(int count) {
             var buffer = new byte[count];
             for (var i = 0; i < buffer.Length; i++) {
-                buffer[i] = (byte)(Int % 256);
+                buffer[i] = (byte)UInt;
             }
 
             return buffer;
         }
 
+        /// <summary>
+        /// Shuffles <paramref name="list"/> in place using the Fisher–Yates algorithm
+        /// </summary>
         public static void Shuffle<T>(IList<T> list) {
             var n = list.Count;
             while (n > 1) {
@@ -145,10 +171,10 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// Returns either <paramref name="a"/>, <paramref name="b"/>, or <paramref name="c"/> randomly.
         /// </summary>
         public static T Element<T>(T a, T b, T c) {
-            var num = Float;
-            if (num < 0.333330005407333)
+            var num = Double;
+            if (num < 1.0 / 3.0)
                 return a;
-            if (num < 0.666660010814667)
+            if (num < 2.0 / 3.0)
                 return b;
             return c;
         }
@@ -157,7 +183,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// Returns either <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/>, or <paramref name="d"/> randomly.
         /// </summary>
         public static T Element<T>(T a, T b, T c, T d) {
-            var num = Float;
+            var num = Double;
             if (num < 0.25)
                 return a;
             if (num < 0.5)
@@ -171,14 +197,14 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// Returns either <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/>, <paramref name="d"/>, or <paramref name="e"/> randomly.
         /// </summary>
         public static T Element<T>(T a, T b, T c, T d, T e) {
-            var num = Float;
-            if (num < 0.2f)
+            var num = Double;
+            if (num < 0.2)
                 return a;
-            if (num < 0.4f)
+            if (num < 0.4)
                 return b;
-            if (num < 0.6f)
+            if (num < 0.6)
                 return c;
-            if (num < 0.8f)
+            if (num < 0.8)
                 return d;
             return e;
         }
@@ -187,16 +213,16 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// Returns either <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/>, <paramref name="d"/>, <paramref name="e"/>, or <paramref name="f"/> randomly.
         /// </summary>
         public static T Element<T>(T a, T b, T c, T d, T e, T f) {
-            var num = Float;
-            if (num < 0.166659995913506)
+            var num = Double;
+            if (num < 1.0 / 6.0)
                 return a;
-            if (num < 0.333330005407333)
+            if (num < 2.0 / 6.0)
                 return b;
-            if (num < 0.5)
+            if (num < 3.0 / 6.0)
                 return c;
-            if (num < 0.666660010814667)
+            if (num < 4.0 / 6.0)
                 return d;
-            if (num < 0.833329975605011)
+            if (num < 5.0 / 6.0)
                 return e;
             return f;
         }
@@ -214,10 +240,12 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="min">Minimum range (inclusive)</param>
         /// <param name="max">Maximum range (exclusive)</param>
         /// <returns>A random integer from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive)</returns>
+        /// <remarks>Uniformly distributed with no modulo bias (uses rejection sampling), and handles the full <see cref="int"/> range without overflow.</remarks>
         public static int Range(int min, int max) {
             if (max <= min)
                 return min;
-            return min + Mathf.Abs(Int % (max - min));
+            var range = (uint)((long)max - min);
+            return (int)(min + NextBoundedUInt32(range));
         }
 
         /// <summary>
@@ -230,11 +258,11 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive)
+        /// Returns a random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive)
         /// </summary>
         /// <param name="min">Minimum range (inclusive)</param>
-        /// <param name="max">Maximum range (inclusive)</param>
-        /// <returns>A random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive)</returns>
+        /// <param name="max">Maximum range (exclusive)</param>
+        /// <returns>A random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive)</returns>
         public static float Range(float min, float max) {
             if (max <= (double)min)
                 return min;
@@ -242,16 +270,16 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float from 0 (inclusive) to <paramref name="max"/> (inclusive)
+        /// Returns a random float from 0 (inclusive) to <paramref name="max"/> (exclusive)
         /// </summary>
-        /// <param name="max">Maximum range (inclusive)</param>
-        /// <returns>A random float from 0 (inclusive) to <paramref name="max"/> (inclusive)</returns>
+        /// <param name="max">Maximum range (exclusive)</param>
+        /// <returns>A random float from 0 (inclusive) to <paramref name="max"/> (exclusive)</returns>
         public static float Range(float max) {
-            return Range(0f, max);
+            return Range(0.0f, max);
         }
 
         /// <summary>
-        /// Returns a random float from <paramref name="range"/>.x to <paramref name="range"/>.y
+        /// Returns a random float from <paramref name="range"/>.x (inclusive) to <paramref name="range"/>.y (exclusive)
         /// </summary>
         public static float Range(Vector2 range) {
             return Range(range.x, range.y);
@@ -273,7 +301,10 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         public static int RangeInclusive(int min, int max) {
             if (max <= min)
                 return min;
-            return Range(min, max + 1);
+            var count = (long)max - min + 1L;
+            if (count > uint.MaxValue)
+                return (int)(min + UInt); // full [int.MinValue, int.MaxValue] span: every uint offset is valid
+            return (int)(min + NextBoundedUInt32((uint)count));
         }
 
         /// <summary>
@@ -283,74 +314,128 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             return RangeInclusive(range.x, range.y);
         }
 
-        public static float Gaussian(float centerX = 0.0f, float widthFactor = 1f) {
-            return Mathf.Sqrt(-2f * Mathf.Log(Float)) * Mathf.Sin(TwoPI * Float) * widthFactor + centerX;
+        /// <summary>
+        /// Returns a sample from the standard normal distribution (mean 0, standard deviation 1) using the Box–Muller transform
+        /// </summary>
+        public static float Gaussian() {
+            var u1 = 1.0f - Float;
+            var u2 = Float;
+
+            var logTerm = MathF.Log(u1);
+            var magnitude = MathF.Sqrt(-2.0f * logTerm);
+            var angle = TwoPI * u2;
+
+            return magnitude * MathF.Sin(angle);
         }
 
-        public static float GaussianAsymmetric(float centerX = 0.0f, float lowerWidthFactor = 1f, float upperWidthFactor = 1f) {
-            var num = Mathf.Sqrt(-2f * Mathf.Log(Float)) * Mathf.Sin(TwoPI * Float);
-            if (num <= 0.0)
+        /// <summary>
+        /// Returns a sample from a normal distribution centered on <paramref name="centerX"/> and scaled by <paramref name="widthFactor"/>
+        /// </summary>
+        /// <param name="centerX">The mean of the distribution</param>
+        /// <param name="widthFactor">The standard deviation (scale) applied to the sample</param>
+        public static float Gaussian(float centerX, float widthFactor) {
+            return Gaussian() * widthFactor + centerX;
+        }
+
+        /// <summary>
+        /// Returns a sample from a normal distribution centered on <paramref name="centerX"/> that uses a different
+        /// width on each side of the center, producing a skewed distribution
+        /// </summary>
+        /// <param name="centerX">The mean of the distribution</param>
+        /// <param name="lowerWidthFactor">The standard deviation applied to samples below <paramref name="centerX"/></param>
+        /// <param name="upperWidthFactor">The standard deviation applied to samples above <paramref name="centerX"/></param>
+        public static float GaussianAsymmetric(float centerX = 0.0f, float lowerWidthFactor = 1.0f, float upperWidthFactor = 1.0f) {
+            var num = Gaussian();
+            if (num <= 0.0f)
                 return num * lowerWidthFactor + centerX;
             return num * upperWidthFactor + centerX;
         }
 
         /// <summary>
-        /// Returns a random unit vector
+        /// Returns a uniformly distributed random unit <see cref="Vector2"/> — a random direction on the unit circle
         /// </summary>
-        public static Vector3 UnitVector3 => new Vector3(Gaussian(), Gaussian(), Gaussian()).normalized;
+        public static Vector2 UnitVector2 {
+            get {
+                var angle = Float * TwoPI;
+                return new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            }
+        }
 
         /// <summary>
-        /// Returns a random unit vector
+        /// Returns a uniformly distributed random unit <see cref="Vector3"/> — a random direction on the unit sphere
         /// </summary>
-        public static Vector2 UnitVector2 => new Vector2(Gaussian(), Gaussian()).normalized;
+        public static Vector3 UnitVector3 {
+            get {
+                var z = 2.0f * Float - 1.0f;
+                var angle = Float * TwoPI;
+                var r = MathF.Sqrt(1.0f - z * z);
+                return new Vector3(r * MathF.Cos(angle), r * MathF.Sin(angle), z);
+            }
+        }
 
         /// <summary>
-        /// Returns a random point inside the unit circle
+        /// Returns a uniformly distributed random point inside the unit circle
         /// </summary>
         public static Vector2 InsideUnitCircle {
             get {
-                Vector2 vector;
-                do {
-                    vector = new Vector2(Float - 0.5f, Float - 0.5f) * 2f;
-                } while (vector.sqrMagnitude > 1.0f);
-
-                return vector;
+                var angle = Float * TwoPI;
+                var radius = MathF.Sqrt(Float);
+                return new Vector2(
+                    radius * MathF.Cos(angle),
+                    radius * MathF.Sin(angle)
+                );
             }
         }
 
         /// <summary>
-        /// Returns a random point inside the unit circle
+        /// Returns a uniformly distributed random point inside the unit circle, lifted onto the XZ plane (<c>y</c> is always 0)
         /// </summary>
         public static Vector3 InsideUnitCircleVec3 {
             get {
-                var insideUnitCircle = InsideUnitCircle;
-                return new Vector3(insideUnitCircle.x, 0.0f, insideUnitCircle.y);
+                var v = InsideUnitCircle;
+                return new Vector3(v.x, 0.0f, v.y);
             }
         }
 
         /// <summary>
-        /// Returns a random point inside the unit sphere
+        /// Returns a uniformly distributed random point inside the unit sphere
         /// </summary>
         public static Vector3 InsideUnitSphere {
             get {
-                Vector3 vector;
-                do {
-                    vector = new Vector3(Float - 0.5f, Float - 0.5f, Float - 0.5f) * 2f;
-                } while (vector.sqrMagnitude > 1.0f);
+                var z = 2.0f * Float - 1.0f;
+                var angle = Float * TwoPI;
+                var directionRadius = MathF.Sqrt(1.0f - z * z);
+                var volumeRadius = MathF.Cbrt(Float);
 
-                return vector;
+                return new Vector3(
+                    volumeRadius * directionRadius * MathF.Cos(angle),
+                    volumeRadius * directionRadius * MathF.Sin(angle),
+                    volumeRadius * z
+                );
             }
         }
 
         /// <summary>
-        /// Returns a random rotation
+        /// Returns a uniformly distributed random rotation, sampled with Shoemake's algorithm so that every
+        /// orientation is equally likely
         /// </summary>
-        public static Quaternion Rotation => Quaternion.Euler(360.0f * new Vector3(Float, Float, Float));
+        public static Quaternion Rotation {
+            get {
+                float u1 = Float, u2 = Float, u3 = Float;
 
-        /// <summary>
-        /// Returns a random rotation with uniform distribution
-        /// </summary>
-        public static Quaternion RotationUniform => Quaternion.Euler(360.0f * new Vector3(Gaussian(), Gaussian(), Gaussian()));
+                var r1 = MathF.Sqrt(1.0f - u1);
+                var r2 = MathF.Sqrt(u1);
+                var t1 = 2.0f * MathF.PI * u2;
+                var t2 = 2.0f * MathF.PI * u3;
+
+                var x = MathF.Sin(t1) * r1;
+                var y = MathF.Cos(t1) * r1;
+                var z = MathF.Sin(t2) * r2;
+                var w = MathF.Cos(t2) * r2;
+
+                return new Quaternion(x, y, z, w);
+            }
+        }
 
         /// <summary>
         /// Generates a random color using an HSV range and alpha range.
@@ -370,11 +455,11 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             float valueMin = 0.0f, float valueMax = 1.0f, float alphaMin = 1.0f, float alphaMax = 1.0f
         ) {
             var color = Color.HSVToRGB(
-                Range(Mathf.Clamp01(hueMin), Mathf.Clamp01(hueMax)),
-                Range(Mathf.Clamp01(saturationMin), Mathf.Clamp01(saturationMax)),
-                Range(Mathf.Clamp01(valueMin), Mathf.Clamp01(valueMax))
+                Range(MathF.Clamp01(hueMin), MathF.Clamp01(hueMax)),
+                Range(MathF.Clamp01(saturationMin), MathF.Clamp01(saturationMax)),
+                Range(MathF.Clamp01(valueMin), MathF.Clamp01(valueMax))
             );
-            color.a = Range(Mathf.Clamp01(alphaMin), Mathf.Clamp01(alphaMax));
+            color.a = Range(MathF.Clamp01(alphaMin), MathF.Clamp01(alphaMax));
             return color;
         }
 
@@ -385,7 +470,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="max">Maximum range (exclusive)</param>
         /// <param name="seed">Custom seed</param>
         /// <returns>A random integer in from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive) using <paramref name="seed"/> as a seed</returns>
-        public static int RangeSeeded(int min, int max, int seed) {
+        public static int RangeSeeded(int min, int max, long seed) {
             PushState(seed);
             var num = Range(min, max);
             PopState();
@@ -393,13 +478,13 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float in from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive) using <paramref name="seed"/> as a seed
+        /// Returns a random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive) using <paramref name="seed"/> as a seed
         /// </summary>
         /// <param name="min">Minimum range (inclusive)</param>
-        /// <param name="max">Maximum range (inclusive)</param>
+        /// <param name="max">Maximum range (exclusive)</param>
         /// <param name="seed">Custom seed</param>
-        /// <returns>A random float in from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive) using <paramref name="seed"/> as a seed</returns>
-        public static float RangeSeeded(float min, float max, int seed) {
+        /// <returns>A random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive) using <paramref name="seed"/> as a seed</returns>
+        public static float RangeSeeded(float min, float max, long seed) {
             PushState(seed);
             var num = Range(min, max);
             PopState();
@@ -413,7 +498,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="max">Maximum range (inclusive)</param>
         /// <param name="seed">Custom seed</param>
         /// <returns>A random integer in from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive) using <paramref name="seed"/> as a seed</returns>
-        public static int RangeInclusiveSeeded(int min, int max, int seed) {
+        public static int RangeInclusiveSeeded(int min, int max, long seed) {
             PushState(seed);
             var num = RangeInclusive(min, max);
             PopState();
@@ -421,11 +506,11 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         /// <summary>
-        /// Returns a random float from 0 to 1 (both inclusive) using <paramref name="seed"/> as a seed
+        /// Returns a random float in <c>[0, 1)</c> (0 inclusive, 1 exclusive) using <paramref name="seed"/> as a seed
         /// </summary>
         /// <param name="seed">Custom seed</param>
-        /// <returns>A random float from 0 to 1 (both inclusive) using <paramref name="seed"/> as a seed</returns>
-        public static float FloatSeeded(int seed) {
+        /// <returns>A random float in <c>[0, 1)</c> using <paramref name="seed"/> as a seed</returns>
+        public static float FloatSeeded(long seed) {
             PushState(seed);
             var num = Float;
             PopState();
@@ -438,7 +523,7 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="chance">The chance (between 0 and 1)</param>
         /// <param name="seed">Custom seed</param>
         /// <returns>true if a random chance occurs using <paramref name="seed"/> as a seed, false otherwise</returns>
-        public static bool ChanceSeeded(float chance, int seed) {
+        public static bool ChanceSeeded(float chance, long seed) {
             PushState(seed);
             var flag = Chance(chance);
             PopState();
@@ -451,34 +536,74 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <param name="count">The number of bytes to generate</param>
         /// <param name="seed">Custom seed</param>
         /// <returns>An array of <paramref name="count"/> random bytes</returns>
-        public static byte[] BytesSeeded(int count, int seed) {
+        public static byte[] BytesSeeded(int count, long seed) {
             PushState(seed);
             var bytes = Bytes(count);
             PopState();
             return bytes;
         }
 
+        /// <summary>
+        /// Advances the shared iteration counter and returns the next raw 64-bit word from the provider.
+        /// </summary>
+        private static ulong NextWord() => s_RandomProvider.GetUInt64(s_Iterations++);
+
+        /// <summary>
+        /// Maps a raw 64-bit word to a float in <c>[0, 1)</c> using its top 24 bits (float's mantissa width).
+        /// </summary>
+        private static float ToFloat32(ulong word) => (word >> 40) * (1.0f / (1u << 24));
+
+        /// <summary>
+        /// Maps a raw 64-bit word to a double in <c>[0, 1)</c> using its top 53 bits (double's mantissa width).
+        /// </summary>
+        private static double ToFloat64(ulong word) => (word >> 11) * (1.0 / (1ul << 53));
+
+        /// <summary>
+        /// Returns a uniformly distributed <see cref="uint"/> in <c>[0, <paramref name="range"/>)</c> using Lemire's
+        /// method: a single multiply in the common path, with rejection only for the rare biased tail.
+        /// </summary>
+        private static uint NextBoundedUInt32(uint range) {
+            var product = (ulong)range * UInt;
+            var low = (uint)product;
+
+            if (low < range) {
+                var threshold = unchecked(0u - range) % range;
+                while (low < threshold) {
+                    product = (ulong)range * UInt;
+                    low = (uint)product;
+                }
+            }
+
+            return (uint)(product >> 32);
+        }
+
         private sealed class DefaultRandomProvider : IRandomProvider {
+            private ulong m_MixedSeed;
+
             // ReSharper disable once MemberHidesStaticFromOuterClass
-            public uint Seed { get; set; } = (uint)DateTime.Now.Ticks;
-
-            public int GetInt(uint iterations) {
-                return (int)GetHash((int)iterations);
+            public required ulong Seed {
+                get;
+                set {
+                    field = value;
+                    // Pre-mix the seed once (not per draw) so structured/nearby seeds — e.g. procedural coordinates or
+                    // sequential level indices — map to well-separated starting offsets instead of adjacent ones.
+                    m_MixedSeed = Mix64(value);
+                }
             }
 
-            public float GetFloat(uint iterations) {
-                return (float)((GetInt(iterations) - (double)int.MinValue) / uint.MaxValue);
+            /// <inheritdoc />
+            public ulong GetUInt64(ulong index) {
+                // SplitMix64 over a Weyl sequence: index*golden walks the sequence from the pre-mixed seed offset.
+                // The +1 keeps the first draw of seed 0 off SplitMix64's fixed point (Mix64(0) == 0). Modular by design.
+                return Mix64(unchecked(m_MixedSeed + (index + 1UL) * 0x9E3779B97F4A7C15UL));
             }
 
-            private uint GetHash(int value) {
-                var num1 = Rotate(Seed + 409645513U + 4U + (uint)(value * -1028477379), 17) * 658815097U;
-                var num2 = (num1 ^ (num1 >> 15)) * 562027853U;
-                var num3 = (num2 ^ (num2 >> 13)) * 3770947547U;
-                return num3 ^ (num3 >> 16);
-            }
-
-            private static uint Rotate(uint value, int count) {
-                return (value << count) | (value >> (32 - count));
+            private static ulong Mix64(ulong x) {
+                unchecked {
+                    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;
+                    x = (x ^ (x >> 27)) * 0x94D049BB133111EBUL;
+                    return x ^ (x >> 31);
+                }
             }
         }
 
