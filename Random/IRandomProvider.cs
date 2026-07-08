@@ -8,11 +8,11 @@
         /// <summary>
         /// Returns a random integer based on the seed and <paramref name="iterations"/>.
         /// </summary>
-        int GetInt(uint iterations);
+        uint GetUInt32(uint iterations);
 
         /// <summary>
         /// Returns a random float in [0, 1) based on the seed and <paramref name="iterations"/>.
         /// </summary>
-        float GetFloat(uint iterations);
+        float GetFloat32(uint iterations);
     }
 }

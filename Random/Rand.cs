@@ -67,12 +67,12 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         /// <summary>
         /// Returns a random float from 0 to 1 (both inclusive)
         /// </summary>
-        public static float Float => s_RandomProvider.GetFloat(s_Iterations++);
+        public static float Float => s_RandomProvider.GetFloat32(s_Iterations++);
 
         /// <summary>
         /// Returns a random integer
         /// </summary>
-        public static int Int => s_RandomProvider.GetInt(s_Iterations++);
+        public static int Int => (int)s_RandomProvider.GetUInt32(s_Iterations++);
 
         /// <summary>
         /// Returns a random long
@@ -484,12 +484,12 @@ namespace Vecerdi.Extensions.UnityCore.Random {
             // ReSharper disable once MemberHidesStaticFromOuterClass
             public uint Seed { get; set; } = (uint)DateTime.Now.Ticks;
 
-            public int GetInt(uint iterations) {
-                return (int)GetHash((int)iterations);
+            public uint GetUInt32(uint iterations) {
+                return GetHash((int)iterations);
             }
 
-            public float GetFloat(uint iterations) {
-                var u = (uint)GetInt(iterations);
+            public float GetFloat32(uint iterations) {
+                var u = GetUInt32(iterations);
                 return (u >> 8) * (1.0f / (1 << 24));
             }
 
