@@ -28,7 +28,7 @@ index maps the documentation; if you are new, start with
 | [Extensions](extensions/README.md) | Extension methods for objects, strings, spans, and Unity types |
 | [Tweening](tweening/README.md) | LitMotion conventions: `WithDefaults`, callbacks, motion handle lifetime |
 | [UI](ui/README.md) | Fade and scale animation primitives, rect matching |
-| [Utilities](utilities/README.md) | Random, caching, value containers, text, language codes, shortcuts, play mode, polyfills |
+| [Utilities](utilities/README.md) | Random, caching, value containers, text, language codes, shortcuts, play mode, polyfills, Unity paths |
 | [Editor](editor/README.md) | Editor resources, object templates, menu items, and drawers |
 | [Tutorials](tutorials/README.md) | Cross-feature walkthroughs |
 
