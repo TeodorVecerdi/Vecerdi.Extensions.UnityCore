@@ -17,6 +17,9 @@ public readonly struct ChunkedList<T> {
     private readonly IReadOnlyList<T> m_Source;
     private readonly int m_ChunkSize;
 
+    /// <summary>
+    /// Creates a new <see cref="ChunkedList{T}"/> instance.
+    /// </summary>
     /// <param name="source">The list to split into chunks.</param>
     /// <param name="chunkSize">The maximum number of elements per chunk. Must be greater than zero.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is <see langword="null"/>.</exception>
@@ -28,21 +31,35 @@ public readonly struct ChunkedList<T> {
         m_ChunkSize = chunkSize;
     }
 
+    /// <summary>
+    /// Returns an enumerator that iterates through the chunks of the list.
+    /// </summary>
+    /// <returns>An enumerator that iterates through the chunks of the list.</returns>
     public Enumerator GetEnumerator() => new(m_Source, m_ChunkSize);
+
+    /// <summary>
+    /// Returns the first chunk of the list.
+    /// </summary>
+    /// <returns>The first chunk of the list.</returns>
+    public ListSegment<T> First() {
+        var enumerator = GetEnumerator();
+        enumerator.MoveNext();
+        return enumerator.Current;
+    }
 
     public struct Enumerator {
         private readonly IReadOnlyList<T> m_Source;
         private readonly int m_ChunkSize;
         private readonly int m_Count;
         private int m_Offset;
-        private ListSegment<T> m_Current;
+        private ListSegment<T> m_Current = ListSegment<T>.Empty;
 
         internal Enumerator(IReadOnlyList<T> source, int chunkSize) {
             m_Source = source;
             m_ChunkSize = chunkSize;
             m_Count = source.Count;
             m_Offset = 0;
-            m_Current = default;
+            m_Current = ListSegment<T>.Empty;
         }
 
         public readonly ListSegment<T> Current => m_Current;
@@ -66,6 +83,7 @@ public readonly struct ChunkedList<T> {
 /// but it must not outlive a mutation of that list.
 /// </summary>
 public readonly struct ListSegment<T> : IReadOnlyList<T> {
+    public static readonly ListSegment<T> Empty = new([], 0, 0);
     private readonly IReadOnlyList<T> m_Source;
     private readonly int m_Offset;
     private readonly int m_Count;
