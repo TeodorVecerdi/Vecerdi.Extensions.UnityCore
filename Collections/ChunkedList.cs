@@ -83,7 +83,7 @@ public readonly struct ChunkedList<T> {
 /// but it must not outlive a mutation of that list.
 /// </summary>
 public readonly struct ListSegment<T> : IReadOnlyList<T> {
-    public static readonly ListSegment<T> Empty = new([], 0, 0);
+    public static readonly ListSegment<T> Empty = new([]);
     private readonly IReadOnlyList<T> m_Source;
     private readonly int m_Offset;
     private readonly int m_Count;
@@ -98,8 +98,14 @@ public readonly struct ListSegment<T> : IReadOnlyList<T> {
         m_Count = count;
     }
 
-    public int Count => m_Count;
+    public ListSegment(IReadOnlyList<T> source) {
+        ArgumentNullException.ThrowIfNull(source);
+        m_Source = source;
+        m_Offset = 0;
+        m_Count = source.Count;
+    }
 
+    public int Count => m_Count;
     public T this[int index] => m_Source[m_Offset + index];
 
     public Enumerator GetEnumerator() => new(m_Source, m_Offset, m_Count);
