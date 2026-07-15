@@ -1,11 +1,15 @@
 ---
 title: Random
-description: Rand, a globally seeded and deterministic random API, its IRandomProvider abstraction, and the WeightedRandom<T> picker.
+description: Rand, a globally seeded and deterministic random API, its IRandomProvider generators (SplitMix64, Xoshiro256++), the stateless RandomHash, and the WeightedRandom<T> picker.
 order: 1
 tags: [utilities, random]
 sources:
   - Random/Rand.cs
   - Random/IRandomProvider.cs
+  - Random/RandomState.cs
+  - Random/SplitMix64.cs
+  - Random/Xoshiro256PlusPlus.cs
+  - Random/RandomHash.cs
   - Random/WeightedRandom.cs
 ---
 
@@ -13,10 +17,10 @@ sources:
 
 `Rand` is the package's random number API: a static class in
 `Vecerdi.Extensions.UnityCore.Random` that replaces `UnityEngine.Random` wherever you need
-control over the underlying algorithm, or a random sequence you can reproduce on demand. Instead
-of an internal PRNG that mutates state on every call, `Rand` computes each value as a hash of a
-seed and a call counter — the same seed at the same call count always produces the same value,
-with no need to replay every call that came before it.
+control over the underlying algorithm, or a random sequence you can reproduce on demand. It is a
+single global stream backed by a pluggable [`IRandomProvider`](#generators-and-providers) — by
+default **xoshiro256++**, a fast, modern generator with excellent statistical quality — and it can
+snapshot and restore that stream's state so a fixed seed replays exactly.
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Random;
@@ -28,37 +32,37 @@ var direction = Rand.UnitVector2;
 
 ## How determinism works
 
-`Rand` delegates value generation to an [`IRandomProvider`](#custom-providers):
+`Rand` delegates value generation to an [`IRandomProvider`](#generators-and-providers), a sequential
+generator:
 
 | Member | Description |
 |---|---|
-| `Seed` | The current seed, get and set |
-| `GetUInt64(ulong index)` | A random 64-bit word derived from the seed and `index` — the single primitive everything else is built on |
+| `NextUInt64()` | Advances the generator and returns the next 64-bit word — the single primitive everything else is built on |
+| `Seed(ulong seed)` | Re-initializes the generator; the same seed always yields the same subsequent sequence |
+| `GetState()` / `RestoreState(in RandomState)` | Snapshot the full generator state and restore it later |
 
-The built-in `DefaultRandomProvider` is a counter-based generator built on **SplitMix64** (the same
-well-tested mix used by Java's `SplittableRandom`). It pre-mixes the seed once, then for each draw adds
-`index × golden-gamma` to that offset and runs the SplitMix64 finalizer. Pre-mixing means structured or
-nearby seeds — sequential level indices, procedural coordinates — map to well-separated streams rather
-than shifted copies of one another. This is what makes `Rand` deterministic in the way that matters for
-gameplay: `GetUInt64` is a pure function of `(Seed, index)`, so you can compute the value at index 500
-without having generated the preceding 499 — handy for procedural generation, where you can seed by
-chunk or coordinate and jump straight to any cell. Every property and method that consumes randomness —
-`Float`, `Int`, `Range`, `Element`, and so on — reads the shared draw counter and increments it, so
-calls compose into one continuous, replayable sequence for the current seed.
-
-Both the seed and the draw counter are 64-bit, so a single seed yields a 2⁶⁴ period — you won't exhaust
-it in practice — and the full 2⁶⁴ seed space is addressable.
+The built-in provider is **`Xoshiro256PlusPlus`**, seeded through **SplitMix64** per the algorithm
+authors' recommendation. Every property and method that consumes randomness — `Float`, `Int`,
+`Range`, `Element`, and so on — advances this one shared stream, so calls compose into a single
+continuous sequence. Fixing the seed makes that whole sequence reproducible, and `GetState`/`RestoreState`
+let you rewind it (this is what powers the [scoped reseeding](#scoped-reseeding) APIs).
 
 `Rand`'s *default* seed is not itself deterministic: it is initialized from two `Guid.NewGuid()`
 hashes (backed by the OS random source) folded into a 64-bit value, so a fresh process gets a
-different sequence every run with no risk of two quick launches colliding on the same seed. Determinism is
-something you opt into, by fixing the seed yourself — through `RandomProvider.Seed`, or one of the
-scoped-reseeding APIs below.
+different sequence every run with no risk of two quick launches colliding. Determinism is something
+you opt into, by fixing the seed yourself — through `Rand.Reseed(seed)`, or one of the
+[scoped-reseeding](#scoped-reseeding) APIs.
+
+> [!TIP]
+> Need a value keyed by a coordinate or index rather than a position in a stream — "the random value
+> for grid cell (x, y)", computed independently and in any order? That's [`RandomHash`](#randomhash),
+> not `Rand`.
 
 > [!WARNING]
-> `Rand` holds all of this state in `static` fields with no locking. It is not thread-safe —
-> concurrent callers will race on the shared iteration counter and produce inconsistent
-> sequences. Use `Rand` from a single thread (Unity's main thread is the common case).
+> `Rand` holds its stream in `static` fields with no locking. It is not thread-safe — concurrent
+> callers race on the shared generator. Use `Rand` from a single thread (Unity's main thread is the
+> common case). The [`*Seeded`](#one-off-seeded-values) helpers and [`RandomHash`](#randomhash) are
+> the reentrant, thread-safe alternatives.
 
 ## Core API
 
@@ -106,9 +110,8 @@ case picks a random angle; the 3D case uses Archimedes' method (a uniform `z` pl
 which distributes points evenly over the sphere. `InsideUnitCircle` and `InsideUnitSphere` return a
 point uniformly distributed over the disc/ball via inverse-transform sampling — a random angle (and,
 for the sphere, a random direction) with the radius drawn as `√u` in 2D and `∛u` in 3D so that area/
-volume is covered evenly. All four are branch-free and consume a fixed number of draws (no rejection
-loop), which keeps draw counts predictable for the seekable counter. `InsideUnitCircleVec3` is
-`InsideUnitCircle` lifted onto the XZ plane (`y` is always `0`), for spreading points on a ground plane.
+volume is covered evenly. `InsideUnitCircleVec3` is `InsideUnitCircle` lifted onto the XZ plane
+(`y` is always `0`), for spreading points on a ground plane.
 
 `Rotation` returns a uniformly distributed random orientation — every rotation is equally likely —
 sampled directly as a quaternion with Shoemake's algorithm rather than by composing Euler angles
@@ -118,15 +121,64 @@ sampled directly as a quaternion with Shoemake's algorithm rather than by compos
 picks each HSV channel and alpha independently within clamped `[0, 1]` sub-ranges, matching
 `UnityEngine.Random.ColorHSV()`'s behavior.
 
-## Custom providers
+## Generators and providers
 
-Replace the algorithm entirely by assigning `Rand.RandomProvider` to your own
-`IRandomProvider`. The setter preserves the current seed and resets the iteration counter to
-zero, so swapping providers mid-run doesn't require re-seeding:
+Any `IRandomProvider` can back `Rand`, and the same types are usable standalone as local generators.
+Two ship in the box:
+
+| Generator | State | Notes |
+|---|---|---|
+| `Xoshiro256PlusPlus` | 256-bit | The default. Fast, all output bits pass statistical tests; `Jump()`/`LongJump()` derive non-overlapping substreams |
+| `SplitMix64` | 64-bit | Small and fast; seeds the xoshiro state and underpins `RandomHash`. Ideal for short, throwaway seeded streams |
+
+Both are **mutable value structs**. Used standalone they allocate nothing and are ideal for tight
+loops — pass them by `ref` (a copy silently forks the stream):
 
 ```csharp
-Rand.RandomProvider = new MyRandomProvider();
+var rng = new Xoshiro256PlusPlus(seed);
+for (var i = 0; i < count; i++) {
+    var word = rng.NextUInt64();
+    // ...
+}
 ```
+
+For a reproducible, independent set of parallel streams, seed one generator and `Jump()` a clone
+between partitions — each jump skips 2^128 draws, so the streams never overlap:
+
+```csharp
+var stream = new Xoshiro256PlusPlus(seed);
+var worker = stream;   // struct copy
+worker.Jump();         // 2^128 draws ahead — a disjoint substream
+```
+
+### State snapshots
+
+`GetState()` returns a `RandomState`: an opaque, blittable, zero-allocation snapshot (a 32-byte
+payload, enough for xoshiro256). It carries a small algorithm tag and layout version, so
+`RestoreState` **throws** if you hand it a snapshot from a different generator or an incompatible
+version rather than silently corrupting the stream.
+
+```csharp
+var checkpoint = rng.GetState();
+// ... draw some values ...
+rng.RestoreState(checkpoint); // rewind to the checkpoint
+```
+
+### Custom providers
+
+Assign `Rand.RandomProvider` to swap the algorithm globally. This replaces the stream **wholesale** —
+seed the provider first if you want determinism — and `Rand.Reseed(seed)` re-seeds whatever provider
+is current:
+
+```csharp
+Rand.RandomProvider = new SplitMix64(0);
+Rand.Reseed(levelSeed);
+```
+
+> [!NOTE]
+> A state pushed with one provider cannot be popped after switching to a different algorithm — the
+> tag check on `RestoreState` will reject the mismatched snapshot. Keep provider swaps outside of
+> `PushState`/`PopState` regions.
 
 ## Scoped reseeding
 
@@ -135,8 +187,9 @@ whatever sequence the caller was on, without disturbing it:
 
 | Member | Description |
 |---|---|
-| `PushState()` | Saves the current seed and iteration count onto an internal stack |
-| `PushState(long replacementSeed)` | Pushes, then sets the seed to `replacementSeed` and resets the draw counter to `0` |
+| `Reseed(long seed)` | Re-seeds the current provider |
+| `PushState()` | Saves the current generator state onto an internal stack |
+| `PushState(long replacementSeed)` | Pushes, then re-seeds the generator with `replacementSeed` |
 | `PopState()` | Restores the most recently pushed state; logs an error (does not throw) if the stack is empty |
 | `StateScope(long replacementSeed)` | `PushState(replacementSeed)` that returns an `IDisposable` — disposing calls `PopState()` |
 
@@ -151,8 +204,9 @@ using (Rand.StateScope(levelSeed)) {
 
 ## One-off seeded values
 
-For a single value under a specific seed without opening a scope, use the `*Seeded` variants —
-each is `PushState(seed)`, the equivalent unseeded call, then `PopState()`:
+For a single value under a specific seed without opening a scope, use the `*Seeded` variants. Each
+draws from a **local** generator seeded with `seed` — so they are pure and reentrant, do not touch
+the shared stream, and are safe to call from any thread:
 
 | Member | Equivalent to |
 |---|---|
@@ -162,6 +216,32 @@ each is `PushState(seed)`, the equivalent unseeded call, then `PopState()`:
 | `FloatSeeded(long seed)` | `Float` under `seed` |
 | `ChanceSeeded(float chance, long seed)` | `Chance(chance)` under `seed` |
 | `BytesSeeded(int count, long seed)` | `Bytes(count)` under `seed` |
+
+## RandomHash
+
+`RandomHash` is a stateless companion to `Rand`: it maps `(seed, coordinates)` to a 64-bit word as a
+pure function, with no stream to advance. That makes it the right tool for procedural and parallel
+generation — "the value for grid cell (x, y)", or an independent stream per entity id — computed
+independently, in any order, and safely from multiple threads.
+
+```csharp
+using Vecerdi.Extensions.UnityCore.Random;
+
+ulong cell = RandomHash.Hash(worldSeed, x, y);          // deterministic per coordinate
+var rng = new Xoshiro256PlusPlus(RandomHash.Hash(worldSeed, chunkId)); // a per-chunk stream
+```
+
+| Overload | Keyed by |
+|---|---|
+| `Hash(ulong seed, ulong index)` | A 1D index |
+| `Hash(ulong seed, int x, int y)` / `Hash(ulong seed, int x, int y, int z)` | 2D / 3D integer coordinates |
+| `Hash(ulong seed, float x, float y)` / `Hash(ulong seed, float x, float y, float z)` | 2D / 3D float coordinates |
+
+Inputs are full-range — coordinates are hashed by their bits, so signed integers and arbitrary floats
+(large, negative, fractional) all work; `-0f` is treated as `+0f`. The output is a full-range 64-bit
+word — map it to a unit interval or a range yourself, or use it as a generator seed as above. It is a
+*hash*, not smooth noise: adjacent coordinates produce uncorrelated outputs (exactly what you want for
+seeding), unlike Perlin/Simplex noise.
 
 ## WeightedRandom&lt;T&gt;
 
