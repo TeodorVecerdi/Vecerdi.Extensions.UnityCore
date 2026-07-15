@@ -176,9 +176,9 @@ Rand.Reseed(levelSeed);
 ```
 
 > [!NOTE]
-> A state pushed with one provider cannot be popped after switching to a different algorithm — the
-> tag check on `RestoreState` will reject the mismatched snapshot. Keep provider swaps outside of
-> `PushState`/`PopState` regions.
+> Assigning `RandomProvider` throws `InvalidOperationException` if any pushed states are outstanding
+> (an unbalanced `PushState`, or inside a `StateScope`) — replacing the stream mid-scope would leave a
+> snapshot the new provider cannot restore. Pop the states (or exit the scope) first.
 
 ## Scoped reseeding
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -139,5 +140,44 @@ public sealed class RandTests {
         Parallel.For(0, 2000, _ => results.Add(Rand.FloatSeeded(seed)));
 
         Assert.That(results, Is.All.EqualTo(expected));
+    }
+
+    [Test]
+    public void RandomProvider_Set_WithOutstandingPushedState_ThrowsAndLeavesProviderUnchanged() {
+        var original = Rand.RandomProvider;
+        Rand.PushState();
+        try {
+            Assert.Throws<InvalidOperationException>(() => Rand.RandomProvider = new SplitMix64(0));
+            Assert.That(Rand.RandomProvider, Is.SameAs(original)); // the rejected swap did not apply
+        } finally {
+            Rand.PopState(); // provider is unchanged, so this restores cleanly
+        }
+    }
+
+    [Test]
+    public void RandomProvider_Set_WithEmptyStack_Succeeds() {
+        var original = Rand.RandomProvider;
+        try {
+            Rand.RandomProvider = new SplitMix64(42);
+            Assert.That(Rand.RandomProvider, Is.InstanceOf<SplitMix64>());
+        } finally {
+            Rand.RandomProvider = original;
+        }
+    }
+
+    [Test]
+    public void PushStateWithSeed_InsideScope_DoesNotBlockProviderSwapAfterPop() {
+        // Reseeding the current provider (PushState(seed)/StateScope) is fine within a scope; only replacing
+        // the provider is forbidden while states are outstanding. Once popped, swapping works again.
+        var original = Rand.RandomProvider;
+        try {
+            using (Rand.StateScope(123)) {
+                Assert.Throws<InvalidOperationException>(() => Rand.RandomProvider = new SplitMix64(0));
+            }
+
+            Assert.DoesNotThrow(() => Rand.RandomProvider = new SplitMix64(7));
+        } finally {
+            Rand.RandomProvider = original;
+        }
     }
 }

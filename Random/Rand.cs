@@ -11,13 +11,20 @@ public static class Rand {
 
     /// <summary>
     /// The generator that backs all random draws. Assigning a new provider replaces the stream wholesale —
-    /// seed the provider beforehand if determinism matters. State pushed with one provider cannot be popped
-    /// after swapping to a different algorithm (<see cref="IRandomProvider.RestoreState"/> rejects a
-    /// mismatched <see cref="RandomState.Tag"/>).
+    /// seed the provider beforehand if determinism matters.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when pushed states are outstanding (an unbalanced <see cref="PushState()"/>, or inside a
+    /// <see cref="StateScope"/>). Replacing the stream mid-scope would leave a snapshot the new provider
+    /// cannot restore, so the swap is rejected up front.
+    /// </exception>
     public static IRandomProvider RandomProvider {
         get => s_RandomProvider;
-        set => s_RandomProvider = value;
+        set {
+            if (s_StateStack.Count > 0)
+                throw new InvalidOperationException($"Cannot change RandomProvider while {s_StateStack.Count} pushed state(s) are outstanding; pop them (or exit the StateScope) first.");
+            s_RandomProvider = value;
+        }
     }
 
     /// <summary>
@@ -220,7 +227,9 @@ public static class Rand {
     /// <param name="max">Maximum range (exclusive)</param>
     /// <returns>A random integer from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive)</returns>
     /// <remarks>Uniformly distributed with no modulo bias (uses rejection sampling), and handles the full <see cref="int"/> range without overflow.</remarks>
-    public static int Range(int min, int max) => NextRange(ref s_RandomProvider, min, max);
+    public static int Range(int min, int max) {
+        return NextRange(ref s_RandomProvider, min, max);
+    }
 
     /// <summary>
     /// Returns a random integer from 0 (inclusive) to <paramref name="max"/> (exclusive)
@@ -237,7 +246,9 @@ public static class Rand {
     /// <param name="min">Minimum range (inclusive)</param>
     /// <param name="max">Maximum range (exclusive)</param>
     /// <returns>A random float from <paramref name="min"/> (inclusive) to <paramref name="max"/> (exclusive)</returns>
-    public static float Range(float min, float max) => NextRangeFloat(ref s_RandomProvider, min, max);
+    public static float Range(float min, float max) {
+        return NextRangeFloat(ref s_RandomProvider, min, max);
+    }
 
     /// <summary>
     /// Returns a random float from 0 (inclusive) to <paramref name="max"/> (exclusive)
@@ -268,7 +279,9 @@ public static class Rand {
     /// <param name="min">Minimum range (inclusive)</param>
     /// <param name="max">Maximum range (inclusive)</param>
     /// <returns>A random integer from <paramref name="min"/> (inclusive) to <paramref name="max"/> (inclusive)</returns>
-    public static int RangeInclusive(int min, int max) => NextRangeInclusive(ref s_RandomProvider, min, max);
+    public static int RangeInclusive(int min, int max) {
+        return NextRangeInclusive(ref s_RandomProvider, min, max);
+    }
 
     /// <summary>
     /// Returns a random integer from <paramref name="range"/>.x (inclusive) to <paramref name="range"/>.y (inclusive)
