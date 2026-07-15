@@ -60,18 +60,10 @@ public struct Xoshiro256PlusPlus : IRandomProvider {
 
     /// <inheritdoc />
     public void RestoreState(in RandomState state) {
-        if (state.Tag != AlgorithmTag) {
-            throw new ArgumentException(
-                $"State was produced by algorithm 0x{state.Tag:X8}, cannot restore into Xoshiro256PlusPlus (0x{AlgorithmTag:X8}).",
-                nameof(state));
-        }
-
-        if (state.Version != StateVersion) {
-            throw new ArgumentException(
-                $"State layout version {state.Version} is incompatible with Xoshiro256PlusPlus version {StateVersion}.",
-                nameof(state));
-        }
-
+        if (state.Tag != AlgorithmTag)
+            throw new ArgumentException($"State was produced by algorithm 0x{state.Tag:X8}, cannot restore into Xoshiro256PlusPlus (0x{AlgorithmTag:X8}).", nameof(state));
+        if (state.Version != StateVersion)
+            throw new ArgumentException($"State layout version {state.Version} is incompatible with Xoshiro256PlusPlus version {StateVersion}.", nameof(state));
         m_S0 = state.S0;
         m_S1 = state.S1;
         m_S2 = state.S2;

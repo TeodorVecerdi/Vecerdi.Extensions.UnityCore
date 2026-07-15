@@ -44,13 +44,18 @@ public static class RandomHash {
     }
 
     /// <summary>Hashes 2D float coordinates (by their bit patterns) under <paramref name="seed"/>.</summary>
-    public static ulong Hash(ulong seed, float x, float y) => Hash(seed, ToBits(x), ToBits(y));
+    public static ulong Hash(ulong seed, float x, float y) {
+        return Hash(seed, ToBits(x), ToBits(y));
+    }
 
     /// <summary>Hashes 3D float coordinates (by their bit patterns) under <paramref name="seed"/>.</summary>
-    public static ulong Hash(ulong seed, float x, float y, float z) => Hash(seed, ToBits(x), ToBits(y), ToBits(z));
+    public static ulong Hash(ulong seed, float x, float y, float z) {
+        return Hash(seed, ToBits(x), ToBits(y), ToBits(z));
+    }
 
-    // Reinterprets a float to its IEEE-754 bits (netstandard2.1, no `unsafe`; lowers to the same
-    // reinterpret as Unsafe.As). -0f is canonicalized to +0f so equal values hash equally; NaN keeps its
-    // (multiple possible) bit patterns.
-    private static int ToBits(float value) => value == 0.0f ? 0 : BitConverter.SingleToInt32Bits(value);
+    // Reinterprets a float to its IEEE-754 bits. -0f is canonicalized to +0f so equal values hash equally;
+    // NaN keeps its (multiple possible) bit patterns.
+    private static int ToBits(float value) {
+        return value == 0.0f ? 0 : BitConverter.SingleToInt32Bits(value);
+    }
 }

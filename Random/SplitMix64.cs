@@ -41,18 +41,10 @@ public struct SplitMix64 : IRandomProvider {
 
     /// <inheritdoc />
     public void RestoreState(in RandomState state) {
-        if (state.Tag != AlgorithmTag) {
-            throw new ArgumentException(
-                $"State was produced by algorithm 0x{state.Tag:X8}, cannot restore into SplitMix64 (0x{AlgorithmTag:X8}).",
-                nameof(state));
-        }
-
-        if (state.Version != StateVersion) {
-            throw new ArgumentException(
-                $"State layout version {state.Version} is incompatible with SplitMix64 version {StateVersion}.",
-                nameof(state));
-        }
-
+        if (state.Tag != AlgorithmTag)
+            throw new ArgumentException($"State was produced by algorithm 0x{state.Tag:X8}, cannot restore into SplitMix64 (0x{AlgorithmTag:X8}).", nameof(state));
+        if (state.Version != StateVersion)
+            throw new ArgumentException($"State layout version {state.Version} is incompatible with SplitMix64 version {StateVersion}.", nameof(state));
         m_State = state.S0;
     }
 

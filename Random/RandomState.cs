@@ -11,31 +11,22 @@ namespace Vecerdi.Extensions.UnityCore.Random;
 /// <see cref="Version"/> guards against a future layout change within the same algorithm. Both are cheap
 /// insurance for the moment state is ever persisted (save files, evaluation replays).
 /// </remarks>
-public readonly struct RandomState {
+public readonly struct RandomState(uint tag, byte version, ulong s0, ulong s1 = 0UL, ulong s2 = 0UL, ulong s3 = 0UL) {
     /// <summary>Algorithm identifier of the generator that produced this state.</summary>
-    public readonly uint Tag;
+    public readonly uint Tag = tag;
 
     /// <summary>Per-algorithm state layout version.</summary>
-    public readonly byte Version;
+    public readonly byte Version = version;
 
     /// <summary>State word 0.</summary>
-    public readonly ulong S0;
+    public readonly ulong S0 = s0;
 
-    /// <summary>State word 1 (unused by single-word generators).</summary>
-    public readonly ulong S1;
+    /// <summary>State word 1.</summary>
+    public readonly ulong S1 = s1;
 
-    /// <summary>State word 2 (unused by single-word generators).</summary>
-    public readonly ulong S2;
+    /// <summary>State word 2.</summary>
+    public readonly ulong S2 = s2;
 
-    /// <summary>State word 3 (unused by single-word generators).</summary>
-    public readonly ulong S3;
-
-    public RandomState(uint tag, byte version, ulong s0, ulong s1 = 0UL, ulong s2 = 0UL, ulong s3 = 0UL) {
-        Tag = tag;
-        Version = version;
-        S0 = s0;
-        S1 = s1;
-        S2 = s2;
-        S3 = s3;
-    }
+    /// <summary>State word 3.</summary>
+    public readonly ulong S3 = s3;
 }
