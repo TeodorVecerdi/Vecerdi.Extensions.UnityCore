@@ -1,15 +1,14 @@
 ---
-title: Polyfills and hacks
-description: Backfilled BCL APIs — Guid v7, throw helpers, Stopwatch and Stream additions — plus the automatic SRP debug UI disabler.
+title: Polyfills
+description: Backfilled BCL APIs — Guid v7, throw helpers, Stopwatch and Stream additions.
 order: 8
 tags: [utilities]
 sources:
   - Polyfills/
-  - Hacks/RenderingDebugManagerDisabler.cs
   - Tests/GuidExtensionsTests.cs
 ---
 
-# Polyfills and hacks
+# Polyfills
 
 Unity's scripting runtime is not modern .NET: several BCL APIs the repository's code style
 leans on simply don't exist there. The `Polyfills/` folder backfills them using C# 14 extension
@@ -97,21 +96,7 @@ Being internal, it only serves this package; consumers who want `[StackTraceHidd
 own code need their own polyfill (or Unity's `[HideInCallstack]`, which Unity's console
 honors).
 
-## Hacks
-
-`Hacks/RenderingDebugManagerDisabler.cs` is not an API — it's a file-scoped class you cannot
-reference, whose single `[RuntimeInitializeOnLoadMethod]` runs automatically at startup and
-sets `DebugManager.instance.enableRuntimeUI = false`. This turns off the SRP Rendering
-Debugger's runtime overlay, which otherwise ships enabled in development builds and opens on
-default hotkeys (Ctrl+Backspace on keyboard, L3+R3 on gamepad) — easy to trigger by accident
-in an app that uses those keys itself.
-
-> [!WARNING]
-> This runs merely because the package is in your project. If you *want* the runtime rendering
-> debugger, re-enable it from your own startup code after scene load by setting
-> `DebugManager.instance.enableRuntimeUI = true`.
-
 ## See also
 
-- [Play mode](play-mode.md) — another piece of infrastructure that acts automatically rather
-  than through an API you call.
+- [Play mode](play-mode.md) — infrastructure that acts automatically rather than through an API
+  you call.
