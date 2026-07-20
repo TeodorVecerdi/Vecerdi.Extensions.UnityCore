@@ -28,5 +28,5 @@ available.
 | [Language codes](language-codes.md) | `LanguageCodeConverter` — ISO 639-2/639-1 conversions |
 | [Keyboard shortcuts](keyboard-shortcuts.md) | `KeyboardShortcuts`, the DI-free static accessor for the shortcuts system |
 | [Play mode](play-mode.md) | `PlayModeManager` — editor enter/exit play mode cleanup hooks |
-| [Polyfills and hacks](polyfills-and-hacks.md) | Runtime API polyfills such as `StreamPolyfills.ReadExactly` |
+| [Polyfills](polyfills.md) | Runtime API polyfills such as `StreamPolyfills.ReadExactly` |
 | [Unity paths](unity-paths.md) | `UnityPaths` — main-thread-only application paths captured at startup, readable from any thread |

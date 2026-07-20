@@ -59,7 +59,7 @@ stack, [TTL caches](Documentation~/utilities/caching.md),
 [play-mode cleanup for domain-reload-disabled projects](Documentation~/utilities/play-mode.md),
 [text utilities](Documentation~/utilities/text-utilities.md),
 [ISO language-code conversion](Documentation~/utilities/language-codes.md), and
-[BCL polyfills](Documentation~/utilities/polyfills-and-hacks.md) (Guid v7, throw helpers, span APIs).
+[BCL polyfills](Documentation~/utilities/polyfills.md) (Guid v7, throw helpers, span APIs).
 
 **Editor tooling.** [Object templates](Documentation~/editor/object-templates.md) in the
 GameObject menu, [label-based editor resource discovery](Documentation~/editor/editor-resources.md),
@@ -70,8 +70,8 @@ GameObject menu, [label-based editor resource discovery](Documentation~/editor/e
 
 This is an embedded package, not a UPM package: no registry, no `package.json`. It lives as a
 folder (typically a git submodule at `Assets/Scripts/Vecerdi.Extensions.UnityCore` in the host
-project) with its own runtime, Editor, and Tests asmdefs. Dependencies: LitMotion, UniTask, Input System, SRP
-Core, Odin Inspector (precompiled, paid), Microsoft.Extensions.* abstractions (NuGet), and the
+project) with its own runtime, Editor, and Tests asmdefs. Dependencies: LitMotion, UniTask, Input
+System, Odin Inspector (precompiled, paid), Microsoft.Extensions.* abstractions (NuGet), and the
 companion `Vecerdi.Extensions.UnityCore.Analyzers` DLL (required — it generates the
 `[Subscribable]` surface the package itself uses). The source uses C# preview features
 (extension members, the `field` keyword) behind the host repository's patched compiler setup;
@@ -91,7 +91,7 @@ it will not build in a vanilla Unity project. The full audited story is in
 | `Tweening/` | LitMotion helpers: `WithDefaults`, `LCallback`, handle lifetime |
 | `UI/` | `IFadeable`/`IScaleable` and implementations, `MatchRectTransform` |
 | `Input/` | Keyboard shortcut provider model |
-| `Caching/`, `Random/`, `Text/`, `Utilities/`, `Polyfills/`, `Hacks/`, `PlayMode/` | Small self-contained utilities |
+| `Caching/`, `Random/`, `Text/`, `Utilities/`, `Polyfills/`, `PlayMode/` | Small self-contained utilities |
 | `Editor/` | Editor-only tooling (own asmdef) |
 | `Tests/` | NUnit edit-mode tests (own asmdef) |
 | `Documentation~/` | This documentation corpus |

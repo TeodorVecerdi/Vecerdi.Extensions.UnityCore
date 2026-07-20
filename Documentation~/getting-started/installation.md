@@ -37,14 +37,13 @@ satisfying the dependencies below so the two asmdefs actually compile.
 
 ## Dependencies
 
-The runtime asmdef (`Vecerdi.Extensions.UnityCore.asmdef`) declares five assembly references.
+The runtime asmdef (`Vecerdi.Extensions.UnityCore.asmdef`) declares four assembly references.
 Each needs a package present in the host project for the reference to resolve:
 
 | Reference | Provided by | Found in this project |
 |---|---|---|
 | `LitMotion`, `LitMotion.Extensions` | [LitMotion](https://github.com/AnnulusGames/LitMotion) | UPM git package `com.annulusgames.lit-motion` in `Packages/manifest.json` |
 | `UniTask` | [UniTask](https://github.com/Cysharp/UniTask) | UPM git package `com.cysharp.unitask` in `Packages/manifest.json` |
-| `Unity.RenderPipelines.Core.Runtime` | Unity's Scriptable Render Pipeline core | Not listed directly in `manifest.json`; pulled in transitively as a dependency of `com.unity.render-pipelines.universal` (`17.2.0`), confirmed in `Packages/packages-lock.json` |
 | `Unity.InputSystem` | Unity's Input System package | UPM registry package `com.unity.inputsystem` (`1.16.0`) in `Packages/manifest.json` |
 
 The `Editor` asmdef additionally references `Unity.TextMeshPro` and `Unity.TextMeshPro.Editor`
@@ -105,7 +104,7 @@ using this package.
 attributes that Unity's older target framework doesn't ship. This project restores
 [PolySharp](https://www.nuget.org/packages/PolySharp) via NuGetForUnity
 (`Packages/nuget-packages/InstalledPackages/PolySharp.1.16.0/`) to backfill most of them; the
-package's own [polyfills](../utilities/polyfills-and-hacks.md) cover what PolySharp doesn't.
+package's own [polyfills](../utilities/polyfills.md) cover what PolySharp doesn't.
 
 ## The companion analyzer package
 
