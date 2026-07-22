@@ -10,6 +10,7 @@ public class PlayModeTransient<T> {
     private readonly string? m_InstanceDescription;
 
     public PlayModeTransient(Func<T> initializer, string? instanceDescription = null) {
+        ArgumentNullException.ThrowIfNull(initializer);
         m_Initializer = initializer;
         m_InstanceDescription = instanceDescription ?? $"PlayModeTransient<{typeof(T).Name}>";
 
@@ -23,6 +24,7 @@ public class PlayModeTransient<T> {
     }
 
     public PlayModeTransient(T initialValue, Action<T> resetAction, string? instanceDescription = null) {
+        ArgumentNullException.ThrowIfNull(resetAction);
         Value = initialValue;
         m_ResetAction = resetAction;
         m_InstanceDescription = instanceDescription ?? $"PlayModeTransient<{typeof(T).Name}>";
@@ -31,29 +33,35 @@ public class PlayModeTransient<T> {
     }
 
     private void Reset() {
-        if (Value is IDisposable disposable) {
-            try {
-                disposable.Dispose();
-            } catch (Exception e) {
-                Debug.LogError($"Exception thrown while disposing {m_InstanceDescription}: {e}");
-            }
-        }
-
         if (m_ResetAction is not null) {
             try {
                 m_ResetAction(Value);
             } catch (Exception e) {
                 Debug.LogError($"Exception thrown while resetting {m_InstanceDescription}: {e}");
             }
-        } else if (m_Initializer is not null) {
+
+            return;
+        }
+
+        if (m_Initializer is not null) {
+            if (Value is IDisposable disposable) {
+                try {
+                    disposable.Dispose();
+                } catch (Exception e) {
+                    Debug.LogError($"Exception thrown while disposing {m_InstanceDescription}: {e}");
+                }
+            }
+
             try {
                 Value = m_Initializer();
             } catch (Exception e) {
                 Debug.LogError($"Exception thrown while resetting {m_InstanceDescription}: {e}");
             }
-        } else {
-            Debug.LogWarning($"No reset action or initializer provided for {m_InstanceDescription}.");
+
+            return;
         }
+
+        Debug.LogWarning($"No reset action or initializer provided for {m_InstanceDescription}.");
     }
 
     public static implicit operator T(PlayModeTransient<T> transient) => transient.Value;
