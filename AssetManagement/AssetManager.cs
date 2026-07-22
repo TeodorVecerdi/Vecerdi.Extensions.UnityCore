@@ -27,7 +27,10 @@ internal sealed class AssetManager(AssetManagerOptions options, ILogger<AssetMan
     }
 
     public async UniTask<AssetHandle<T>> AcquireAsync<T>(IAssetKey<T> assetKey, CancellationToken cancellationToken = default) where T : Object {
-        var id = assetKey.Id ?? throw new ArgumentNullException(nameof(assetKey));
+        ArgumentNullException.ThrowIfNull(assetKey);
+        ArgumentNullException.ThrowIfNull(assetKey.Id);
+
+        var id = assetKey.Id;
         logger.LogTrace("Acquire requested id={AssetId} resultType={ResultType} keyType={KeyType}", id, typeof(T).Name, assetKey.GetType().Name);
         AssetEntry entry;
         var startLoad = false;
