@@ -10,6 +10,7 @@ public class PlayModeTransient<T> {
     private readonly string? m_InstanceDescription;
 
     public PlayModeTransient(Func<T> initializer, string? instanceDescription = null) {
+        ArgumentNullException.ThrowIfNull(initializer);
         m_Initializer = initializer;
         m_InstanceDescription = instanceDescription ?? $"PlayModeTransient<{typeof(T).Name}>";
 
@@ -23,6 +24,7 @@ public class PlayModeTransient<T> {
     }
 
     public PlayModeTransient(T initialValue, Action<T> resetAction, string? instanceDescription = null) {
+        ArgumentNullException.ThrowIfNull(resetAction);
         Value = initialValue;
         m_ResetAction = resetAction;
         m_InstanceDescription = instanceDescription ?? $"PlayModeTransient<{typeof(T).Name}>";
