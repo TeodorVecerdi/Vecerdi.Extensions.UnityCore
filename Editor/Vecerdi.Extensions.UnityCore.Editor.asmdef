@@ -3,7 +3,6 @@
     "rootNamespace": "",
     "references": [
         "Vecerdi.Extensions.UnityCore",
-        "Vecerdi.Extensions.Logging",
         "Unity.TextMeshPro",
         "Unity.TextMeshPro.Editor"
     ],
