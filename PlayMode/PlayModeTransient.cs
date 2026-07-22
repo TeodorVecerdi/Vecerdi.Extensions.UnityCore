@@ -49,7 +49,7 @@ public class PlayModeTransient<T> {
             try {
                 Value = m_Initializer();
             } catch (Exception e) {
-                Debug.LogError($"Exception thrown while resetting {m_InstanceDescription}>: {e}");
+                Debug.LogError($"Exception thrown while resetting {m_InstanceDescription}: {e}");
             }
         } else {
             Debug.LogWarning($"No reset action or initializer provided for {m_InstanceDescription}.");
