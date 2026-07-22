@@ -1,7 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
-using Vecerdi.Extensions.Logging;
 
 namespace Vecerdi.Extensions.UnityCore.Editor.ObjectTemplates;
 
@@ -58,10 +56,9 @@ internal static class EditorObjectTemplateMenuItems {
         => InstantiateTemplate(EditorObjectTemplate.Template_UI_LinkButton_IconOnly, command);
 
     private static void InstantiateTemplate(EditorObjectTemplate template, MenuCommand command, Action<GameObject>? configureInstance = null) {
-        var logger = UnityLoggerFactory.CreateLogger(typeof(EditorObjectTemplateMenuItems).FullName ?? nameof(EditorObjectTemplateMenuItems));
         var templateConfig = EditorObjectTemplates.Instance.GetTemplate(template);
         if (templateConfig is null) {
-            logger.LogError("Template {EditorObjectTemplate} not found in the project.", template);
+            Debug.LogError($"Template {template} not found in the project.");
             return;
         }
 
