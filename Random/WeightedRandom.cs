@@ -29,10 +29,6 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         public T Next() {
-            if (m_Weights.Count is 0) {
-                throw new InvalidOperationException("No weights were provided.");
-            }
-
             var randomValue = Rand.Float;
             for (var i = 0; i < m_Weights.Count; i++) {
                 if (randomValue <= m_Weights[i]) {
