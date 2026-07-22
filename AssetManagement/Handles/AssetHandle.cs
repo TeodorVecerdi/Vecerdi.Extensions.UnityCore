@@ -1,6 +1,4 @@
-﻿using System.Reflection;
-
-namespace Vecerdi.Extensions.UnityCore.AssetManagement;
+﻿namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 
 public abstract class AssetHandle : IAssetHandle {
     internal readonly AssetManager AssetManager;
@@ -24,14 +22,6 @@ public abstract class AssetHandle : IAssetHandle {
         if (Interlocked.Exchange(ref m_Disposed, 1) == 1)
             return;
         AssetManager.Release(AssetEntry);
-    }
-
-    private static AssetHandle CreateHandle(AssetManager assetManager, AssetManager.AssetEntry assetEntry) {
-        var assetType = assetEntry.AssetType;
-        var ctor = typeof(AssetHandle<>)
-            .MakeGenericType(assetType)
-            .GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(AssetManager), typeof(AssetManager.AssetEntry)], null);
-        return (AssetHandle)ctor!.Invoke([assetManager, assetEntry]);
     }
 
     protected virtual void ThrowIfDisposed() {
