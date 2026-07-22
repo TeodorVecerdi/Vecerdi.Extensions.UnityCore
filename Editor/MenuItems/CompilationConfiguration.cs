@@ -1,3 +1,4 @@
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Editor.MenuItems;
@@ -8,14 +9,43 @@ namespace Vecerdi.Extensions.UnityCore.Editor.MenuItems;
 /// </summary>
 [CreateAssetMenu(fileName = "CompilationConfiguration", menuName = "Vecerdi.Extensions/Compilation Configuration", order = -1000)]
 public sealed class CompilationConfiguration : ScriptableObject {
-    [Tooltip("Assembly name prefixes that should be treated as first-party assemblies")]
+    [InfoBox("<b>First Party Assembly Prefixes</b>\nAssembly name prefixes that should be treated as first-party assemblies when using the \"Configure Assembly Definition(s)\" menu item.")]
     [SerializeField]
     private List<string> m_FirstPartyPrefixes = ["Vecerdi."];
 
-    /// <summary>
-    /// Gets the configured first-party assembly prefixes.
-    /// </summary>
+    [PropertySpace(12)]
+    [InfoBox(
+        """
+        <b>Compiler Configuration (csc.rsp)</b>
+        • <b>File</b> mode allows you to reference an existing file that will be copied to the target location and renamed to 'csc.rsp'
+        • <b>Inline</b> mode allows you to specify the desired contents directly, in which case a csc.rsp file will be created with your chosen content
+        """)]
+    [CustomValueDrawer(nameof(DontDraw)), ShowInInspector, NonSerialized]
+    private bool m_Dummy;
+
+    [Title("First Party"), PropertySpace(-6)]
+    [EnumToggleButtons, SerializeField, LabelText("Mode")]
+    private CscMode m_FirstPartyCscMode = CscMode.File;
+    [FilePath(AbsolutePath = true, RequireExistingPath = true), SerializeField, ShowIf(nameof(m_FirstPartyCscMode), CscMode.File), LabelText("Path")]
+    private string m_FirstPartyCscPath = "";
+    [Required, SerializeField, ShowIf(nameof(m_FirstPartyCscMode), CscMode.Inline), LabelText("Content")]
+    private string m_FirstPartyCscContent = "-nullable:enable -warnaserror";
+
+    [Title("Third Party")]
+    [EnumToggleButtons, SerializeField, LabelText("Mode")]
+    private CscMode m_ThirdPartyCscMode = CscMode.File;
+    [FilePath(AbsolutePath = true, RequireExistingPath = true), SerializeField, ShowIf(nameof(m_ThirdPartyCscMode), CscMode.File), LabelText("Path")]
+    private string m_ThirdPartyCscPath = "";
+    [Required, SerializeField, ShowIf(nameof(m_ThirdPartyCscMode), CscMode.Inline), LabelText("Content")]
+    private string m_ThirdPartyCscContent = "-nullable:enable";
+
     public List<string> FirstPartyPrefixes => m_FirstPartyPrefixes;
+    public CscMode FirstPartyCscMode => m_FirstPartyCscMode;
+    public string FirstPartyCscPath => m_FirstPartyCscPath;
+    public string FirstPartyCscContent => m_FirstPartyCscContent;
+    public CscMode ThirdPartyCscMode => m_ThirdPartyCscMode;
+    public string ThirdPartyCscPath => m_ThirdPartyCscPath;
+    public string ThirdPartyCscContent => m_ThirdPartyCscContent;
 
     /// <summary>
     /// Determines if the given assembly name should be treated as a first-party assembly.
@@ -35,4 +65,11 @@ public sealed class CompilationConfiguration : ScriptableObject {
 
         return false;
     }
+
+    public enum CscMode {
+        File,
+        Inline,
+    }
+
+    private bool DontDraw(bool value, GUIContent label) => value;
 }
