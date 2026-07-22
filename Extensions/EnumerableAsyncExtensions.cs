@@ -43,19 +43,19 @@ public static class EnumerableAsyncExtensions {
         return (await source).Where(predicate);
     }
 
-    public static async UniTask<IOrderedEnumerable<T>> OrderByAsync<T>(this UniTask<IEnumerable<T>> source, Func<T, IComparable> keySelector) {
+    public static async UniTask<IOrderedEnumerable<TSource>> OrderByAsync<TSource, TKey>(this UniTask<IEnumerable<TSource>> source, Func<TSource, TKey> keySelector) {
         return (await source).OrderBy(keySelector);
     }
 
-    public static async UniTask<IOrderedEnumerable<T>> OrderByAsync<T>(this UniTask<List<T>> source, Func<T, IComparable> keySelector) {
+    public static async UniTask<IOrderedEnumerable<TSource>> OrderByAsync<TSource, TKey>(this UniTask<List<TSource>> source, Func<TSource, TKey> keySelector) {
         return (await source).OrderBy(keySelector);
     }
 
-    public static async UniTask<IOrderedEnumerable<T>> OrderByDescendingAsync<T>(this UniTask<IEnumerable<T>> source, Func<T, IComparable> keySelector) {
+    public static async UniTask<IOrderedEnumerable<TSource>> OrderByDescendingAsync<TSource, TKey>(this UniTask<IEnumerable<TSource>> source, Func<TSource, TKey> keySelector) {
         return (await source).OrderByDescending(keySelector);
     }
 
-    public static async UniTask<IOrderedEnumerable<T>> OrderByDescendingAsync<T>(this UniTask<List<T>> source, Func<T, IComparable> keySelector) {
+    public static async UniTask<IOrderedEnumerable<TSource>> OrderByDescendingAsync<TSource, TKey>(this UniTask<List<TSource>> source, Func<TSource, TKey> keySelector) {
         return (await source).OrderByDescending(keySelector);
     }
 
