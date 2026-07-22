@@ -19,7 +19,18 @@ public static class EditorResources {
             .Select(path => path.Replace('\\', '/'))
             .ToArray();
 
-        s_EditorResourcesDirectoryFullPaths = s_EditorResourcesDirectoryPaths.Select(path => Path.Combine(Application.dataPath, path["Assets/".Length..]))
+        s_EditorResourcesDirectoryFullPaths = s_EditorResourcesDirectoryPaths.Select(path => {
+                if (path.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase)) {
+                    return Path.Combine(Application.dataPath, path["Assets/".Length..]);
+                }
+
+                if (path.StartsWith("Packages/", StringComparison.OrdinalIgnoreCase)) {
+                    var packagePath = Path.GetFullPath(Path.Combine(Application.dataPath, "../Packages"));
+                    return Path.Combine(packagePath, path["Packages/".Length..]);
+                }
+
+                throw new InvalidOperationException($"Unexpected path {path} (Only paths starting with 'Assets/' and 'Packages/' are supported");
+            })
             .Select(path => path.Replace('\\', '/'))
             .ToArray();
     }
@@ -51,7 +62,8 @@ public static class EditorResources {
         }
 
         // Otherwise, search for the asset
-        var dataPath = Application.dataPath;
+        var assetsPath = Application.dataPath.Replace('\\', '/');
+        var packagesPath = Path.GetFullPath(Path.Combine(assetsPath, "../Packages")).Replace('\\', '/');
         foreach (var editorResourcesPath in s_EditorResourcesDirectoryFullPaths) {
             var fullAssetPath = Path.Combine(editorResourcesPath, path);
             var directoryPath = Path.GetDirectoryName(fullAssetPath)!;
@@ -60,8 +72,17 @@ public static class EditorResources {
 
             foreach (var file in Directory.EnumerateFiles(directoryPath, $"{fileName}.*")) {
                 if (Path.GetExtension(file) == ".meta") continue;
+                var normalizedFile = file.Replace('\\', '/');
 
-                var assetPath = $"Assets/{file[dataPath.Length..]}";
+                string assetPath;
+                if (normalizedFile.StartsWith(assetsPath, StringComparison.OrdinalIgnoreCase)) {
+                    assetPath = $"Assets/{normalizedFile[assetsPath.Length..]}";
+                } else if (normalizedFile.StartsWith(packagesPath, StringComparison.OrdinalIgnoreCase)) {
+                    assetPath = $"Packages/{normalizedFile[packagesPath.Length..]}";
+                } else {
+                    continue;
+                }
+
                 if (AssetDatabase.LoadAssetAtPath<T>(assetPath) is not null) {
                     s_Index[indexKey] = assetPath;
                     return assetPath;
