@@ -1,6 +1,7 @@
 ﻿using System.Buffers;
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace Vecerdi.Extensions.UnityCore.Collections;
 
@@ -224,9 +225,18 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     /// Removes all items from the <see cref="CircularBuffer{T}" />.
     /// </summary>
     public void Clear() {
-        m_Size = 0;
         m_Start = 0;
         m_End = 0;
+
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
+            var size = m_Size;
+            m_Size = 0;
+            if (size > 0) {
+                Array.Clear(m_Buffer, 0, size);
+            }
+        } else {
+            m_Size = 0;
+        }
     }
 
     /// <summary>
