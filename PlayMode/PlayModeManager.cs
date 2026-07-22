@@ -88,14 +88,9 @@ public static class PlayModeManager {
         Debug.LogError(sb.ToString());
     }
 
-    private readonly struct CleanupAction : IEquatable<CleanupAction> {
-        public readonly string Owner;
-        public readonly Action Action;
-
-        public CleanupAction(string owner, Action action) {
-            Owner = owner;
-            Action = action;
-        }
+    private readonly struct CleanupAction(string owner, Action action) : IEquatable<CleanupAction> {
+        public readonly string Owner = owner;
+        public readonly Action Action = action;
 
         public bool Equals(CleanupAction other) => Owner == other.Owner && Action.Equals(other.Action);
         public override bool Equals(object? obj) => obj is CleanupAction other && Equals(other);
@@ -104,14 +99,9 @@ public static class PlayModeManager {
         public static bool operator !=(CleanupAction left, CleanupAction right) => !left.Equals(right);
     }
 
-    private readonly struct CleanupException {
-        public readonly string Owner;
-        public readonly Exception Exception;
-
-        public CleanupException(string owner, Exception exception) {
-            Owner = owner;
-            Exception = exception;
-        }
+    private readonly struct CleanupException(string owner, Exception exception) {
+        public readonly string Owner = owner;
+        public readonly Exception Exception = exception;
     }
 }
 #endif
