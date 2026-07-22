@@ -5,12 +5,11 @@ using UnityEditor.Compilation;
 using UnityEditorInternal;
 using UnityEngine;
 using Vecerdi.Extensions.Logging;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace Vecerdi.Extensions.UnityCore.Editor.MenuItems;
 
 internal static class CompilationMenuItems {
-    private static CompilationConfiguration? s_CachedConfig;
-
     [MenuItem("Vecerdi.Extensions/Recompile Code")]
     private static void TriggerRecompilation() {
         CompilationPipeline.RequestScriptCompilation();
@@ -39,7 +38,7 @@ internal static class CompilationMenuItems {
             return;
         }
 
-        var isFirstPartyAssembly = IsFirstPartyAssembly(name);
+        var isFirstPartyAssembly = IsFirstPartyAssembly(name, logger);
         var projectRootPath = Path.Combine(Application.dataPath, "..");
         var sourceRspPath = Path.Combine(projectRootPath, "Build", isFirstPartyAssembly ? "FirstParty" : "ThirdParty", "csc.rsp");
         if (!File.Exists(sourceRspPath)) {
@@ -62,22 +61,24 @@ internal static class CompilationMenuItems {
     /// Determines if the given assembly name should be treated as a first-party assembly.
     /// Uses a CompilationConfiguration asset if available, otherwise falls back to default prefixes.
     /// </summary>
-    private static bool IsFirstPartyAssembly(string assemblyName) {
-        // Try to find configuration asset (cached for performance)
-        if (s_CachedConfig == null) {
-            var guids = AssetDatabase.FindAssets("t:CompilationConfiguration");
-            if (guids.Length > 0) {
-                var path = AssetDatabase.GUIDToAssetPath(guids[0]);
-                s_CachedConfig = AssetDatabase.LoadAssetAtPath<CompilationConfiguration>(path);
+    private static bool IsFirstPartyAssembly(string assemblyName, ILogger logger) {
+        CompilationConfiguration? compilationConfiguration = null;
+        var guids = AssetDatabase.FindAssets("t:CompilationConfiguration");
+        if (guids.Length > 0) {
+            var path = AssetDatabase.GUIDToAssetPath(guids[0]);
+            if (guids.Length > 1) {
+                logger.LogWarning("Found multiple CompilationConfiguring assets, using the first one ({Path})", path);
             }
+
+            compilationConfiguration = AssetDatabase.LoadAssetAtPath<CompilationConfiguration>(path);
         }
 
         // Use configuration if available
-        if (s_CachedConfig != null) {
-            return s_CachedConfig.IsFirstPartyAssembly(assemblyName);
+        if (compilationConfiguration != null) {
+            return compilationConfiguration.IsFirstPartyAssembly(assemblyName);
         }
 
-        // Fallback to default behavior (Vecerdi only, removed MediaVault hardcoding)
+        // Fallback to default behavior
         return assemblyName.StartsWith("Vecerdi.");
     }
 }
