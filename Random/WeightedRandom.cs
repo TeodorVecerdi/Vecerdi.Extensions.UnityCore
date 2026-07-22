@@ -10,6 +10,10 @@ namespace Vecerdi.Extensions.UnityCore.Random {
                 throw new ArgumentException("At least one weight must be provided.");
             }
 
+            if (m_Elements.Count != m_Weights.Count) {
+                throw new ArgumentException("The number of elements must match the number of weights provided.");
+            }
+
             var totalWeight = m_Weights.Sum();
             var cumulativeWeight = 0.0f;
             if (totalWeight <= 0.0f) {
@@ -29,10 +33,6 @@ namespace Vecerdi.Extensions.UnityCore.Random {
         }
 
         public T Next() {
-            if (m_Weights.Count is 0) {
-                throw new InvalidOperationException("No weights were provided.");
-            }
-
             var randomValue = Rand.Float;
             for (var i = 0; i < m_Weights.Count; i++) {
                 if (randomValue <= m_Weights[i]) {
