@@ -31,7 +31,7 @@ public static class PlayModeManager {
     }
 
     /// <summary>
-    /// Registers a delegate to be ran when exiting play mode.
+    /// Registers a delegate to be ran when entering play mode.
     /// </summary>
     /// <param name="owner">The name of the class registering the delegate.</param>
     /// <param name="action">The delegate to be ran.</param>
