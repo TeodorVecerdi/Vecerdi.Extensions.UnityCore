@@ -68,7 +68,6 @@ public static class PlayModeManager {
         }
     }
 
-#pragma warning disable CS0162 // unreachable code
     private static void RunCleanupAction(CleanupAction cleanupAction, ICollection<CleanupException> exceptions) {
         try {
             cleanupAction.Action();
@@ -76,7 +75,6 @@ public static class PlayModeManager {
             exceptions.Add(new CleanupException(cleanupAction.Owner, e));
         }
     }
-#pragma warning restore CS0162
 
     private static void ReportExceptions(List<CleanupException> exceptions) {
         StringBuilder sb = new();
