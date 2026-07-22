@@ -152,9 +152,8 @@ public sealed partial class SimpleKeyboardShortcutsProvider : MonoBehaviour, IKe
     }
 
     private void OnActionPerformed(ManagedInputAction managed) {
-        if (!m_EnabledState.Value) return;
-        if (managed.ManuallyDisabled || managed.ContextDisabled) return;
-
+        if (!m_EnabledState.Value || managed.IsDisabled)
+            return;
         managed.Handlers.InvokeEvent();
     }
 
