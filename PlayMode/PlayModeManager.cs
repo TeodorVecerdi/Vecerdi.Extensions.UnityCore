@@ -81,10 +81,7 @@ public static class PlayModeManager {
     private static void ReportExceptions(List<CleanupException> exceptions) {
         StringBuilder sb = new();
         sb.AppendLine("Cleanup actions failed:");
-        foreach (var exception in exceptions) {
-            sb.AppendLine($"- [{exception.Owner}] {exception.Exception.Message}");
-        }
-
+        sb.AppendJoin("\n\n", exceptions.Select(exception => $"- [{exception.Owner}] {exception.Exception.Message}\n{exception.Exception.StackTrace}"));
         Debug.LogError(sb.ToString());
     }
 
