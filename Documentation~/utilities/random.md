@@ -263,13 +263,8 @@ var drop = loot.Next();
 The constructor normalizes the supplied weights into a cumulative table (each entry becomes the
 running total divided by the sum of all weights). If the weights sum to zero or less, it falls
 back to a uniform distribution across all entries instead. It throws `ArgumentException` if no
-weights are supplied at all.
+weights are supplied at all, or if `elements` and `weights` differ in length.
 
 `Next()` draws `Rand.Float` — the shared global sequence, not an independent stream — and returns
 the first element whose cumulative weight is at or above that draw, falling back to the last
 element if none qualifies (a floating-point safety net for a draw landing past the last bucket).
-
-> [!WARNING]
-> The constructor does not validate that `elements` and `weights` have the same length. Passing
-> mismatched sequences produces a `WeightedRandom<T>` that will throw `ArgumentOutOfRangeException`
-> from `Next()` once the draw lands on an index past the shorter list.
