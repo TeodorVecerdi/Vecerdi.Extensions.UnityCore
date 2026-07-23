@@ -37,8 +37,9 @@ folder, for instance.
 > [!NOTE]
 > The labeled-folder set is captured once, in an `[InitializeOnLoad]` static constructor. A
 > folder you label (or unlabel) is picked up at the next domain reload — a script recompile or
-> editor restart — not immediately. The full-path resolution also assumes labeled folders live
-> under `Assets/`; folders inside `Packages/` are not supported.
+> editor restart — not immediately. Labeled folders can live under `Assets/` or inside any
+> package — embedded, local `file:` references, and registry packages in the package cache all
+> resolve (physical locations are mapped through `FileUtil.GetPhysicalPath`).
 
 ## Loading by path
 
