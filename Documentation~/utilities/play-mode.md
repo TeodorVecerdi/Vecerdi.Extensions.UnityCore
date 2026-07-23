@@ -93,10 +93,14 @@ private static readonly PlayModeTransient<List<int>> s_ActiveIds
     = new([], static ids => ids.Clear(), "ActiveIds");
 ```
 
-In both shapes, if the current value implements `IDisposable` it is disposed first, before the
-reset action or the re-initialization runs. Every step — initialization, disposal, reset —
-catches and logs its own exceptions rather than letting them escape into the play-mode
-transition.
+Both constructors throw `ArgumentNullException` when handed a null initializer or reset action.
+
+The two shapes treat the old value differently on play-mode exit. The initializer shape owns the
+value's lifecycle: if the current value implements `IDisposable` it is disposed first, then the
+initializer runs again to produce a fresh instance. The reset-action shape never disposes — the
+action receives the live value and cleans it in place, and `Value` keeps referring to that same
+instance across sessions. Every step — initialization, disposal, reset — catches and logs its
+own exceptions rather than letting them escape into the play-mode transition.
 
 `Value` is a get/set property, and an implicit conversion to `T` lets a transient stand in for
 its value at most call sites:
@@ -110,11 +114,10 @@ Dictionary<string, Sprite> cache = s_IconCache; // implicit conversion
 > value wrapper there: the initializer still runs once at construction, and the value is never
 > reset. The class itself is not editor-only, which is what allows it to sit in runtime code.
 
-> [!WARNING]
-> With the reset-action shape, the value is disposed (if disposable) *before* the reset action
-> receives it, and `Value` still refers to that same object afterwards — the reset action is
-> expected to clean the value in place, not to observe a live disposable. Use the initializer
-> shape when the value must be replaced with a fresh instance.
+> [!NOTE]
+> Because the reset-action shape keeps the same instance alive, disposing it — should that ever
+> be needed — is the reset action's responsibility. Use the initializer shape when the value
+> should be torn down and replaced with a fresh instance each session.
 
 ## See also
 
