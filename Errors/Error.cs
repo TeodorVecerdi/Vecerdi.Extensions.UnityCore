@@ -76,4 +76,10 @@ public record Error(
 
     public static ErrorOr<T> NotFound<T>(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
         => NotFound(description, level, exception);
+
+    public static Error Offline(string description, ErrorLevel level = ErrorLevel.Warning, Exception? exception = null)
+        => new(description, level, CommonErrorCodes.Offline, DateTimeOffset.UtcNow, exception);
+
+    public static ErrorOr<T> Offline<T>(string description, ErrorLevel level = ErrorLevel.Warning, Exception? exception = null)
+        => Offline(description, level, exception);
 }
