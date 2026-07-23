@@ -44,7 +44,7 @@ public static class EditorResources {
         var extension = Path.GetExtension(path);
         if (!string.IsNullOrEmpty(extension)) {
             foreach (var editorResourcesPath in s_EditorResourcesDirectoryPaths) {
-                var assetPath = Path.Combine(editorResourcesPath, path);
+                var assetPath = NormalizeAssetPath($"{editorResourcesPath}/{path}");
                 if (AssetDatabase.LoadAssetAtPath<T>(assetPath) is not null) {
                     s_Index[indexKey] = assetPath;
                     return assetPath;
@@ -66,7 +66,7 @@ public static class EditorResources {
 
                 // Maps package-cache/local-package physical paths back to Packages/<id>/...;
                 // project-relative Assets/ paths pass through unchanged.
-                var assetPath = FileUtil.GetLogicalPath(file.Replace('\\', '/'));
+                var assetPath = NormalizeAssetPath(FileUtil.GetLogicalPath(file.Replace('\\', '/')));
                 if (AssetDatabase.LoadAssetAtPath<T>(assetPath) is not null) {
                     s_Index[indexKey] = assetPath;
                     return assetPath;
@@ -133,6 +133,15 @@ public static class EditorResources {
         }
 
         return null;
+    }
+
+    private static string NormalizeAssetPath(string path) {
+        path = path.Replace('\\', '/');
+        while (path.Contains("//", StringComparison.Ordinal)) {
+            path = path.Replace("//", "/", StringComparison.Ordinal);
+        }
+
+        return path;
     }
 
     private static IEnumerable<T> FindAllAssetsAtPath<T>(string query) where T : Object {
