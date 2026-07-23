@@ -232,6 +232,36 @@ public sealed class CircularBufferTests {
     }
 
     [Test]
+    public void Clear_WithWrappedBuffer_ReleasesAllReferences() {
+        var buffer = new CircularBuffer<object>(4);
+        // PushFront places the element at the far end of the backing array (wrapped range).
+        buffer.PushFront(new object());
+        buffer.PushBack(new object());
+
+        buffer.Clear();
+
+        var backingArray = (object?[])typeof(CircularBuffer<object>)
+            .GetField("m_Buffer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetValue(buffer)!;
+        Assert.That(backingArray, Is.All.Null);
+    }
+
+    [Test]
+    public void Clear_AfterPop_ReleasesVacatedSlotReferences() {
+        var buffer = new CircularBuffer<object>(4);
+        buffer.PushBack(new object());
+        buffer.PushBack(new object());
+        buffer.PopBack();
+
+        buffer.Clear();
+
+        var backingArray = (object?[])typeof(CircularBuffer<object>)
+            .GetField("m_Buffer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetValue(buffer)!;
+        Assert.That(backingArray, Is.All.Null);
+    }
+
+    [Test]
     public void ToArray_ReturnsCorrectArray() {
         var buffer = new CircularBuffer<int>(3);
         buffer.PushBack(1);
