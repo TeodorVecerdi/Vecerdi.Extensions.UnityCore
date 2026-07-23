@@ -52,6 +52,12 @@ internal static class CompilationMenuItems {
 
         var destinationRspPath = Path.Combine(assemblyDefinitionDirectory, "csc.rsp");
         if (mode is CompilationConfiguration.CscMode.File) {
+            // FilePath serializes paths relative to the project root; don't rely on the
+            // process working directory matching it.
+            if (!Path.IsPathRooted(cscPath)) {
+                cscPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", cscPath));
+            }
+
             if (!File.Exists(cscPath)) {
                 Debug.LogError($"Missing csc.rsp file at {cscPath}");
                 return;
