@@ -227,15 +227,12 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     public void Clear() {
         m_Start = 0;
         m_End = 0;
+        m_Size = 0;
 
         if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
-            var size = m_Size;
-            m_Size = 0;
-            if (size > 0) {
-                Array.Clear(m_Buffer, 0, size);
-            }
-        } else {
-            m_Size = 0;
+            // Clear the whole backing array: live elements can occupy a wrapped range
+            // anywhere in it, and popped slots retain their references until overwritten.
+            Array.Clear(m_Buffer, 0, m_Buffer.Length);
         }
     }
 
