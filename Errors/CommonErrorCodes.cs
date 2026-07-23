@@ -9,4 +9,5 @@ public static class CommonErrorCodes {
     public const int InvalidOperation = 5;
     public const int Failure = 6;
     public const int NotFound = 7;
+    public const int Offline = 8;
 }
