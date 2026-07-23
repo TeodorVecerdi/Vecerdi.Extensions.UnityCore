@@ -26,7 +26,7 @@ public sealed class CompilationConfiguration : ScriptableObject {
     [Title("First Party"), PropertySpace(-6)]
     [EnumToggleButtons, SerializeField, LabelText("Mode")]
     private CscMode m_FirstPartyCscMode = CscMode.File;
-    [FilePath(AbsolutePath = true, RequireExistingPath = true), SerializeField, ShowIf(nameof(m_FirstPartyCscMode), CscMode.File), LabelText("Path")]
+    [FilePath(RequireExistingPath = true), SerializeField, ShowIf(nameof(m_FirstPartyCscMode), CscMode.File), LabelText("Path")]
     private string m_FirstPartyCscPath = "";
     [Required, SerializeField, ShowIf(nameof(m_FirstPartyCscMode), CscMode.Inline), LabelText("Content")]
     private string m_FirstPartyCscContent = "-nullable:enable -warnaserror";
@@ -34,7 +34,7 @@ public sealed class CompilationConfiguration : ScriptableObject {
     [Title("Third Party")]
     [EnumToggleButtons, SerializeField, LabelText("Mode")]
     private CscMode m_ThirdPartyCscMode = CscMode.File;
-    [FilePath(AbsolutePath = true, RequireExistingPath = true), SerializeField, ShowIf(nameof(m_ThirdPartyCscMode), CscMode.File), LabelText("Path")]
+    [FilePath(RequireExistingPath = true), SerializeField, ShowIf(nameof(m_ThirdPartyCscMode), CscMode.File), LabelText("Path")]
     private string m_ThirdPartyCscPath = "";
     [Required, SerializeField, ShowIf(nameof(m_ThirdPartyCscMode), CscMode.Inline), LabelText("Content")]
     private string m_ThirdPartyCscContent = "-nullable:enable";
