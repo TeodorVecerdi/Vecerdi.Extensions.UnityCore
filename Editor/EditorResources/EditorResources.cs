@@ -9,7 +9,7 @@ namespace Vecerdi.Extensions.UnityCore.Editor;
 public static class EditorResources {
     private const string DirectoryLabel = "EditorResources";
     private static readonly string[] s_EditorResourcesDirectoryPaths;
-    private static readonly string[] s_EditorResourcesDirectoryFullPaths;
+    private static readonly string[] s_EditorResourcesDirectoryPhysicalPaths;
 
     private static readonly Dictionary<string, string> s_Index = new();
 
@@ -19,19 +19,12 @@ public static class EditorResources {
             .Select(path => path.Replace('\\', '/'))
             .ToArray();
 
-        s_EditorResourcesDirectoryFullPaths = s_EditorResourcesDirectoryPaths.Select(path => {
-                if (path.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase)) {
-                    return Path.Combine(Application.dataPath, path["Assets/".Length..]);
-                }
-
-                if (path.StartsWith("Packages/", StringComparison.OrdinalIgnoreCase)) {
-                    var packagePath = Path.GetFullPath(Path.Combine(Application.dataPath, "../Packages"));
-                    return Path.Combine(packagePath, path["Packages/".Length..]);
-                }
-
-                throw new InvalidOperationException($"Unexpected path {path} (Only paths starting with 'Assets/' and 'Packages/' are supported");
-            })
-            .Select(path => path.Replace('\\', '/'))
+        // FileUtil.GetPhysicalPath resolves package paths to their physical location (embedded,
+        // local file: references, and registry packages in the package cache alike) and leaves
+        // Assets/ paths project-relative, which System.IO resolves against the project root —
+        // the editor's working directory.
+        s_EditorResourcesDirectoryPhysicalPaths = s_EditorResourcesDirectoryPaths
+            .Select(path => FileUtil.GetPhysicalPath(path).Replace('\\', '/'))
             .ToArray();
     }
 
@@ -62,9 +55,7 @@ public static class EditorResources {
         }
 
         // Otherwise, search for the asset
-        var assetsPath = Application.dataPath.Replace('\\', '/');
-        var packagesPath = Path.GetFullPath(Path.Combine(assetsPath, "../Packages")).Replace('\\', '/');
-        foreach (var editorResourcesPath in s_EditorResourcesDirectoryFullPaths) {
+        foreach (var editorResourcesPath in s_EditorResourcesDirectoryPhysicalPaths) {
             var fullAssetPath = Path.Combine(editorResourcesPath, path);
             var directoryPath = Path.GetDirectoryName(fullAssetPath)!;
             var fileName = Path.GetFileNameWithoutExtension(fullAssetPath);
@@ -72,17 +63,10 @@ public static class EditorResources {
 
             foreach (var file in Directory.EnumerateFiles(directoryPath, $"{fileName}.*")) {
                 if (Path.GetExtension(file) == ".meta") continue;
-                var normalizedFile = file.Replace('\\', '/');
 
-                string assetPath;
-                if (normalizedFile.StartsWith(assetsPath, StringComparison.OrdinalIgnoreCase)) {
-                    assetPath = $"Assets/{normalizedFile[assetsPath.Length..]}";
-                } else if (normalizedFile.StartsWith(packagesPath, StringComparison.OrdinalIgnoreCase)) {
-                    assetPath = $"Packages/{normalizedFile[packagesPath.Length..]}";
-                } else {
-                    continue;
-                }
-
+                // Maps package-cache/local-package physical paths back to Packages/<id>/...;
+                // project-relative Assets/ paths pass through unchanged.
+                var assetPath = FileUtil.GetLogicalPath(file.Replace('\\', '/'));
                 if (AssetDatabase.LoadAssetAtPath<T>(assetPath) is not null) {
                     s_Index[indexKey] = assetPath;
                     return assetPath;
