@@ -7,7 +7,10 @@ public readonly struct ThrottledCall() {
     private readonly Box<long> m_LastInvokeTimestamp = new(-1);
     private readonly Box<bool> m_IsScheduled = new(false);
 
-    public void Cancel() => m_AsyncHandler.Cancel();
+    public void Cancel() {
+        m_AsyncHandler.Cancel();
+        m_IsScheduled.Value = false;
+    }
 
     public void Invoke(TimeSpan interval, Action action) {
         var now = Stopwatch.GetTimestamp();
