@@ -2,9 +2,7 @@
     "name": "Vecerdi.Extensions.UnityCore.Editor",
     "rootNamespace": "",
     "references": [
-        "Vecerdi.Extensions.UnityCore",
-        "Unity.TextMeshPro",
-        "Unity.TextMeshPro.Editor"
+        "Vecerdi.Extensions.UnityCore"
     ],
     "includePlatforms": [
         "Editor"

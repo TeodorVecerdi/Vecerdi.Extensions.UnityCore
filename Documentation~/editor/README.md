@@ -36,4 +36,4 @@ cover standalone tools: project-wide menu commands and a couple of custom Inspec
 | `EditorObjectTemplate`, `EditorObjectTemplateConfig`, `EditorObjectTemplates` | [Object templates](object-templates.md) |
 | `EditorResources`, `EditorResource<T>` | [Editor resources](editor-resources.md) |
 | `CompilationConfiguration` | [Menu items](menu-items.md) |
-| `AngleAttribute`, `AngleAttributeDrawer`, `FontAssetSaveDisabler` | [Drawers and inspectors](drawers-and-inspectors.md) |
+| `AngleAttribute`, `AngleAttributeDrawer` | [Drawers and inspectors](drawers-and-inspectors.md) |

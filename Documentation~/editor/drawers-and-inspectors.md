@@ -1,21 +1,18 @@
 ---
 title: Drawers and inspectors
-description: The [Angle] rotary-knob property drawer and the TMP font asset save-lock inspector.
+description: The [Angle] rotary-knob property drawer and its UI Toolkit embedding compatibility helper.
 order: 4
 tags: [editor]
 sources:
   - Editor/Attributes/AngleAttributeDrawer.cs
   - Editor/UIToolkit/UIToolkitDrawerCompat.cs
   - Attributes/AngleAttribute.cs
-  - Editor/Editors/FontAssetSaveDisabler.cs
 ---
 
 # Drawers and inspectors
 
-The package ships two Inspector customizations: a property drawer that turns a `float` field
-into a draggable rotary angle knob, and a replacement `TMP_FontAsset` inspector that can lock
-TextMesh Pro font assets out of saves. The first is opt-in per field; the second takes over
-every TMP font asset inspector automatically.
+The package ships one Inspector customization: a property drawer that turns a `float` field
+into a draggable rotary angle knob, opt-in per field.
 
 ## The [Angle] drawer
 
@@ -62,33 +59,6 @@ embedded duplicate decorator container and adopting labels that no other system 
 Unity's own inspector both code paths detect a healthy host and stay inert. The helper is
 public: any custom `CreatePropertyGUI` drawer built on a `BaseField<T>` can opt in with
 `UIToolkitDrawerCompat.ApplyTo(field)`.
-
-## The TMP font asset save lock
-
-TextMesh Pro font assets are constantly re-dirtied by the editor — dynamic atlas updates,
-inspector refreshes — so they show up in version control diffs nobody intended to make.
-`FontAssetSaveDisabler` replaces the stock `TMP_FontAsset` inspector to give you a switch
-against that noise: a **Lock Font Assets** / **Unlock Font Assets** button above the usual
-inspector content.
-
-While locked, an `AssetModificationProcessor` silently strips every TMP font asset from each
-save operation — `Ctrl+S`, "Save Project", and any scripted save all skip them — and the rest
-of the font asset inspector is hidden, leaving only the unlock button. Unlock to make and save
-intentional font changes, then lock again.
-
-<!-- CAPTURE: The Inspector for any TMP_FontAsset in the project while fonts are locked —
-     showing the "Unlock Font Assets" button with the rest of the inspector hidden below it.
-     Crop to the Inspector header plus the button area. -->
-![A locked TMP font asset inspector](images/drawers-and-inspectors-font-lock.png)
-
-The lock state is stored in `EditorPrefs` under the key `"TMPFontsLocked"`, which means it is
-per-user and machine-wide: one toggle covers every TMP font asset in every project on the
-machine, and the state survives editor restarts.
-
-> [!WARNING]
-> The lock is global and silent. While it is on, *no* TMP font asset change saves — including
-> ones you made on purpose — and there is no warning at save time. If a font edit seems to keep
-> reverting, check the lock button first.
 
 ## See also
 

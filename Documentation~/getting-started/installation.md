@@ -13,7 +13,6 @@ sources:
   - OptionalValue.cs
   - UI/MatchRectTransform.cs
   - Editor/ObjectTemplates/
-  - Editor/Editors/FontAssetSaveDisabler.cs
   - AssetManagement/AssetManager.cs
   - AssetManagement/Extensions/AssetManagementServiceCollectionExtensions.cs
   - Attributes/JetBrainsAnnotations.cs
@@ -45,12 +44,6 @@ Each needs a package present in the host project for the reference to resolve:
 | `LitMotion`, `LitMotion.Extensions` | [LitMotion](https://github.com/AnnulusGames/LitMotion) | UPM git package `com.annulusgames.lit-motion` in `Packages/manifest.json` |
 | `UniTask` | [UniTask](https://github.com/Cysharp/UniTask) | UPM git package `com.cysharp.unitask` in `Packages/manifest.json` |
 | `Unity.InputSystem` | Unity's Input System package | UPM registry package `com.unity.inputsystem` (`1.16.0`) in `Packages/manifest.json` |
-
-The `Editor` asmdef additionally references `Unity.TextMeshPro` and `Unity.TextMeshPro.Editor`
-(for [`FontAssetSaveDisabler`](../editor/drawers-and-inspectors.md)). Neither appears as its own
-entry in `manifest.json` — in this project TextMeshPro ships merged into `com.unity.ugui`
-(`2.0.0`), which is present. If your project's UGUI version predates that merge, you'll need
-`com.unity.textmeshpro` installed separately.
 
 Beyond the asmdef references, three more dependencies are load-bearing but invisible to the
 asmdef reference list because they arrive as auto-referenced precompiled assemblies rather than
