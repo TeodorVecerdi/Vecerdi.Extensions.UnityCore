@@ -1,6 +1,6 @@
 ---
 title: Polyfills
-description: Backfilled BCL APIs — Guid v7, throw helpers, Stopwatch and Stream additions.
+description: Backfilled BCL APIs — Guid v7, throw helpers, generic Enum lookups, Stopwatch and Stream additions.
 order: 8
 tags: [utilities]
 sources:
@@ -70,6 +70,32 @@ exist on this runtime), and every guard is annotated with both `[StackTraceHidde
 `[HideInCallstack]`, so the helper frames stay out of Unity console call stacks — a thrown
 guard points at your method, not at the polyfill. The nullability annotations (`[NotNull]`,
 `[DoesNotReturnIf]`) flow into the compiler's null analysis just like the real APIs.
+
+## Enum values and names
+
+`EnumExtensions` adds the generic overloads `Enum.GetValues<TEnum>()` and
+`Enum.GetNames<TEnum>()`, replacing the cast-and-copy dance the untyped versions force:
+
+```csharp
+// Instead of (MediaType[])Enum.GetValues(typeof(MediaType))
+// or Enum.GetValues(typeof(MediaType)).Cast<MediaType>()
+foreach (var mediaType in Enum.GetValues<MediaType>()) {
+    // ...
+}
+
+string[] names = Enum.GetNames<MediaType>();
+```
+
+Both forward to the non-generic overloads rather than reproducing the runtime's implementation.
+That version reads the values through an internal cache that stores them as the enum's
+*underlying* type, so it has to dispatch on that type and clone the result before handing it
+out. Neither problem exists at the public API: `Enum.GetValues(Type)` already returns an array
+whose runtime type is `TEnum[]`, so the cast alone suffices, and `Enum.GetNames(Type)` already
+returns a fresh array on every call.
+
+These only help where the enum type is known at compile time. Reflection-driven code holding a
+`Type` — walking properties to build a schema, say — still calls the non-generic overloads, and
+should.
 
 ## Stopwatch and Stream
 
