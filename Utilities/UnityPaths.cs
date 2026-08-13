@@ -1,4 +1,4 @@
-using System;
+using UnityEditor;
 using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Utilities;
@@ -44,7 +44,7 @@ public static class UnityPaths {
 
 #if UNITY_EDITOR
     // Editor domain reload: covers edit-mode tests and editor tooling that never enter play mode.
-    [UnityEditor.InitializeOnLoadMethod]
+    [InitializeOnLoadMethod]
     private static void InitializeInEditor() => Initialize();
 #endif
 

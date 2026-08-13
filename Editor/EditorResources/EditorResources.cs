@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using JetBrains.Annotations;
 using UnityEditor;
-using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Editor;
 
