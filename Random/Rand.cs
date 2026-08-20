@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Extensions;
 
@@ -141,6 +142,14 @@ public static class Rand {
     /// Returns a random element from the given <see cref="IList{T}"/>
     /// </summary>
     public static T ListItem<T>(IList<T> list) {
+        return list[Range(0, list.Count)];
+    }
+
+    /// <summary>
+    /// Returns a random element from the given <see cref="IReadOnlyList{T}"/>
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static T ListItem<T>(IReadOnlyList<T> list) {
         return list[Range(0, list.Count)];
     }
 
