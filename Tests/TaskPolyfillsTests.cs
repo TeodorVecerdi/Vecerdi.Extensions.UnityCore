@@ -7,7 +7,7 @@ namespace Vecerdi.Extensions.UnityCore.Tests;
 
 [TestFixture]
 public sealed class TaskPolyfillsTests {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan s_Timeout = TimeSpan.FromSeconds(5);
 
     [Test]
     public void WaitAsync_CompletedTask_ReturnsSameInstance() {
@@ -44,7 +44,7 @@ public sealed class TaskPolyfillsTests {
         Assert.That(waited.IsCompleted, Is.False);
         cts.Cancel();
 
-        var exception = Assert.Throws<AggregateException>(() => waited.Wait(Timeout))!.GetBaseException();
+        var exception = Assert.Throws<AggregateException>(() => waited.Wait(s_Timeout)).GetBaseException();
         Assert.That(exception, Is.InstanceOf<OperationCanceledException>());
         Assert.That(((OperationCanceledException)exception).CancellationToken, Is.EqualTo(cts.Token));
         Assert.That(source.Task.IsCompleted, Is.False, "cancelling the wait must not touch the source");
@@ -58,7 +58,7 @@ public sealed class TaskPolyfillsTests {
         var waited = source.Task.WaitAsync(cts.Token);
         source.SetResult(42);
 
-        Assert.That(waited.Wait(Timeout), Is.True);
+        Assert.That(waited.Wait(s_Timeout), Is.True);
         Assert.That(waited.Result, Is.EqualTo(42));
     }
 
@@ -70,7 +70,7 @@ public sealed class TaskPolyfillsTests {
         var waited = ((Task)source.Task).WaitAsync(cts.Token);
         source.SetException(new InvalidOperationException("boom"));
 
-        var exception = Assert.Throws<AggregateException>(() => waited.Wait(Timeout))!.GetBaseException();
+        var exception = Assert.Throws<AggregateException>(() => waited.Wait(s_Timeout)).GetBaseException();
         Assert.That(exception, Is.InstanceOf<InvalidOperationException>().With.Message.EqualTo("boom"));
     }
 }
