@@ -26,7 +26,7 @@ using Vecerdi.Extensions.UnityCore.PlayMode;
 internal static class ServiceConfiguration {
     static ServiceConfiguration() {
         PlayModeManager.RegisterExitPlayModeAction("ServiceConfiguration", () => {
-            UnityLoggerFactory.Initialize(null);
+            UnityLoggers.Initialize(null);
         });
     }
 }
