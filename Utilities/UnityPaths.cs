@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace Vecerdi.Extensions.UnityCore.Utilities;
 /// inside a type initializer, the resulting TypeInitializationException permanently poisons
 /// the type for the session.
 /// </summary>
+[NoAutoStaticsCleanup]
 public static class UnityPaths {
     private static string? s_PersistentDataPath;
     private static string? s_StreamingAssetsPath;

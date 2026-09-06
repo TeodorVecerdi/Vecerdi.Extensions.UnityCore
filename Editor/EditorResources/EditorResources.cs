@@ -1,10 +1,12 @@
 ﻿using System.IO;
 using JetBrains.Annotations;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 
 namespace Vecerdi.Extensions.UnityCore.Editor;
 
 [InitializeOnLoad]
+[NoAutoStaticsCleanup]
 public static class EditorResources {
     private const string DirectoryLabel = "EditorResources";
     private static readonly string[] s_EditorResourcesDirectoryPaths;

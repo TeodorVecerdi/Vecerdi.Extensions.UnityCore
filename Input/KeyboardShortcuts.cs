@@ -1,3 +1,5 @@
+using Unity.Scripting.LifecycleManagement;
+
 namespace Vecerdi.Extensions.UnityCore.Input;
 
 /// <summary>
@@ -9,6 +11,7 @@ namespace Vecerdi.Extensions.UnityCore.Input;
 /// The provider must be set during application initialization, typically as part
 /// of registering the keyboard shortcuts service in the DI container.
 /// </remarks>
+[NoAutoStaticsCleanup]
 public static class KeyboardShortcuts {
     private static IKeyboardShortcutsProvider? s_Provider;
 

@@ -1,10 +1,12 @@
 using System.Runtime.CompilerServices;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Extensions;
 
 namespace Vecerdi.Extensions.UnityCore.Random;
 
-public static class Rand {
+[AutoStaticsCleanup]
+public static partial class Rand {
     private const float TwoPI = 6.2831853071795864f;
 
     private static IRandomProvider s_RandomProvider = new Xoshiro256PlusPlus(GenerateNondeterministicSeed());

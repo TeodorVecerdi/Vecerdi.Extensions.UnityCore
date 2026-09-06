@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Vecerdi.Extensions.UnityCore.Utilities;
 
@@ -7,6 +8,7 @@ namespace Vecerdi.Extensions.UnityCore.Utilities;
 /// Converts ISO 639-2/T (3-letter) and ISO 639-2/B codes to ISO 639-1 (2-letter) codes
 /// for use with CultureInfo and other .NET internationalization features.
 /// </summary>
+[NoAutoStaticsCleanup]
 public static class LanguageCodeConverter {
     /// <summary>
     /// Dictionary mapping 3-letter language codes to 2-letter ISO 639-1 codes.

@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -11,6 +12,7 @@ namespace Vecerdi.Extensions.UnityCore.Editor.Attributes;
 /// [0, 360); typed values are stored as-is.
 /// </summary>
 [CustomPropertyDrawer(typeof(AngleAttribute))]
+[NoAutoStaticsCleanup]
 public sealed class AngleAttributeDrawer : PropertyDrawer {
     private const string FieldClass = "angle-field";
     private const string KnobClass = "angle-field__knob";

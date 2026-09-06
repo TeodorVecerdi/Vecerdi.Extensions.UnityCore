@@ -1,4 +1,5 @@
 using System.Collections;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Vecerdi.Extensions.UnityCore.Collections;
 
@@ -82,6 +83,7 @@ public readonly struct ChunkedList<T> {
 /// <see cref="ArraySegment{T}"/>. Because it references the underlying list directly it performs no copying,
 /// but it must not outlive a mutation of that list.
 /// </summary>
+[NoAutoStaticsCleanup]
 public readonly struct ListSegment<T> : IReadOnlyList<T> {
     public static readonly ListSegment<T> Empty = new([]);
     private readonly IReadOnlyList<T> m_Source;

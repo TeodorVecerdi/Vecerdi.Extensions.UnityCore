@@ -1,8 +1,10 @@
 using Sirenix.OdinInspector;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Editor.ObjectTemplates;
 
+[NoAutoStaticsCleanup]
 internal sealed class EditorObjectTemplates : ScriptableObject {
     private static readonly EditorResource<EditorObjectTemplates> s_Instance = new("EditorObjectTemplates.asset");
 

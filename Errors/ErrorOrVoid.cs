@@ -1,7 +1,9 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Vecerdi.Extensions.UnityCore.Errors;
 
+[NoAutoStaticsCleanup]
 public readonly struct ErrorOrVoid {
     private readonly Error? m_Error;
 
