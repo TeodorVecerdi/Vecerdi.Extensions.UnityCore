@@ -1,7 +1,7 @@
 ---
 title: Unity paths
 description: UnityPaths -- Unity's main-thread-only application paths captured at startup and exposed as statics that background threads can read freely.
-order: 9
+order: 8
 tags: [utilities, threading]
 sources:
   - Utilities/UnityPaths.cs
