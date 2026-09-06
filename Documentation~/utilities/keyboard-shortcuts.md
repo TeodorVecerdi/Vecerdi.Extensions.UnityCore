@@ -132,10 +132,11 @@ instance, set once during application startup.
 
 `SetProvider` is intentionally one-shot per "session" — calling it twice without an intervening
 `ResetProvider` throws, which surfaces double-initialization bugs immediately instead of
-silently replacing one provider with another. `ResetProvider` exists for tests and reload
-scenarios; in the editor, the standard place to call it is a
-[play-mode exit action](play-mode.md) so static state doesn't leak a stale provider across play
-sessions with domain reload disabled — see [Real-world shape](#real-world-shape) below.
+silently replacing one provider with another. `ResetProvider` exists for tests and for whoever
+installed the provider to uninstall it when that provider goes away: `SimpleKeyboardShortcutsProvider`
+does so from `OnDestroy`, and a DI-created service's host should do so when the container is torn
+down — see [Real-world shape](#real-world-shape) below. With domain reload disabled, a provider left
+installed at the end of one editor play session makes the next session's `SetProvider` throw.
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Input;
@@ -174,13 +175,10 @@ directly. Registered through DI, it can add a typed primary `PriorityEvent` per 
 generated as public events via `[Subscribable]` — alongside the same dynamic, path-based
 `Subscribe`/`Unsubscribe` surface the interface defines, so call sites can either subscribe to
 `service.TogglePlaybackPerformed` directly or go through the generic path-based API. Such a
-service typically calls `KeyboardShortcuts.SetProvider(instance)` itself when the DI container
-creates the singleton, and registers `KeyboardShortcuts.ResetProvider` with
-`PlayModeManager.RegisterExitPlayModeAction("KeyboardShortcuts.ResetProvider", KeyboardShortcuts.ResetProvider)`
-so the static accessor doesn't hold a stale reference across editor play sessions — see
-[Play mode](play-mode.md) for what that registration does and when it runs.
-
-## See also
-
-- [Play mode](play-mode.md) — the editor cleanup registry that resets `KeyboardShortcuts`'
-  static provider between play sessions.
+service is best wired by the host that owns the container rather than by the service itself: a
+post-initialization step installs it with
+`KeyboardShortcuts.SetProvider(provider.GetRequiredService<IKeyboardShortcutsService>())`, and
+the matching teardown step calls `KeyboardShortcuts.ResetProvider()` once the container has been
+disposed. Keeping the two calls side by side is what guarantees the static accessor never carries
+a destroyed provider into the next editor play session, where `SetProvider` would otherwise
+throw.

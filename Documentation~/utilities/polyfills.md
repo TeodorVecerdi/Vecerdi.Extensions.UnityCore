@@ -1,7 +1,7 @@
 ---
 title: Polyfills
 description: Backfilled BCL APIs — Guid v7, throw helpers, generic Enum lookups, Stopwatch and Stream additions.
-order: 8
+order: 7
 tags: [utilities]
 sources:
   - Polyfills/
@@ -124,5 +124,5 @@ honors).
 
 ## See also
 
-- [Play mode](play-mode.md) — infrastructure that acts automatically rather than through an API
-  you call.
+- [Unity paths](unity-paths.md) — the other startup-time infrastructure, captured automatically rather
+  than through an API you call.

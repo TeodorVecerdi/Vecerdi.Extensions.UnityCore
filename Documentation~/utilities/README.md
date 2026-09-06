@@ -1,6 +1,6 @@
 ---
 title: Utilities
-description: A toolbox of small, self-contained helpers -- deterministic random, caching, optional/mutable value wrappers, text building, language codes, keyboard shortcuts, play mode hooks, runtime polyfills, and thread-safe application paths.
+description: A toolbox of small, self-contained helpers -- deterministic random, caching, optional/mutable value wrappers, text building, language codes, keyboard shortcuts, runtime polyfills, and thread-safe application paths.
 order: 0
 tags: [index, utilities]
 ---
@@ -13,7 +13,7 @@ alone — read the ones your project needs and skip the rest.
 
 Most of these are plain code you call directly (`Rand`, the caches, `ValueStringBuilder`,
 `LanguageCodeConverter`). A few are Inspector-first (`OptionalValue`) or exist to be wired up
-once during startup and then forgotten (`KeyboardShortcuts`, `PlayModeManager`). The polyfills
+once during startup and then forgotten (`KeyboardShortcuts`, `UnityPaths`). The polyfills
 are the odd ones out: you never call them by name, they just make an older runtime API surface
 available.
 
@@ -27,6 +27,5 @@ available.
 | [Text utilities](text-utilities.md) | `ValueStringBuilder`, a stack/pooled-buffer string builder; `HexConverter` |
 | [Language codes](language-codes.md) | `LanguageCodeConverter` — ISO 639-2/639-1 conversions |
 | [Keyboard shortcuts](keyboard-shortcuts.md) | `KeyboardShortcuts`, the DI-free static accessor for the shortcuts system |
-| [Play mode](play-mode.md) | `PlayModeManager` — editor enter/exit play mode cleanup hooks |
 | [Polyfills](polyfills.md) | Runtime API polyfills such as `StreamPolyfills.ReadExactly` |
 | [Unity paths](unity-paths.md) | `UnityPaths` — main-thread-only application paths captured at startup, readable from any thread |
