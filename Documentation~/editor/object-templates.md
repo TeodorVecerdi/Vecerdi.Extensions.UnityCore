@@ -84,7 +84,11 @@ valued by `EditorObjectTemplateConfig` (the prefab reference plus its **Unpack P
 The class locates its own asset lazily through an
 [`EditorResource<EditorObjectTemplates>`](editor-resources.md) pointed at
 `"EditorObjectTemplates.asset"` — which means the asset must live inside a folder labeled
-`EditorResources` somewhere in the project for it to be found at all.
+`EditorResources` somewhere in the project for it to be found at all. The package does not
+ship one: templates are a per-project concept, so a project without the asset simply has no
+working `GameObject/Vecerdi` menu items — each logs a warning naming the missing asset and
+the label it expects, and nothing else happens. Create the asset through
+**Assets > Create > Vecerdi > Editor Object Templates** inside a labeled folder to opt in.
 
 To add or change a template, select the `EditorObjectTemplates.asset` instance, expand the
 dictionary in its inspector, and assign a prefab (and unpacking preference) to the
