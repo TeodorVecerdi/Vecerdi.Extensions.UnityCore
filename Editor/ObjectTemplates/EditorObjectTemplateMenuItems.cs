@@ -56,9 +56,17 @@ internal static class EditorObjectTemplateMenuItems {
         => InstantiateTemplate(EditorObjectTemplate.Template_UI_LinkButton_IconOnly, command);
 
     private static void InstantiateTemplate(EditorObjectTemplate template, MenuCommand command, Action<GameObject>? configureInstance = null) {
+        if (!EditorObjectTemplates.InstanceExists) {
+            Debug.LogWarning(
+                $"Object templates are not configured in this project: no '{EditorObjectTemplates.AssetName}' was found in an " +
+                $"'{EditorObjectTemplates.DirectoryLabel}'-labeled folder. Create one (Assets > Create > Vecerdi > Editor Object Templates) " +
+                $"inside such a folder to enable the {MenuRoot} menu items.");
+            return;
+        }
+
         var templateConfig = EditorObjectTemplates.Instance.GetTemplate(template);
         if (templateConfig is null) {
-            Debug.LogError($"Template {template} not found in the project.");
+            Debug.LogError($"Template {template} is not configured in '{EditorObjectTemplates.AssetName}'.");
             return;
         }
 
