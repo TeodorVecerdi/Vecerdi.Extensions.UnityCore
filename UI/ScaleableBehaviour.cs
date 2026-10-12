@@ -1,6 +1,5 @@
 ﻿using LitMotion;
 using LitMotion.Adapters;
-using LitMotion.Extensions;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Tweening;
 using Vecerdi.Extensions.UnityCore.UI.Interfaces;
@@ -25,7 +24,9 @@ public sealed class ScaleableBehaviour(Transform transform) : IScaleable {
         m_AnimationHandle.TryCancel();
         var motionBuilder = LMotion.Create(fromScale, toScale, duration).WithDefaults();
         configure?.Invoke(motionBuilder);
-        return m_AnimationHandle = motionBuilder.BindToLocalScale(transform).CancelOnDestroy(transform);
+        return m_AnimationHandle = motionBuilder
+            .Bind(transform, static (value, transform) => transform.localScale = value)
+            .CancelOnDestroy(transform);
     }
 
     public void CancelScaleAnimation() {
