@@ -8,7 +8,7 @@ namespace Vecerdi.Extensions.UnityCore.Editor;
 [InitializeOnLoad]
 [NoAutoStaticsCleanup]
 public static class EditorResources {
-    private const string DirectoryLabel = "EditorResources";
+    public const string DirectoryLabel = "EditorResources";
     private static readonly string[] s_EditorResourcesDirectoryPaths;
     private static readonly string[] s_EditorResourcesDirectoryPhysicalPaths;
 
