@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace Vecerdi.Extensions.UnityCore.Events;
 
 public abstract class PriorityEventBase<TDelegate> where TDelegate : Delegate {
@@ -11,7 +9,6 @@ public abstract class PriorityEventBase<TDelegate> where TDelegate : Delegate {
 
     public void Subscribe(TDelegate handler, int priority = 0) {
         if (IsInvoking) {
-            Debug.LogWarning("Subscribing to an event while it is being invoked");
             InvokeFinished += SubscribeOnFinished;
 
             void SubscribeOnFinished() {

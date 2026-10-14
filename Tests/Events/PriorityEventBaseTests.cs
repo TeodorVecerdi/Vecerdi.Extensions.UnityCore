@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
-using UnityEngine;
-using UnityEngine.TestTools;
 using Vecerdi.Extensions.UnityCore.Events;
 
 namespace Vecerdi.Extensions.UnityCore.Tests.Events;
@@ -153,7 +151,6 @@ public class PriorityEventBaseTests {
         m_Event.Subscribe(handler1);
 
         // Act
-        LogAssert.Expect(LogType.Warning, "Subscribing to an event while it is being invoked");
         m_Event.TestInvoke();
 
         // Assert
@@ -162,7 +159,6 @@ public class PriorityEventBaseTests {
 
         // Now invoke again
         executionOrder.Clear();
-        LogAssert.Expect(LogType.Warning, "Subscribing to an event while it is being invoked");
         m_Event.TestInvoke();
 
         // Both handlers should run now
