@@ -17,7 +17,7 @@ on.
 | Extensions | Unity fake-null (`OrNull`), strings, allocation-free span splitting, and more | [extensions](Documentation~/extensions/README.md) |
 | UI | `IFadeable` / `IScaleable` over `CanvasGroup` and `Transform`, `MatchRectTransform` | [UI](Documentation~/ui/README.md) |
 | Utilities | Seeded random, TTL caches, keyboard shortcuts, language codes, polyfills | [utilities](Documentation~/utilities/README.md) |
-| Editor | Object templates, editor resources, menu items, drawers | [editor](Documentation~/editor/README.md) |
+| Editor | Editor resources, menu items, the `[Angle]` knob drawer | [editor](Documentation~/editor/README.md) |
 
 ## A taste
 

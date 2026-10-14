@@ -22,7 +22,7 @@ paths below route by what you're building:
 - **UI builders** — animating panels, buttons, or anything else that fades or scales — read
   [Tweening](../tweening/README.md) for the shared motion conventions, then
   [UI](../ui/README.md) for the `IFadeable`/`IScaleable` contracts built on top of them.
-- **Editor tooling users** — configuring object templates, menu items, or custom drawers — read
+- **Editor tooling users** — configuring menu items or custom drawers — read
   [Editor](../editor/README.md) directly; it doesn't depend on the runtime areas above.
 
 Everyone else can start with the [installation](installation.md) article and skim the root

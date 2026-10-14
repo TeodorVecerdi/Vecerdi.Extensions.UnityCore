@@ -12,7 +12,6 @@ sources:
   - Extensions/ObjectExtensions.cs
   - OptionalValue.cs
   - UI/MatchRectTransform.cs
-  - Editor/ObjectTemplates/
   - AssetManagement/AssetManager.cs
   - AssetManagement/Extensions/AssetManagementServiceCollectionExtensions.cs
   - Attributes/JetBrainsAnnotations.cs
@@ -51,7 +50,7 @@ assemblies, or vendored source) rather than UPM packages with their own assembly
 
 | Dependency | Used by | Provided by |
 |---|---|---|
-| Odin Inspector (`Sirenix.*`) | [`ObjectExtensions`](../extensions/object-extensions.md), `OptionalValue<T>`, [`MatchRectTransform`](../ui/match-rect-transform.md), [object templates](../editor/object-templates.md) | Precompiled DLLs (`Sirenix.Utilities.dll`, `Sirenix.OdinInspector.Editor.dll`, and others) under `Assets/External/Plugins/Sirenix/Assemblies/` — a third-party asset, not a UPM package |
+| Odin Inspector (`Sirenix.*`) | [`ObjectExtensions`](../extensions/object-extensions.md), `OptionalValue<T>`, [`MatchRectTransform`](../ui/match-rect-transform.md) | Precompiled DLLs (`Sirenix.Utilities.dll`, `Sirenix.OdinInspector.Editor.dll`, and others) under `Assets/External/Plugins/Sirenix/Assemblies/` — a third-party asset, not a UPM package |
 | `Microsoft.Extensions.Logging.Abstractions` / `Microsoft.Extensions.DependencyInjection.Abstractions` | [Asset management](../asset-management/README.md): `AssetManager`'s logging and the `AddAssetManager` registration | **Not an external dependency** — Unity ships both with the editor (`BCLExtensions`, 6000.6 and later) and references them in every assembly; no NuGet package is needed |
 | `JetBrains.Annotations` | Nullability and usage attributes across the package | **Not an external dependency** — vendored directly inside the package at `Attributes/JetBrainsAnnotations.cs` |
 
