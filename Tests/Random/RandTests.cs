@@ -89,6 +89,11 @@ public sealed class RandTests {
     }
 
     [Test]
+    public void PopState_WithNothingPushed_Throws() {
+        Assert.Throws<InvalidOperationException>(Rand.PopState);
+    }
+
+    [Test]
     public void StateScope_RestoresStreamAfterDispose() {
         Rand.Reseed(321);
         var baseline = new float[3];

@@ -52,12 +52,16 @@ public static partial class Rand {
     }
 
     /// <summary>
-    /// Restores the most recently pushed state. Logs an error (does not throw) if no state has been pushed.
+    /// Restores the most recently pushed state.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when no state has been pushed: the pushes and pops are unbalanced. Disposing a <see cref="StateScope"/>
+    /// pops too, so a stray <see cref="PopState"/> inside a scope makes the scope's disposal throw, and if an exception
+    /// is already unwinding through that <c>using</c>, this one replaces it.
+    /// </exception>
     public static void PopState() {
         if (s_StateStack.Count == 0) {
-            Debug.LogError("State stack is empty when trying to call PopState");
-            return;
+            throw new InvalidOperationException("Rand.PopState was called with no pushed state: PushState/PopState calls are unbalanced.");
         }
 
         s_RandomProvider.RestoreState(s_StateStack.Pop());

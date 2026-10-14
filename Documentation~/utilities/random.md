@@ -190,7 +190,7 @@ whatever sequence the caller was on, without disturbing it:
 | `Reseed(long seed)` | Re-seeds the current provider |
 | `PushState()` | Saves the current generator state onto an internal stack |
 | `PushState(long replacementSeed)` | Pushes, then re-seeds the generator with `replacementSeed` |
-| `PopState()` | Restores the most recently pushed state; logs an error (does not throw) if the stack is empty |
+| `PopState()` | Restores the most recently pushed state; throws `InvalidOperationException` if nothing was pushed (unbalanced calls) |
 | `StateScope(long replacementSeed)` | `PushState(replacementSeed)` that returns an `IDisposable` — disposing calls `PopState()` |
 
 `StateScope` is the idiomatic form for a deterministic section inside otherwise non-deterministic
