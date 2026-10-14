@@ -80,10 +80,9 @@ Subscribing or unsubscribing while an invocation is in progress — typically fr
 handler — does not throw, and does not corrupt the invocation. Both operations defer the actual
 list mutation until the invocation finishes:
 
-- **Subscribing** during invocation logs `Debug.LogWarning("Subscribing to an event while it is
-  being invoked")` and queues the registration; the new handler is not called during the
-  in-progress invocation, only on the next one.
-- **Unsubscribing** during invocation defers silently (no warning) and still lets the
+- **Subscribing** during invocation queues the registration; the new handler is not called during
+  the in-progress invocation, only on the next one.
+- **Unsubscribing** during invocation is deferred the same way, and still lets the
   unsubscribed handler run for the *rest* of the current invocation if it hasn't been reached
   yet — removal only takes effect afterward.
 

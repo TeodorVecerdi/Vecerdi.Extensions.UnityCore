@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
-using UnityEngine;
-using UnityEngine.TestTools;
 using Vecerdi.Extensions.UnityCore.Events;
 
 namespace Vecerdi.Extensions.UnityCore.Tests.Events;
@@ -123,7 +121,6 @@ public class PriorityEventTests {
         });
 
         // Act
-        LogAssert.Expect(LogType.Warning, "Subscribing to an event while it is being invoked");
         m_Event.InvokeEvent();
 
         // Assert - New handler should not be called in the current invocation
@@ -131,7 +128,6 @@ public class PriorityEventTests {
 
         // But it should be called in the next invocation
         m_ExecutionLog.Clear();
-        LogAssert.Expect(LogType.Warning, "Subscribing to an event while it is being invoked");
         m_Event.InvokeEvent();
         CollectionAssert.AreEqual(new[] { "First", "New Handler" }, m_ExecutionLog);
     }
