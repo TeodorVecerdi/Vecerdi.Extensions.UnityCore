@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.AssetManagement;
+namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 
 public interface IAssetManager {
     void RegisterLoader<T, TKey>(IAssetLoader<T, TKey> loader) where T : Object where TKey : IAssetKey<T>;

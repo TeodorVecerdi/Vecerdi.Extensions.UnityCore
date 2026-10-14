@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.AssetManagement;
+namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 
 public sealed class AssetManagerOptions {
     /// <summary>

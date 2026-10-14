@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.Extensions;
+namespace Vecerdi.Extensions.UnityCore.Extensions;
 
 public static class CollectionExtensions {
     public static T? GetValueOrDefault<T>(this IReadOnlyList<T> collection, int index) {

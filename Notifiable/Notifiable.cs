@@ -1,4 +1,4 @@
-﻿using Vecerdi.Extensions.UnityCore.Events;
+using Vecerdi.Extensions.UnityCore.Events;
 
 namespace Vecerdi.Extensions.UnityCore.Notifiable;
 

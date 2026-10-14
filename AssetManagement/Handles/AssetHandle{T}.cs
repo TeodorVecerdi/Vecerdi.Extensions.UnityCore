@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.AssetManagement;
+namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 
 public sealed class AssetHandle<T> : AssetHandle, IEquatable<AssetHandle<T>> where T : Object {
     internal AssetHandle(AssetManager assetManager, AssetManager.AssetEntry assetEntry)

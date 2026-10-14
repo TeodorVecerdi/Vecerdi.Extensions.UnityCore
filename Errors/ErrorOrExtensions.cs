@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.Errors;
+namespace Vecerdi.Extensions.UnityCore.Errors;
 
 public static partial class ErrorOrExtensions {
     public static ErrorOr<TBase> Upcast<T, TBase>(this ErrorOr<T> result) where T : TBase {

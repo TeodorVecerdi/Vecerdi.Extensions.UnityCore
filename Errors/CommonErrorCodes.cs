@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.Errors;
+namespace Vecerdi.Extensions.UnityCore.Errors;
 
 public static class CommonErrorCodes {
     public const int None = 0;

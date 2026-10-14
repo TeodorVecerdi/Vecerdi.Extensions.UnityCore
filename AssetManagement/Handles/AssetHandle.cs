@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.AssetManagement;
+namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 
 public abstract class AssetHandle : IAssetHandle {
     internal readonly AssetManager AssetManager;

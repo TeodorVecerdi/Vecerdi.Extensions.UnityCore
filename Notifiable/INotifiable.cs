@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.Notifiable;
+namespace Vecerdi.Extensions.UnityCore.Notifiable;
 
 public interface INotifiable<T> : IReadOnlyNotifiable<T> {
     new T Value { get; set; }

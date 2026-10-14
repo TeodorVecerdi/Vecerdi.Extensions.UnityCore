@@ -1,4 +1,4 @@
-﻿using LitMotion;
+using LitMotion;
 using UnityEngine;
 using UnityEngine.UI;
 

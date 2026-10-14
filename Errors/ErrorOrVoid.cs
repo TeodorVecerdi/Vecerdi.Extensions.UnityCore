@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using Unity.Scripting.LifecycleManagement;
 
 namespace Vecerdi.Extensions.UnityCore.Errors;

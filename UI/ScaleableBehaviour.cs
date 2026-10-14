@@ -1,4 +1,4 @@
-﻿using LitMotion;
+using LitMotion;
 using LitMotion.Adapters;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Tweening;
