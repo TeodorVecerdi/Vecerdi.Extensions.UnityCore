@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.Async;
+namespace Vecerdi.Extensions.UnityCore.Async;
 
 public readonly struct DelayedCall() {
     private readonly AsyncHandler m_AsyncHandler = new();

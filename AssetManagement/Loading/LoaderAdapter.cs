@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.AssetManagement;
+namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 
 internal sealed class LoaderAdapter<T, TKey>(IAssetLoader<T, TKey> assetLoader) : ILoaderAdapter where T : Object where TKey : IAssetKey<T> {
     public Type ResultType => typeof(T);

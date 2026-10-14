@@ -1,4 +1,4 @@
-﻿using Vecerdi.Extensions.UnityCore.AssetManagement.Loaders;
+using Vecerdi.Extensions.UnityCore.AssetManagement.Loaders;
 
 namespace Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
 

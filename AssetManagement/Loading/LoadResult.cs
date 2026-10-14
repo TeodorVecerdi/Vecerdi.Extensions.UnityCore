@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore.AssetManagement;
+namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 
 public readonly struct LoadResult<T>(T asset, IReadOnlyList<IAssetHandle>? dependencies = null) where T : Object {
     public readonly T Asset = asset ?? throw new ArgumentNullException(nameof(asset));

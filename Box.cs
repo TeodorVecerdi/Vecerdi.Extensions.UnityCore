@@ -1,4 +1,4 @@
-﻿namespace Vecerdi.Extensions.UnityCore;
+namespace Vecerdi.Extensions.UnityCore;
 
 public sealed class Box<T>(T value) {
     public T Value { get; set; } = value;

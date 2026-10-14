@@ -1,4 +1,4 @@
-﻿using LitMotion;
+using LitMotion;
 using LitMotion.Adapters;
 
 namespace Vecerdi.Extensions.UnityCore.UI.Interfaces;

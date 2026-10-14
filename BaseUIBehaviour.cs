@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using Vecerdi.Extensions.UnityCore.UI;
 using Vecerdi.Extensions.UnityCore.UI.Interfaces;
 
