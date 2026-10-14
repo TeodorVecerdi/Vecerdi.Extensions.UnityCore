@@ -184,20 +184,7 @@ internal sealed class AssetManager(AssetManagerOptions options, ILogger<AssetMan
         }
 
         logger.LogDebug("Disposing asset id={AssetId}", assetEntry.Id);
-
-        // Dispose dependencies first (reverse order not strictly required but nice if there were creation-order dependencies).
-        if (assetEntry.Dependencies != null) {
-            logger.LogTrace("Disposing {DepCount} dependencies for id={AssetId}", assetEntry.Dependencies.Count, assetEntry.Id);
-            for (var i = assetEntry.Dependencies.Count - 1; i >= 0; i--) {
-                try {
-                    assetEntry.Dependencies[i].Dispose();
-                } catch (Exception ex) {
-                    logger.LogError(ex, "Error disposing dependency of asset '{EntryId}'.", assetEntry.Id);
-                }
-            }
-
-            assetEntry.Dependencies.Clear();
-        }
+        DisposeDependencies(assetEntry);
 
         var obj = assetEntry.Asset;
         assetEntry.Asset = null;
@@ -216,6 +203,22 @@ internal sealed class AssetManager(AssetManagerOptions options, ILogger<AssetMan
         assetEntry.DisposeCts?.Dispose();
         assetEntry.DisposeCts = null;
         logger.LogDebug("Disposed asset entry id={AssetId}", assetEntry.Id);
+    }
+
+    private void DisposeDependencies(AssetEntry assetEntry) {
+        // Dispose dependencies first (reverse order not strictly required but nice if there were creation-order dependencies).
+        if (assetEntry.Dependencies == null) return;
+
+        logger.LogTrace("Disposing {DepCount} dependencies for id={AssetId}", assetEntry.Dependencies.Count, assetEntry.Id);
+        for (var i = assetEntry.Dependencies.Count - 1; i >= 0; i--) {
+            try {
+                assetEntry.Dependencies[i].Dispose();
+            } catch (Exception ex) {
+                logger.LogError(ex, "Error disposing dependency of asset '{EntryId}'.", assetEntry.Id);
+            }
+        }
+
+        assetEntry.Dependencies.Clear();
     }
 
     private async UniTaskVoid LoadCoreAsync(AssetEntry assetEntry, ILoaderAdapter loaderAdapter, object key, CancellationToken cancellationToken) {
@@ -288,35 +291,57 @@ internal sealed class AssetManager(AssetManagerOptions options, ILogger<AssetMan
         }
     }
 
-    public async ValueTask DisposeAsync() {
+    public ValueTask DisposeAsync() {
+        Dispose();
+        return default;
+    }
+
+    // Disposes every live entry regardless of its reference count. Never waits for the main thread: the caller may be
+    // blocking it (the DI container's teardown waits on its own disposal there, and can resume off it after an earlier
+    // asynchronous disposable), so objects are destroyed inline on the main thread and posted to it from anywhere else.
+    public void Dispose() {
         List<AssetEntry> snapshot;
         lock (m_Gate) {
             snapshot = new List<AssetEntry>(m_Entries.Values);
             m_Entries.Clear();
+            foreach (var entry in snapshot) {
+                entry.Removed = true;
+                entry.DisposeCts?.Cancel();
+                entry.DisposeCts?.Dispose();
+                entry.DisposeCts = null;
+            }
         }
 
         logger.LogDebug("AssetManager Dispose: disposing {Count} entries", snapshot.Count);
 
+        var assets = new List<(string Id, Object Asset)>(snapshot.Count);
         foreach (var entry in snapshot) {
-            entry.Removed = true;
-            entry.DisposeCts?.Cancel();
-            entry.DisposeCts?.Dispose();
+            DisposeDependencies(entry);
+            var asset = entry.Asset;
+            entry.Asset = null;
+            if (asset is not null) assets.Add((entry.Id, asset));
         }
 
-        // Dispose synchronously best-effort
-        foreach (var entry in snapshot) {
+        if (assets.Count == 0) {
+            logger.LogTrace("AssetManager Dispose completed");
+        } else if (PlayerLoopHelper.IsMainThread) {
+            DestroyAssets(assets);
+        } else {
+            logger.LogDebug("AssetManager Dispose: posting {Count} asset destroys to the main thread", assets.Count);
+            PlayerLoopHelper.AddContinuation(PlayerLoopTiming.Update, () => DestroyAssets(assets));
+        }
+    }
+
+    private void DestroyAssets(List<(string Id, Object Asset)> assets) {
+        foreach (var (id, asset) in assets) {
             try {
-                await DisposeEntryAsync(entry, CancellationToken.None);
+                asset.DestroyObject();
             } catch (Exception ex) {
-                logger.LogError(ex, "Error disposing asset entry '{EntryId}' during AssetManager.Dispose.", entry.Id);
+                logger.LogError(ex, "Error destroying asset object for '{EntryId}' during AssetManager.Dispose.", id);
             }
         }
 
-        logger.LogTrace("AssetManager Dispose completed");
-    }
-
-    public void Dispose() {
-        DisposeAsync().AsTask().GetAwaiter().GetResult();
+        logger.LogTrace("AssetManager Dispose completed ({Count} assets destroyed)", assets.Count);
     }
 
     internal sealed class AssetEntry(string id, Type type) {
