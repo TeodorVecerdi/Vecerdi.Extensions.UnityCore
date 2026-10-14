@@ -1,6 +1,6 @@
 // Companion file for Documentation~/asset-management/keys-and-loaders.md.
 // A complete custom key/loader pair for audio clips, registered via
-// services.AddAssetManager(configuration, m => m.RegisterLoader(new FileAudioClipLoader())).
+// services.AddAssetManager(configure: m => m.RegisterLoader(new FileAudioClipLoader())).
 // Copy into your project and adjust; files under Documentation~ are not
 // compiled by Unity.
 
