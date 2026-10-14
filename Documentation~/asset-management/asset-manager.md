@@ -17,34 +17,40 @@ sources:
 
 `IAssetManager` is the entry point of the asset management system: register [keys](keys-and-loaders.md)
 of a given type once, then call `AcquireAsync` to get a ref-counted [`AssetHandle<T>`](handles.md)
-to the asset it identifies. The concrete implementation, `AssetManager`, is internal — you never
-construct one directly. You get an `IAssetManager` from dependency injection, and the container
-gives you the same singleton every service in the app shares, so ref-counts and the load cache are
-consistent across the whole application.
+to the asset it identifies. The implementation, `AssetManager`, works with or without dependency
+injection: register it in a container, or construct one yourself. Either way, use one instance for
+the whole application, so ref-counts and the load cache are shared.
+
+Nothing here needs a NuGet package. The only `Microsoft.Extensions` types involved come from
+`Microsoft.Extensions.Logging.Abstractions` and `Microsoft.Extensions.DependencyInjection.Abstractions`,
+which Unity ships with the editor (BCL extensions, 6000.6 and later) and references in every assembly.
 
 ## Registering the asset manager
 
 `AddAssetManager` (in `Vecerdi.Extensions.UnityCore.AssetManagement.Extensions`) registers
-`IAssetManager` as a singleton, binds its options from configuration, and registers the built-in
-loaders (`FileTexture2DLoader`, `SpriteFromTexture2DKeyLoader`, `SpriteFromTextureHandleLoader` —
-see [keys and loaders](keys-and-loaders.md)). Call it once from service configuration:
+`IAssetManager` (and `IAssetManagerDiagnostics`, the same instance) as a singleton and registers the
+built-in loaders (`FileTexture2DLoader`, `SpriteFromTexture2DKeyLoader`, `SpriteFromTextureHandleLoader`
+— see [keys and loaders](keys-and-loaders.md)). It logs through `ILogger<AssetManager>` when the
+container has logging, and the container disposes it. Call it once from service configuration:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
 using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
 
 ServiceManager.RegisterServices((services, configuration) => {
-    services.AddAssetManager(configuration);
+    services.AddAssetManager();
 });
 ```
 
-The optional `configure` callback runs after the built-in loaders are registered, so it's the
-place to register your own:
+Both callbacks are optional. `configureOptions` sets the [options](#options), for example by binding
+a configuration section (that needs `Microsoft.Extensions.Configuration.Binder` in your project, not
+in this package); `configure` runs after the built-in loaders are registered, so it's the place to
+register your own:
 
 ```csharp
-services.AddAssetManager(configuration, assetManager => {
-    assetManager.RegisterLoader(new MyCustomLoader());
-});
+services.AddAssetManager(
+    options => configuration.GetSection("AssetManager").Bind(options),
+    assetManager => assetManager.RegisterLoader(new MyCustomLoader()));
 ```
 
 Consume it the same way as any other injected service:
@@ -57,10 +63,26 @@ public class MediaCard : BaseMonoBehaviour {
 }
 ```
 
+## Without dependency injection
+
+Construct it directly; both arguments are optional (default options, and no logging):
+
+```csharp
+using Vecerdi.Extensions.UnityCore.AssetManagement;
+using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
+
+var assetManager = new AssetManager(new AssetManagerOptions { KeepAliveOnZeroRefs = TimeSpan.FromSeconds(2) });
+assetManager.RegisterDefaultLoaders();
+assetManager.RegisterLoader(new MyCustomLoader());
+```
+
+Whoever constructs it owns it: keep the one instance somewhere every consumer can reach it, and
+dispose it when you're done (see [disposing the manager](#disposing-the-manager)).
+
 ## Options
 
-`AddAssetManager` binds `AssetManagerOptions` from the configuration section named
-`"AssetManager"`:
+`AssetManagerOptions`, set through `AddAssetManager`'s `configureOptions` or passed to the
+constructor:
 
 | Member | Default | Description |
 |---|---|---|
@@ -158,7 +180,8 @@ Diagnostics.DumpState();
 regardless of its reference count. `IAssetManager` itself doesn't expose either interface, but
 because it's registered as a singleton via a factory, the built-in DI container tracks the
 instance and disposes it automatically when the container is torn down — you don't need to call
-it yourself in normal application shutdown.
+it yourself in normal application shutdown. An `AssetManager` you constructed yourself is yours to
+dispose.
 
 Disposal never waits for the main thread, so it is safe from any thread, including code that is
 itself blocking the main thread (the container's teardown is one). `Dispose()` and `DisposeAsync()`

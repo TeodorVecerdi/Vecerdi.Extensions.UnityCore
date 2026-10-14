@@ -46,20 +46,18 @@ detail panel ── owns ─▶ Clone() of the handle ── refs ────�
 registration:
 
 ```csharp
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
 
 public static class GameServiceCollectionExtensions {
-    public static IServiceCollection AddGameServices(this IServiceCollection services, IConfiguration configuration) {
-        services.AddAssetManager(configuration);
+    public static IServiceCollection AddGameServices(this IServiceCollection services) {
+        services.AddAssetManager();
         return services;
     }
 }
 ```
 
-`AddAssetManager` binds `AssetManagerOptions` from the configuration's `"AssetManager"` section
-and registers both `IAssetManager` — the type you inject everywhere else — and
+`AddAssetManager` registers the built-in loaders and both `IAssetManager` — the type you inject everywhere else — and
 `IAssetManagerDiagnostics` (for `DumpState`-style introspection) as singletons; see
 [the asset manager](../asset-management/asset-manager.md) for the full registration story. This
 tutorial only touches `IAssetManager`, resolved once at startup and handed to each card:

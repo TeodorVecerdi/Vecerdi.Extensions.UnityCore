@@ -71,11 +71,12 @@ GameObject menu, [label-based editor resource discovery](Documentation~/editor/e
 This is an embedded package, not a UPM package: no registry, no `package.json`. It lives as a
 folder (typically a git submodule at `Assets/Scripts/Vecerdi.Extensions.UnityCore` in the host
 project) with its own runtime, Editor, and Tests asmdefs. Dependencies: LitMotion, UniTask, Input
-System, Odin Inspector (precompiled, paid), Microsoft.Extensions.* abstractions (NuGet), and the
-companion `Vecerdi.Extensions.UnityCore.Analyzers` DLL (required — it generates the
-`[Subscribable]` surface the package itself uses). The source uses C# preview features
-(extension members, the `field` keyword) behind the host repository's patched compiler setup;
-it will not build in a vanilla Unity project. The full audited story is in
+System, Odin Inspector (precompiled, paid), and the companion
+`Vecerdi.Extensions.UnityCore.Analyzers` DLL (required — it generates the `[Subscribable]` surface
+the package itself uses). The Microsoft.Extensions logging and DI abstractions it uses ship with
+Unity (6000.6+), so no NuGet package is needed. The source uses C# preview features (extension
+members, the `field` keyword) behind the host repository's patched compiler setup; it will not
+build in a vanilla Unity project. The full audited story is in
 [Installation](Documentation~/getting-started/installation.md).
 
 ## Repository layout

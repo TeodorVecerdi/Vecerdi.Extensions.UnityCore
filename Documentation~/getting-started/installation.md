@@ -46,13 +46,13 @@ Each needs a package present in the host project for the reference to resolve:
 | `Unity.InputSystem` | Unity's Input System package | UPM registry package `com.unity.inputsystem` (`1.16.0`) in `Packages/manifest.json` |
 
 Beyond the asmdef references, three more dependencies are load-bearing but invisible to the
-asmdef reference list because they arrive as auto-referenced precompiled assemblies rather than
-UPM packages with their own assembly definitions:
+asmdef reference list because they arrive as auto-referenced precompiled assemblies (or engine
+assemblies, or vendored source) rather than UPM packages with their own assembly definitions:
 
 | Dependency | Used by | Provided by |
 |---|---|---|
 | Odin Inspector (`Sirenix.*`) | [`ObjectExtensions`](../extensions/object-extensions.md), `OptionalValue<T>`, [`MatchRectTransform`](../ui/match-rect-transform.md), [object templates](../editor/object-templates.md) | Precompiled DLLs (`Sirenix.Utilities.dll`, `Sirenix.OdinInspector.Editor.dll`, and others) under `Assets/External/Plugins/Sirenix/Assemblies/` — a third-party asset, not a UPM package |
-| Microsoft.Extensions.DependencyInjection / Options / Configuration / Logging (abstractions) | [Asset management's](../asset-management/README.md) DI registration (`AssetManagementServiceCollectionExtensions`, `AssetManager`) | NuGet DLLs restored by NuGetForUnity under `Packages/nuget-packages/InstalledPackages/` (e.g. `Microsoft.Extensions.DependencyInjection.10.0.9/`, `Microsoft.Extensions.Options.10.0.9/`, `Microsoft.Extensions.Configuration.10.0.9/`, `Microsoft.Extensions.Logging.10.0.9/`) |
+| `Microsoft.Extensions.Logging.Abstractions` / `Microsoft.Extensions.DependencyInjection.Abstractions` | [Asset management](../asset-management/README.md): `AssetManager`'s logging and the `AddAssetManager` registration | **Not an external dependency** — Unity ships both with the editor (`BCLExtensions`, 6000.6 and later) and references them in every assembly; no NuGet package is needed |
 | `JetBrains.Annotations` | Nullability and usage attributes across the package | **Not an external dependency** — vendored directly inside the package at `Attributes/JetBrainsAnnotations.cs` |
 
 > [!WARNING]

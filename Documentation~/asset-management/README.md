@@ -11,11 +11,10 @@ The asset management area answers "how do I load a Unity object from disk (or de
 another loaded object) without loading it twice, and without leaking it?" Assets are addressed
 by string-keyed [keys](keys-and-loaders.md) rather than paths or references, loaded once no
 matter how many callers ask for the same key concurrently, and kept alive by reference count.
-You obtain the system through dependency injection — there is no `new AssetManager()` in
-consumer code.
+It works with or without dependency injection, and needs no NuGet package either way.
 
-At the center is [`IAssetManager`](asset-manager.md), registered by
-`AddAssetManager` and consumed via `[Inject]`. Calling `AcquireAsync` with a
+At the center is [`IAssetManager`](asset-manager.md): registered by `AddAssetManager` and
+consumed via `[Inject]`, or constructed directly as `new AssetManager()`. Calling `AcquireAsync` with a
 [key](keys-and-loaders.md) returns an [`AssetHandle<T>`](handles.md): concurrent acquires of the
 same key's ID share one in-flight load, and each returned handle holds one reference. Dropping
 the last handle doesn't destroy the asset immediately — it survives a short grace period so a

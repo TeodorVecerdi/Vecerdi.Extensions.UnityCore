@@ -56,8 +56,8 @@ correctly get a distinct asset. Keys expose their parameters as public readonly 
 
 ## Built-in keys and loaders
 
-Three key/loader pairs are registered automatically by
-[`AddAssetManager`](asset-manager.md):
+Three key/loader pairs are registered by [`AddAssetManager`](asset-manager.md), or by
+`RegisterDefaultLoaders()` on an `AssetManager` you construct yourself:
 
 | Key | Loads | Loader |
 |---|---|---|
@@ -98,7 +98,7 @@ handle, and rethrow.
 ## Writing a custom loader
 
 Implement `IAssetLoader<T, TKey>` for your key type and register it in `AddAssetManager`'s
-configure callback. A complete pair for audio clips (compile-verified copyable file:
+`configure` callback (or call `RegisterLoader` on an `AssetManager` you constructed). A complete pair for audio clips (compile-verified copyable file:
 [`assets/FileAudioClipLoader.cs`](../assets/FileAudioClipLoader.cs)):
 
 ```csharp
@@ -134,7 +134,7 @@ public sealed class FileAudioClipLoader : IAssetLoader<AudioClip, FileAudioClipK
 ```
 
 ```csharp
-services.AddAssetManager(configuration, assetManager => {
+services.AddAssetManager(configure: assetManager => {
     assetManager.RegisterLoader(new FileAudioClipLoader());
 });
 ```
