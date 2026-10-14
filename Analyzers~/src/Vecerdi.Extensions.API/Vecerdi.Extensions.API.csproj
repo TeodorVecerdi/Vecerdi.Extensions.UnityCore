@@ -2,7 +2,7 @@
 
     <!--
         UnityCore's own API, compiled from its real sources: Events/, Notifiable/ and SubscribableAttribute have no Unity
-        dependencies, so the analyzer tests and the sample run against the code Unity compiles instead of a copy of it.
+        dependencies, so the analyzer tests run against the code Unity compiles instead of a copy of it.
         The generator runs here too (Notifiable uses [Subscribable]), as it does in Unity.
     -->
     <PropertyGroup>
