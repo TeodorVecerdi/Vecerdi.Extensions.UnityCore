@@ -113,9 +113,9 @@ don't read the lock as a general-purpose synchronization guarantee.
 ## The [Subscribable] generator
 
 Hand-writing a public `ISubscribable`-typed property, a backing field, and keeping `InvokeEvent`
-private gets repetitive, so the package ships a companion analyzer/generator package,
-`Vecerdi.Extensions.UnityCore.Analyzers` (in this project, a DLL under
-`Assets/External/Libraries/Vecerdi.Extensions.UnityCore.Analyzers.1.5.0/`). Mark a private field
+private gets repetitive, so the package ships an analyzer/generator,
+`Vecerdi.Extensions.UnityCore.Analyzers` (a DLL in the package's `Analyzers/` folder, built from
+`Analyzers~/`). Mark a private field
 with `[Subscribable]` and the generator adds the public property for you into the same
 (necessarily `partial`) class:
 
@@ -174,9 +174,9 @@ produced it — including `IReadOnlyNotifiable<T>.ValueChanged`, which is why th
 declares a setter at all.
 
 The containing type must be declared `partial` for the generator to add members to it; the
-analyzer package reports a diagnostic (with a code fix) if you forget. The same package also
-ships an unrelated Roslyn analyzer for LitMotion's `MotionHandle` — "the companion analyzer
-package" covers more than just `[Subscribable]`, but this is the part that matters for events.
+analyzer reports a diagnostic (with a code fix) if you forget. The same DLL also ships an
+unrelated suppressor for LitMotion's `MotionHandle` — "the bundled analyzer" covers more than
+just `[Subscribable]`, but this is the part that matters for events.
 
 ## See also
 

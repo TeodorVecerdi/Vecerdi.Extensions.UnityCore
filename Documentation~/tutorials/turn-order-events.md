@@ -66,10 +66,9 @@ public sealed partial class TurnManager : MonoBehaviour {
 ```
 
 > [!WARNING]
-> `[Subscribable]` comes from the companion analyzer package
-> (`Vecerdi.Extensions.UnityCore.Analyzers`) and only adds members to a `partial` class; the
-> attribute itself lives in the `Vecerdi.Extensions.UnityCore` namespace, so that using is
-> required even though there's no runtime assembly to reference. See
+> The `[Subscribable]` generator (`Vecerdi.Extensions.UnityCore.Analyzers`, bundled with the
+> package) only adds members to a `partial` class; the attribute itself is a public type in the
+> `Vecerdi.Extensions.UnityCore` namespace, so that using is required. See
 > [the generator section](../events/priority-events.md#the-subscribable-generator).
 
 The generated property is `TurnStarted`, typed `ISubscribable<TurnContext>` — the `m_` prefix

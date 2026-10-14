@@ -1,0 +1,350 @@
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+using static Microsoft.CodeAnalysis.SymbolDisplayGenericsOptions;
+using static Microsoft.CodeAnalysis.SymbolDisplayGlobalNamespaceStyle;
+using static Microsoft.CodeAnalysis.SymbolDisplayMiscellaneousOptions;
+using static Microsoft.CodeAnalysis.SymbolDisplayTypeQualificationStyle;
+
+namespace Vecerdi.Extensions.UnityCore.Analyzers;
+
+[Generator]
+public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
+    private const string AttributeFullName = "Vecerdi.Extensions.UnityCore.SubscribableAttribute";
+
+    public static string GetPropertiesSourceName(string className) => $"{className}.SubscribableProperties.g.cs";
+
+    public void Initialize(IncrementalGeneratorInitializationContext context) {
+        // SubscribableAttribute is defined by UnityCore itself; the generator only looks it up by metadata name.
+        // Generate code for each class
+        var classProvider = GetClassProvider(context);
+        context.RegisterSourceOutput(classProvider, static (spc, source) => GenerateCode(spc, source));
+    }
+
+    private static IncrementalValuesProvider<(ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol Key, List<FieldInfo> Fields)> GetClassProvider(IncrementalGeneratorInitializationContext context) {
+        // Filter for fields with the attribute, then group by containing class
+        return context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                AttributeFullName,
+                predicate: static (node, _) => node is VariableDeclaratorSyntax or VariableDeclarationSyntax or FieldDeclarationSyntax,
+                transform: static (ctx, _) => GetFieldInfo(ctx))
+            .Where(static t => t.HasValue)
+            .Select(static (t, _) => t!.Value)
+            .Collect()
+            .SelectMany(static (fields, _) => {
+                // Group fields by their containing class
+                var groupedByClass = new Dictionary<INamedTypeSymbol, (ClassDeclarationSyntax ClassSyntax, List<FieldInfo> Fields)>(SymbolEqualityComparer.Default);
+
+                foreach (var (classSyntax, classSymbol, fieldInfo) in fields) {
+                    if (!groupedByClass.TryGetValue(classSymbol, out var entry)) {
+                        entry = (classSyntax, []);
+                        groupedByClass[classSymbol] = entry;
+                    }
+
+                    entry.Fields.Add(fieldInfo);
+                }
+
+                return groupedByClass.Select(kvp => (kvp.Value.ClassSyntax, kvp.Key, kvp.Value.Fields));
+            });
+    }
+
+    private static (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, FieldInfo FieldInfo)? GetFieldInfo(GeneratorAttributeSyntaxContext context) {
+        if (context.TargetNode is not VariableDeclaratorSyntax and not VariableDeclarationSyntax and not FieldDeclarationSyntax)
+            return null;
+
+        // Get the containing class
+        var classSyntax = context.TargetNode.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+        if (classSyntax is null)
+            return null;
+
+        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classSyntax);
+        if (classSymbol is null)
+            return null;
+
+        // context.TargetSymbol is the field symbol
+        if (context.TargetSymbol is not IFieldSymbol fieldSymbol)
+            return null;
+
+        // Extract custom property name from attribute if specified
+        string? customPropertyName = null;
+        var attribute = context.Attributes.FirstOrDefault();
+        if (attribute is not null) {
+            foreach (var namedArg in attribute.NamedArguments) {
+                if (namedArg is { Key: "PropertyName", Value.Value: string propertyName }) {
+                    customPropertyName = propertyName;
+                    break;
+                }
+            }
+        }
+
+        var fieldInfo = new FieldInfo(fieldSymbol, customPropertyName);
+        return (classSyntax, classSymbol, fieldInfo);
+    }
+
+    private static void GenerateCode(SourceProductionContext context, (ClassDeclarationSyntax ClassSyntax, INamedTypeSymbol ClassSymbol, List<FieldInfo> Fields) source) {
+        var (classSyntax, classSymbol, fields) = source;
+
+        // Check if class is partial
+        var isPartial = classSyntax.Modifiers.Any(SyntaxKind.PartialKeyword);
+        if (!isPartial) {
+            var diagnostic = Diagnostic.Create(DiagnosticDescriptors.NonPartialClass, classSyntax.Identifier.GetLocation(), classSymbol.Name);
+            context.ReportDiagnostic(diagnostic);
+            return;
+        }
+
+        var namespaceName = classSymbol.ContainingNamespace.IsGlobalNamespace ? null : classSymbol.ContainingNamespace.ToDisplayString();
+
+        var codeBuilder = new StringBuilder();
+        codeBuilder.AppendLine("// <auto-generated/>");
+        codeBuilder.AppendLine("#nullable enable");
+
+        if (!string.IsNullOrEmpty(namespaceName)) {
+            codeBuilder.AppendLine($"namespace {namespaceName}");
+            codeBuilder.AppendLine("{");
+        }
+
+        GenerateClassDeclaration(classSyntax, classSymbol, codeBuilder);
+        codeBuilder.AppendLine("    {");
+        GenerateProperties(context, fields, codeBuilder);
+        codeBuilder.AppendLine("    }");
+
+        if (!string.IsNullOrEmpty(namespaceName)) {
+            codeBuilder.AppendLine("}");
+        }
+
+        var generatedCode = NormalizeLineEndings(codeBuilder.ToString());
+        context.AddSource(GetPropertiesSourceName(classSymbol.Name), SourceText.From(generatedCode, Encoding.UTF8));
+    }
+
+    private static void GenerateClassDeclaration(ClassDeclarationSyntax classSyntax, INamedTypeSymbol classSymbol, StringBuilder codeBuilder) {
+        var className = classSymbol.Name;
+        var genericParameters = string.Empty;
+        var genericConstraints = new List<string>();
+
+        // Build generic type parameters if the class is generic
+        if (classSymbol.IsGenericType) {
+            var typeParams = classSymbol.TypeParameters.Select(tp => tp.Name);
+            genericParameters = $"<{string.Join(", ", typeParams)}>";
+
+            // Build constraints for each type parameter
+            foreach (var typeParam in classSymbol.TypeParameters) {
+                var constraints = new List<string>();
+                if (typeParam.HasReferenceTypeConstraint)
+                    constraints.Add("class");
+                if (typeParam.HasValueTypeConstraint)
+                    constraints.Add("struct");
+                if (typeParam.HasUnmanagedTypeConstraint)
+                    constraints.Add("unmanaged");
+                if (typeParam.HasNotNullConstraint)
+                    constraints.Add("notnull");
+                foreach (var constraintType in typeParam.ConstraintTypes)
+                    constraints.Add(constraintType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+                if (typeParam.HasConstructorConstraint)
+                    constraints.Add("new()");
+
+                if (constraints.Count > 0) {
+                    genericConstraints.Add($"        where {typeParam.Name} : {string.Join(", ", constraints)}");
+                }
+            }
+        }
+
+        // Extract modifiers from user's syntax
+        var modifiers = string.Join(" ", classSyntax.Modifiers.Select(m => m.Text));
+
+        codeBuilder.AppendLine($"    {modifiers} class {className}{genericParameters}");
+
+        // Add constraints on separate lines after class declaration
+        foreach (var constraint in genericConstraints) {
+            codeBuilder.AppendLine(constraint);
+        }
+    }
+
+    private static void GenerateProperties(SourceProductionContext context, List<FieldInfo> fields, StringBuilder codeBuilder) {
+        // Track property names to detect collisions
+        var propertyNames = new Dictionary<string, IFieldSymbol>();
+        var needsNewline = false;
+        foreach (var fieldInfo in fields) {
+            var field = fieldInfo.Field;
+            var fieldName = field.Name;
+
+            // Determine if field type is PriorityEvent or IReadOnlyNotifiable
+            var fieldType = field.Type;
+            var fieldTypeKind = DetermineFieldTypeKind(fieldType);
+
+            if (fieldTypeKind == FieldTypeKind.Unsupported) {
+                var location = field.Locations.First();
+                var diagnostic = Diagnostic.Create(DiagnosticDescriptors.UnsupportedFieldType, location, fieldName, fieldType.ToDisplayString());
+                context.ReportDiagnostic(diagnostic);
+                continue;
+            }
+
+            // Determine property name
+            var propertyName = !string.IsNullOrEmpty(fieldInfo.CustomPropertyName)
+                ? fieldInfo.CustomPropertyName! // Use custom name if provided
+                : GeneratePropertyName(fieldName, fieldTypeKind); // Auto-generate name based on field name and type
+
+            // Emit warning if field name is incompatible (only for auto-generated names)
+            if (string.IsNullOrEmpty(fieldInfo.CustomPropertyName) && fieldName == propertyName) {
+                var location = field.Locations.First();
+                var diagnostic = Diagnostic.Create(DiagnosticDescriptors.IncompatibleFieldName, location, fieldName);
+                context.ReportDiagnostic(diagnostic);
+
+                // Skip generating property for this field
+                continue;
+            }
+
+            // Check for property name collision
+            if (propertyNames.ContainsKey(propertyName)) {
+                var location = field.Locations.First();
+                var diagnostic = Diagnostic.Create(DiagnosticDescriptors.PropertyNameCollision, location, fieldName, propertyName);
+                context.ReportDiagnostic(diagnostic);
+
+                // Skip generating property for this field
+                continue;
+            }
+
+            // Register this property name
+            propertyNames[propertyName] = field;
+
+            // Extract generic type arguments from field type
+            INamedTypeSymbol? genericTypeSymbol = null;
+            if (fieldTypeKind is FieldTypeKind.Notifiable) {
+                // For Notifiable types, we need to get the T from IReadOnlyNotifiable<T>
+                var notifiableInterface = GetNotifiableInterface(fieldType);
+                if (notifiableInterface is { IsGenericType: true, TypeArguments.Length: > 0 }) {
+                    genericTypeSymbol = notifiableInterface;
+                }
+            } else if (fieldTypeKind is FieldTypeKind.PriorityEvent) {
+                // For PriorityEvent types, use the field type's own generic arguments
+                if (fieldType is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: > 0 } namedType) {
+                    genericTypeSymbol = namedType;
+                }
+            }
+
+            string? genericArguments = null;
+            if (genericTypeSymbol is not null) {
+                var format = new SymbolDisplayFormat(globalNamespaceStyle: Included, typeQualificationStyle: NameAndContainingTypesAndNamespaces, genericsOptions: IncludeTypeParameters, miscellaneousOptions: EscapeKeywordIdentifiers | UseSpecialTypes | IncludeNullableReferenceTypeModifier);
+                var typeArgs = genericTypeSymbol.TypeArguments.Select(t => t.ToDisplayString(format));
+                genericArguments = string.Join(", ", typeArgs);
+            }
+
+            if (needsNewline) {
+                codeBuilder.AppendLine();
+            }
+
+            // Generate property based on field type
+            if (genericArguments != null) {
+                codeBuilder.AppendLine($"        public global::Vecerdi.Extensions.UnityCore.Events.ISubscribable<{genericArguments}> {propertyName}");
+            } else {
+                codeBuilder.AppendLine($"        public global::Vecerdi.Extensions.UnityCore.Events.ISubscribable {propertyName}");
+            }
+
+            codeBuilder.AppendLine("        {");
+            // Generate getter based on field type kind
+            var getter = fieldTypeKind == FieldTypeKind.Notifiable ? $"{fieldName}.ValueChanged" : fieldName;
+            codeBuilder.AppendLine($"            get => {getter};");
+            codeBuilder.AppendLine("            set { }");
+            codeBuilder.AppendLine("        }");
+            needsNewline = true;
+        }
+    }
+
+    private static FieldTypeKind DetermineFieldTypeKind(ITypeSymbol fieldType) {
+        if (fieldType is not INamedTypeSymbol namedType)
+            return FieldTypeKind.Unsupported;
+
+        // Check if it's PriorityEvent (generic or non-generic)
+        if (namedType.Name == "PriorityEvent")
+            return FieldTypeKind.PriorityEvent;
+
+        // Check if it implements IReadOnlyNotifiable<T>
+        if (ImplementsInterface(namedType, "IReadOnlyNotifiable"))
+            return FieldTypeKind.Notifiable;
+
+        return FieldTypeKind.Unsupported;
+    }
+
+    private static bool ImplementsInterface(ITypeSymbol type, string interfaceName) {
+        foreach (var @interface in type.AllInterfaces) {
+            if (@interface.Name == interfaceName)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static INamedTypeSymbol? GetNotifiableInterface(ITypeSymbol type) {
+        foreach (var @interface in type.AllInterfaces) {
+            if (@interface.Name == "IReadOnlyNotifiable" || @interface.Name == "INotifiable")
+                return @interface;
+        }
+
+        return null;
+    }
+
+    private static string GeneratePropertyName(string fieldName, FieldTypeKind fieldTypeKind) {
+        var baseName = ConvertFieldNameToPropertyName(fieldName);
+
+        // For Notifiable types, append "Changed" if not using custom name
+        if (fieldTypeKind == FieldTypeKind.Notifiable) {
+            return baseName + "Changed";
+        }
+
+        return baseName;
+    }
+
+    private static string ConvertFieldNameToPropertyName(string fieldName) {
+        if (fieldName.Length == 0)
+            return fieldName;
+
+        var startIndex = 0;
+
+        // Check for pattern: {any char}?{any number of '_'}
+        // If first char is lowercase AND second char is NOT underscore, it's camelCase - just capitalize it
+        if (char.IsLower(fieldName[0]) && (fieldName.Length == 1 || fieldName[1] != '_')) {
+            // Plain camelCase - no prefix stripping
+            return char.ToUpperInvariant(fieldName[0]) + (fieldName.Length > 1 ? fieldName.Substring(1) : string.Empty);
+        }
+
+        // If first char is not underscore, skip it (it's a prefix char like 'm', 's', 'k', etc.)
+        if (fieldName[0] != '_') {
+            startIndex = 1;
+        }
+
+        // Skip all underscores after the optional prefix char
+        while (startIndex < fieldName.Length && fieldName[startIndex] == '_') {
+            startIndex++;
+        }
+
+        // If we consumed the entire string, return original
+        if (startIndex >= fieldName.Length)
+            return fieldName;
+
+        // Get the remaining part after stripping prefix
+        var stripped = fieldName.Substring(startIndex);
+
+        // Convert to PascalCase
+        if (stripped.Length == 0)
+            return fieldName;
+        if (stripped.Length == 1)
+            return char.ToUpperInvariant(stripped[0]).ToString();
+        return char.ToUpperInvariant(stripped[0]) + stripped.Substring(1);
+    }
+
+#pragma warning disable RS1035
+    private static string NormalizeLineEndings(string input) => input.Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
+#pragma warning restore RS1035
+
+    private enum FieldTypeKind {
+        PriorityEvent,
+        Notifiable,
+        Unsupported,
+    }
+
+    private class FieldInfo(IFieldSymbol field, string? customPropertyName) {
+        public IFieldSymbol Field { get; } = field;
+        public string? CustomPropertyName { get; } = customPropertyName;
+    }
+}

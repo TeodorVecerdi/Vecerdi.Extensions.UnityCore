@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        UnityCore's own API, compiled from its real sources: Events/, Notifiable/ and SubscribableAttribute have no Unity
+        dependencies, so the analyzer tests and the sample run against the code Unity compiles instead of a copy of it.
+        The generator runs here too (Notifiable uses [Subscribable]), as it does in Unity.
+    -->
+    <PropertyGroup>
+        <TargetFramework>netstandard2.1</TargetFramework>
+        <IsPackable>false</IsPackable>
+
+        <!-- UnityCore follows the Unity package's conventions, not this solution's analysis rules. -->
+        <AnalysisMode>None</AnalysisMode>
+        <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+        <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\..\Events\**\*.cs;..\..\..\Notifiable\**\*.cs;..\..\..\SubscribableAttribute.cs" LinkBase="UnityCore" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Vecerdi.Extensions.UnityCore.Analyzers\Vecerdi.Extensions.UnityCore.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    </ItemGroup>
+
+</Project>
