@@ -70,4 +70,4 @@ start from [Getting started](Documentation~/getting-started/README.md).
 
 ## License
 
-[MIT NON-AI License](LICENSE): MIT terms plus a prohibition on use in AI/ML training.
+[MIT](LICENSE).
