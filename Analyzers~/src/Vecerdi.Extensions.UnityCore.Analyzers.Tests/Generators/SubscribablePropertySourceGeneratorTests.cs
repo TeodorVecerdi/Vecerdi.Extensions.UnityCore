@@ -25,9 +25,7 @@ public class SubscribablePropertySourceGeneratorTests {
             },
         };
 
-        foreach (var (name, content) in FrameworkSources.Sources) {
-            test.TestState.Sources.Add((name, NormalizeLineEndings(content)));
-        }
+        test.TestState.AdditionalReferences.Add(FrameworkReferences.UnityCore);
 
         test.ExpectedDiagnostics.AddRange(expectedDiagnostics);
 
@@ -71,7 +69,6 @@ public class SubscribablePropertySourceGeneratorTests {
             """ + Environment.NewLine;
 
         await VerifyGeneratorAsync(source,
-            (Generator.GeneratedAttributeSourceName, Generator.AttributeSource),
             (Generator.GetPropertiesSourceName("TestClass"), generated));
     }
 
@@ -95,7 +92,7 @@ public class SubscribablePropertySourceGeneratorTests {
             .WithLocation(6, 14)
             .WithArguments("TestClass");
 
-        await VerifyGeneratorAsync(source, expected, (Generator.GeneratedAttributeSourceName, Generator.AttributeSource));
+        await VerifyGeneratorAsync(source, expected);
     }
 
     [TestMethod]
@@ -131,7 +128,6 @@ public class SubscribablePropertySourceGeneratorTests {
             """ + Environment.NewLine;
 
         await VerifyGeneratorAsync(source, expected,
-            (Generator.GeneratedAttributeSourceName, Generator.AttributeSource),
             (Generator.GetPropertiesSourceName("TestClass"), generated));
     }
 
@@ -180,7 +176,6 @@ public class SubscribablePropertySourceGeneratorTests {
             """ + Environment.NewLine;
 
         await VerifyGeneratorAsync(source, expected,
-            (Generator.GeneratedAttributeSourceName, Generator.AttributeSource),
             (Generator.GetPropertiesSourceName("TestClass"), generated));
     }
 
@@ -217,7 +212,6 @@ public class SubscribablePropertySourceGeneratorTests {
             """ + Environment.NewLine;
 
         await VerifyGeneratorAsync(source, expected,
-            (Generator.GeneratedAttributeSourceName, Generator.AttributeSource),
             (Generator.GetPropertiesSourceName("TestClass"), generated));
     }
 
@@ -235,6 +229,7 @@ public class SubscribablePropertySourceGeneratorTests {
                 public ISubscribable<int?> ValueChanged { get; set; } = null!;
                 public int? Value { get; set; }
                 public void SetValueWithoutNotify(int? value) { }
+                public void SetValueAndForceNotify(int? value) { }
             }
 
             public partial class TestClass {
@@ -261,7 +256,6 @@ public class SubscribablePropertySourceGeneratorTests {
             """ + Environment.NewLine;
 
         await VerifyGeneratorAsync(source,
-            (Generator.GeneratedAttributeSourceName, Generator.AttributeSource),
             (Generator.GetPropertiesSourceName("TestClass"), generated));
     }
 
@@ -299,7 +293,6 @@ public class SubscribablePropertySourceGeneratorTests {
             """ + Environment.NewLine;
 
         await VerifyGeneratorAsync(source,
-            (Generator.GeneratedAttributeSourceName, Generator.AttributeSource),
             (Generator.GetPropertiesSourceName("TestClass"), generated));
     }
 
@@ -317,6 +310,7 @@ public class SubscribablePropertySourceGeneratorTests {
                 public ISubscribable<int?> ValueChanged { get; set; } = null!;
                 public int? Value { get; set; }
                 public void SetValueWithoutNotify(int? value) { }
+                public void SetValueAndForceNotify(int? value) { }
             }
 
             public partial class TestClass {
@@ -343,7 +337,6 @@ public class SubscribablePropertySourceGeneratorTests {
             """ + Environment.NewLine;
 
         await VerifyGeneratorAsync(source,
-            (Generator.GeneratedAttributeSourceName, Generator.AttributeSource),
             (Generator.GetPropertiesSourceName("TestClass"), generated));
     }
 }
