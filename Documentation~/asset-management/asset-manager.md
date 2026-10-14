@@ -160,12 +160,11 @@ because it's registered as a singleton via a factory, the built-in DI container 
 instance and disposes it automatically when the container is torn down — you don't need to call
 it yourself in normal application shutdown.
 
-> [!WARNING]
-> `AssetManager.Dispose()` is synchronous but implemented as `DisposeAsync().AsTask().GetAwaiter().GetResult()`.
-> Each entry's disposal switches to the main thread internally; calling `Dispose()` from the main
-> thread blocks it while waiting for a continuation that needs the main thread to be free to run,
-> which will hang. Prefer letting the container dispose the manager, or dispose it from a
-> background thread.
+Disposal never waits for the main thread, so it is safe from any thread, including code that is
+itself blocking the main thread (the container's teardown is one). `Dispose()` and `DisposeAsync()`
+do the same work: they release every entry's dependencies at once, then destroy the loaded objects
+inline when called on the main thread, or post the destroys to the main thread's next update when
+called from anywhere else (`DisposeAsync()` completes without waiting for them).
 
 ## See also
 
