@@ -99,17 +99,19 @@ attributes that Unity's older target framework doesn't ship. This project restor
 (`Packages/nuget-packages/InstalledPackages/PolySharp.1.16.0/`) to backfill most of them; the
 package's own [polyfills](../utilities/polyfills.md) cover what PolySharp doesn't.
 
-## The companion analyzer package
+## The bundled analyzer
 
-`Vecerdi.Extensions.UnityCore.Analyzers` is a separate DLL — a project vendoring it might place
-it at a path like `Assets/External/Libraries/Vecerdi.Extensions.UnityCore.Analyzers.1.5.0/`. It
+`Vecerdi.Extensions.UnityCore.Analyzers` ships inside the package: the DLL lives in `Analyzers/`
+(labeled `RoslynAnalyzer` in its `.meta`) and its source, tests and solution in `Analyzers~/`, which
+Unity ignores. A Release build of the analyzer project republishes the DLL into `Analyzers/`. It
 supplies the `[Subscribable]` source generator that turns a private event field into a public property, plus
 a Roslyn analyzer for LitMotion's `MotionHandle`. It is **not** optional for the package itself:
 `Notifiable<T>` and `SimpleKeyboardShortcutsProvider` use `[Subscribable]` internally, and
 `Notifiable<T>`'s `ValueChanged` interface member only exists through the generated property —
-without the analyzer the package does not compile. Consuming assemblies that use
-`[Subscribable]` in their own code need the analyzer applied to them as well; see the
-[events area](../events/README.md) for the generator's contract.
+without the analyzer the package does not compile. Because the DLL sits under the package's
+asmdef, Unity applies it to UnityCore and to every assembly that references UnityCore, so
+consumers using `[Subscribable]` get it with no setup; `SubscribableAttribute` itself is a regular
+public type in the package. See the [events area](../events/README.md) for the generator's contract.
 
 ## A note on usings
 

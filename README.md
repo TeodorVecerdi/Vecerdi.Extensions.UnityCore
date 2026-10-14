@@ -30,7 +30,7 @@ textures and sprites have a [one-call convenience layer](Documentation~/asset-ma
 **Ordered, generator-backed events.** [`PriorityEvent`](Documentation~/events/priority-events.md)
 invokes subscribers in declared priority order (lower first), and
 [`Notifiable<T>`](Documentation~/events/notifiable.md) wraps a value with change notification.
-The companion `Vecerdi.Extensions.UnityCore.Analyzers` source generator turns
+The bundled `Vecerdi.Extensions.UnityCore.Analyzers` source generator turns
 `[Subscribable]` private fields into typed public event surfaces.
 
 **Latest-wins async.** [`AsyncHandler`](Documentation~/async/async-handler.md) cancels the
@@ -71,12 +71,12 @@ GameObject menu, [label-based editor resource discovery](Documentation~/editor/e
 This is an embedded package, not a UPM package: no registry, no `package.json`. It lives as a
 folder (typically a git submodule at `Assets/Scripts/Vecerdi.Extensions.UnityCore` in the host
 project) with its own runtime, Editor, and Tests asmdefs. Dependencies: LitMotion, UniTask, Input
-System, Odin Inspector (precompiled, paid), and the companion
-`Vecerdi.Extensions.UnityCore.Analyzers` DLL (required — it generates the `[Subscribable]` surface
-the package itself uses). The Microsoft.Extensions logging and DI abstractions it uses ship with
-Unity (6000.6+), so no NuGet package is needed. The source uses C# preview features (extension
-members, the `field` keyword) behind the host repository's patched compiler setup; it will not
-build in a vanilla Unity project. The full audited story is in
+System and Odin Inspector (precompiled, paid). The `Vecerdi.Extensions.UnityCore.Analyzers` DLL it
+requires (it generates the `[Subscribable]` surface the package itself uses) ships inside the
+package, in `Analyzers/`, built from the source in `Analyzers~/`. The Microsoft.Extensions logging
+and DI abstractions it uses ship with Unity (6000.6+), so no NuGet package is needed. The source uses
+C# preview features (extension members, the `field` keyword) behind the host repository's patched
+compiler setup; it will not build in a vanilla Unity project. The full audited story is in
 [Installation](Documentation~/getting-started/installation.md).
 
 ## Repository layout

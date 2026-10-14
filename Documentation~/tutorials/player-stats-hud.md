@@ -91,9 +91,8 @@ public sealed partial class PlayerStats : MonoBehaviour {
 ```
 
 > [!WARNING]
-> `[Subscribable]` is emitted by a companion analyzer package
-> (`Vecerdi.Extensions.UnityCore.Analyzers`), and it only adds members to a class declared
-> `partial` — `PlayerStats` has to stay `partial`. The analyzer reports a diagnostic with a code
+> The `[Subscribable]` generator (`Vecerdi.Extensions.UnityCore.Analyzers`, bundled with the
+> package) only adds members to a class declared `partial` — `PlayerStats` has to stay `partial`. The analyzer reports a diagnostic with a code
 > fix if you forget. The generated members also need the `Vecerdi.Extensions.UnityCore` using for
 > the attribute itself, since the package's own global usings don't apply to your code.
 
