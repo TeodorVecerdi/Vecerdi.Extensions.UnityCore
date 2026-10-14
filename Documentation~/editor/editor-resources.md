@@ -14,9 +14,7 @@ usual trade-offs: no `Resources/` folder that ships assets into the build, no ha
 path that breaks the moment a folder moves. Instead, you put the asset anywhere under a folder
 carrying the `EditorResources` asset label, and editor code looks it up by a path relative to
 that folder — or just by name. The package's own tooling eats this dog food: the
-[`[Angle]` drawer](drawers-and-inspectors.md) loads its knob stylesheet through it, and the
-[object templates](object-templates.md) singleton locates its `EditorObjectTemplates.asset`
-the same way.
+[`[Angle]` drawer](drawers-and-inspectors.md) loads its knob stylesheet through it.
 
 ## Labeling a folder
 
@@ -118,12 +116,9 @@ access instead of handing you a stale "fake null" object. `Value` stays `null` f
 the asset genuinely cannot be found.
 
 Reach for this system whenever editor code needs an asset that should not ship in the build:
-custom drawer icons, editor window art, or editor configuration singletons like
-`EditorObjectTemplates.asset`.
+custom drawer icons, editor window art, stylesheets, or editor configuration singletons.
 
 ## See also
 
-- [Object templates](object-templates.md) — the `EditorObjectTemplates` singleton resolved via
-  `EditorResource<T>`.
 - [Drawers and inspectors](drawers-and-inspectors.md) — the `[Angle]` drawer, whose knob
   stylesheet loads through this system.

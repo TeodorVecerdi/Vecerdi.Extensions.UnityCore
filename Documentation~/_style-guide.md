@@ -129,10 +129,9 @@ exactly how to stage the shot — selection, window, state, and what the crop sh
 specific enough that someone who did not write the article can take the picture.
 
 ```markdown
-<!-- CAPTURE: The Project window context menu open on a folder, with the
-     Create > Object Templates submenu expanded showing the configured templates.
-     Crop to the two menu levels. -->
-![The object templates create menu](images/object-templates-menu.png)
+<!-- CAPTURE: The Inspector for a component with an [Angle] field, showing the
+     knob drawer next to the numeric field. Crop to the component's Inspector panel. -->
+![The angle knob drawer](images/drawers-and-inspectors-angle-knob.png)
 ```
 
 - Images live in an `images/` subfolder next to the article (`editor/images/…`), named
