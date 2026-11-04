@@ -42,7 +42,6 @@ Each needs a package present in the host project for the reference to resolve:
 |---|---|---|
 | `LitMotion`, `LitMotion.Extensions` | [LitMotion](https://github.com/AnnulusGames/LitMotion) | UPM git package `com.annulusgames.lit-motion` in `Packages/manifest.json` |
 | `UniTask` | [UniTask](https://github.com/Cysharp/UniTask) | UPM git package `com.cysharp.unitask` in `Packages/manifest.json` |
-| `Unity.InputSystem` | Unity's Input System package | UPM registry package `com.unity.inputsystem` (`1.16.0`) in `Packages/manifest.json` |
 
 Beyond the asmdef references, three more dependencies are load-bearing but invisible to the
 asmdef reference list because they arrive as auto-referenced precompiled assemblies (or engine
@@ -105,7 +104,7 @@ package's own [polyfills](../utilities/polyfills.md) cover what PolySharp doesn'
 Unity ignores. A Release build of the analyzer project republishes the DLL into `Analyzers/`. It
 supplies the `[Subscribable]` source generator that turns a private event field into a public property, plus
 a Roslyn analyzer for LitMotion's `MotionHandle`. It is **not** optional for the package itself:
-`Notifiable<T>` and `SimpleKeyboardShortcutsProvider` use `[Subscribable]` internally, and
+`Notifiable<T>` uses `[Subscribable]` internally, and
 `Notifiable<T>`'s `ValueChanged` interface member only exists through the generated property —
 without the analyzer the package does not compile. Because the DLL sits under the package's
 asmdef, Unity applies it to UnityCore and to every assembly that references UnityCore, so

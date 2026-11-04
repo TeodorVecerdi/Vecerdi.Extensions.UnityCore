@@ -63,12 +63,15 @@ priority tier."
 `PriorityEvent<T>` implements two interfaces: `ISubscribable<T>` (subscribe, unsubscribe, the
 operators) and `IInvokable<T>` (the single `InvokeEvent(T)` method that raises it). A type that
 owns a priority event keeps the field private and exposes only the `ISubscribable<T>` half
-publicly — callers can listen, but only the owner can fire the event. `IKeyboardShortcutsProvider`
-is a plain example:
+publicly — callers can listen, but only the owner can fire the event.
+[`IReadOnlyNotifiable<T>`](notifiable.md) is a plain example:
 
 ```csharp
-ISubscribable<bool> EnabledStateChanged { get; }
+ISubscribable<T> ValueChanged { get; set; }
 ```
+
+The setter does nothing; it exists so `+=` and `-=` compile against the property (see
+[the generator](#the-subscribable-generator)).
 
 Nothing here stops a caller from casting back to `IInvokable<T>` if they hold a reference to the
 concrete `PriorityEvent<T>`, but the split makes the *intended* direction of control obvious at
@@ -163,8 +166,8 @@ field that's the whole rule — `m_Clicked` → `Clicked`, `m_HoverStateChanged`
 `[Subscribable] private readonly PriorityEvent<T> m_ValueChanged` field). For a `Notifiable<T>`
 field — which wraps a priority event rather than being one — the default instead appends
 `Changed` to the stripped name and forwards the wrapped `Notifiable<T>.ValueChanged`. That's how
-`SimpleKeyboardShortcutsProvider`'s `[Subscribable] private readonly Notifiable<bool>
-m_EnabledState` field ends up as the `EnabledStateChanged` property shown earlier; `m_Notifiable`
+the [player stats HUD](../tutorials/player-stats-hud.md) sample's `[Subscribable] private readonly
+Notifiable<int> m_Health` field ends up as its `HealthChanged` property; `m_Notifiable`
 above would default to `NotifiableChanged` if `MessageStreamingStateProvider` hadn't overridden
 it with `PropertyName` to land on a plain `ValueChanged` (matching the `INotifiable<MessageId?>`
 it implements).
