@@ -3,8 +3,7 @@
     "rootNamespace": "",
     "references": [
         "LitMotion",
-        "UniTask",
-        "Unity.InputSystem"
+        "UniTask"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

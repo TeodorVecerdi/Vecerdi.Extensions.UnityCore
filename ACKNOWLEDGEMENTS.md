@@ -21,7 +21,7 @@ installation guidance.
 |---|---|---|---|
 | [UniTask](https://github.com/Cysharp/UniTask) | Cysharp | async/await throughout the async, asset-management, and tweening areas | MIT |
 | [LitMotion](https://github.com/annulusgames/LitMotion) (+ LitMotion.Extensions) | Annulus Games | the tweening area and UI behaviours | MIT |
-| Input System, SRP Core, TextMeshPro | Unity Technologies | keyboard shortcuts, rendering utilities, editor UI | Unity Companion License |
+| SRP Core, TextMeshPro | Unity Technologies | rendering utilities, editor UI | Unity Companion License |
 | [Odin Inspector](https://odininspector.com/) | Sirenix | inspector attributes and editor drawers | Commercial (Unity Asset Store) |
 | Microsoft.Extensions.DependencyInjection / Options / Configuration / Logging | Microsoft | the asset-management area's DI registration surface | MIT |
 

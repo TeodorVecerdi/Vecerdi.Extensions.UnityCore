@@ -13,7 +13,7 @@ alone — read the ones your project needs and skip the rest.
 
 Most of these are plain code you call directly (`Rand`, the caches, `ValueStringBuilder`,
 `LanguageCodeConverter`). A few are Inspector-first (`OptionalValue`) or exist to be wired up
-once during startup and then forgotten (`KeyboardShortcuts`, `UnityPaths`). The polyfills
+once during startup and then forgotten (`UnityPaths`). The polyfills
 are the odd ones out: you never call them by name, they just make an older runtime API surface
 available.
 
@@ -26,6 +26,5 @@ available.
 | [Value containers](value-containers.md) | `Box<T>`, a mutable reference cell; `OptionalValue<T>`, a toggleable optional field |
 | [Text utilities](text-utilities.md) | `ValueStringBuilder`, a stack/pooled-buffer string builder; `HexConverter` |
 | [Language codes](language-codes.md) | `LanguageCodeConverter` — ISO 639-2/639-1 conversions |
-| [Keyboard shortcuts](keyboard-shortcuts.md) | `KeyboardShortcuts`, the DI-free static accessor for the shortcuts system |
 | [Polyfills](polyfills.md) | Runtime API polyfills such as `StreamPolyfills.ReadExactly` |
 | [Unity paths](unity-paths.md) | `UnityPaths` — main-thread-only application paths captured at startup, readable from any thread |
