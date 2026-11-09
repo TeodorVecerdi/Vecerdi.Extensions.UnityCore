@@ -30,12 +30,6 @@ public static class DiagnosticDescriptors {
         true
     );
 
-    public static readonly SuppressionDescriptor SuppressAwaitableMotionHandle = new(
-        id: DiagnosticIds.SuppressAwaitableMotionHandle,
-        suppressedDiagnosticId: "CS4014",
-        justification: "MotionHandle instances do not need to be awaited as they're handled by the animation system. If async/await is needed, use .ToUniTask()."
-    );
-
     public static readonly DiagnosticDescriptor UnsupportedFieldType = new(
         DiagnosticIds.UnsupportedFieldType,
         "Unsupported field type for [Subscribable]",

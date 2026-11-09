@@ -20,4 +20,13 @@
 
 | Rule ID | Category | Severity | Notes                                     |
 |---------|----------|----------|-------------------------------------------|
-| VUC0004 | Usage    | Warning  | Unsupported field type for [Subscribable] |
+| VUC0005 | Usage    | Warning  | Unsupported field type for [Subscribable] |
+
+## Version 3.0.0
+
+### Removed Suppressions
+
+| Rule ID | Suppressed ID | Justification                                    |
+|---------|---------------|--------------------------------------------------|
+| VUC0004 | CS4014        | MotionHandle instances do not need to be awaited |
+
