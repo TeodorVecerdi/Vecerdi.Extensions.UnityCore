@@ -1,6 +1,6 @@
 ---
 title: Your first service
-description: A guided walkthrough building one consumer class that touches results, cancellation, change notification, and UI fading together.
+description: A guided walkthrough building one consumer class that touches results, cancellation, change notification, and a `CanvasGroup` fade together.
 order: 2
 tags: [getting-started]
 sources:
@@ -9,8 +9,6 @@ sources:
   - Notifiable/Notifiable.cs
   - Notifiable/INotifiable.cs
   - Events/PriorityEvent.cs
-  - UI/FadeableBehaviour.cs
-  - BaseUIBehaviour.cs
 ---
 
 # Your first service
@@ -20,7 +18,7 @@ in the space of a few lines: a service returns a [result](../errors/error-or.md)
 throwing, the caller guards the call with an [`AsyncHandler`](../async/async-handler.md) scope so
 a re-triggered load cancels the stale one, the loaded value is exposed through a
 [`Notifiable<T>`](../events/notifiable.md) so other UI can react without polling, and the panel showing
-it all fades in with [`AsFadeable`](../ui/fadeable-and-scaleable.md). This walkthrough builds one
+it all fades in through a `CanvasGroup` and a short UniTask loop. This walkthrough builds one
 small, complete example that uses all four so you can see how they fit — not a new API surface,
 just the existing ones in their most common shape.
 
@@ -62,7 +60,7 @@ the old one immediately:
 ```csharp
 using Vecerdi.Extensions.UnityCore.Async;
 
-public sealed class FriendPresenceCard : BaseUIBehaviour {
+public sealed class FriendPresenceCard : MonoBehaviour {
     private readonly AsyncHandler m_LoadHandler = new();
     // ...
 }
@@ -85,7 +83,7 @@ means the containing class must be `partial`:
 using Vecerdi.Extensions.UnityCore.Events;
 using Vecerdi.Extensions.UnityCore.Notifiable;
 
-public sealed partial class FriendPresenceCard : BaseUIBehaviour {
+public sealed partial class FriendPresenceCard : MonoBehaviour {
     [Subscribable] private readonly Notifiable<FriendStatus?> m_Status = new(null);
     // ...
 }
@@ -100,21 +98,36 @@ re-loading the same status twice in a row doesn't spuriously fire `StatusChanged
 
 ## Step 4: Showing it
 
-`BaseUIBehaviour.AsFadeable` hands back a cached `IFadeable` wrapping a `CanvasGroup` it adds to
-the `GameObject` if one isn't already there. The card starts invisible and fades in once the load
-succeeds:
+The card holds a serialized `CanvasGroup` and fades it with a plain UniTask loop. It starts
+invisible, and the loop runs the alpha up to 1 once the load succeeds:
 
 ```csharp
-using Vecerdi.Extensions.UnityCore.UI.Interfaces;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
 
-private IFadeable Fadeable => field ??= AsFadeable(manageRaycasting: true);
+[SerializeField] private CanvasGroup m_CanvasGroup = null!;
+
+private async UniTask FadeInAsync(CancellationToken cancellationToken) {
+    for (var elapsed = 0f; elapsed < m_FadeDuration; elapsed += Time.deltaTime) {
+        SetAlpha(elapsed / m_FadeDuration);
+        await UniTask.Yield(cancellationToken);
+    }
+
+    SetAlpha(1.0f);
+}
+
+// A hidden card must not eat clicks meant for whatever is behind it.
+private void SetAlpha(float alpha) {
+    m_CanvasGroup.alpha = alpha;
+    m_CanvasGroup.blocksRaycasts = alpha > 0.0f;
+    m_CanvasGroup.interactable = alpha > 0.0f;
+}
 ```
 
-`manageRaycasting: true` means the card also stops (and starts) blocking raycasts as it fades out
-(and in), so a hidden card can't eat clicks meant for whatever's behind it. See
-[Fadeable and scaleable](../ui/fadeable-and-scaleable.md) for the full contract and
-[Tweening](../tweening/README.md) for the `WithDefaults` easing preset every animation here uses
-under the hood.
+`SetAlpha` also toggles `blocksRaycasts` and `interactable`, so a card that is fully transparent
+stops blocking clicks and starts blocking them again as it fades in. The loop takes the
+cancellation token the load already has, so a stale fade stops with the stale load.
 
 ## Putting it together
 
@@ -126,30 +139,27 @@ compile-verified copyable file at [`assets/FriendPresenceCard.cs`](../assets/Fri
 ```csharp
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using LitMotion;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore;
 using Vecerdi.Extensions.UnityCore.Async;
 using Vecerdi.Extensions.UnityCore.Errors;
 using Vecerdi.Extensions.UnityCore.Events;
 using Vecerdi.Extensions.UnityCore.Notifiable;
-using Vecerdi.Extensions.UnityCore.UI.Interfaces;
 
-public sealed partial class FriendPresenceCard : BaseUIBehaviour {
+public sealed partial class FriendPresenceCard : MonoBehaviour {
     [SerializeField] private string m_FriendId = "";
     [SerializeField] private float m_FadeDuration = 0.2f;
+    [SerializeField] private CanvasGroup m_CanvasGroup = null!;
 
     [Subscribable] private readonly Notifiable<FriendStatus?> m_Status = new(null);
     private readonly AsyncHandler m_LoadHandler = new();
-
-    private IFadeable Fadeable => field ??= AsFadeable(manageRaycasting: true);
 
     // Set by whatever wires up the scene; a real project would resolve this
     // through its own DI container instead of a bare field.
     public IFriendStatusService FriendStatusService { get; set; } = null!;
 
     private void Awake() {
-        Fadeable.Alpha = 0.0f;
+        SetAlpha(0.0f);
     }
 
     private void OnEnable() {
@@ -176,14 +186,30 @@ public sealed partial class FriendPresenceCard : BaseUIBehaviour {
         }
 
         m_Status.Value = result.Value;
-        await Fadeable.AnimateAlpha(1.0f, m_FadeDuration).ToUniTask(scope.Token);
+        await FadeInAsync(scope.Token);
+    }
+
+    private async UniTask FadeInAsync(CancellationToken cancellationToken) {
+        for (var elapsed = 0f; elapsed < m_FadeDuration; elapsed += Time.deltaTime) {
+            SetAlpha(elapsed / m_FadeDuration);
+            await UniTask.Yield(cancellationToken);
+        }
+
+        SetAlpha(1.0f);
+    }
+
+    // A hidden card must not eat clicks meant for whatever is behind it.
+    private void SetAlpha(float alpha) {
+        m_CanvasGroup.alpha = alpha;
+        m_CanvasGroup.blocksRaycasts = alpha > 0.0f;
+        m_CanvasGroup.interactable = alpha > 0.0f;
     }
 }
 ```
 
 Calling `ShowFriend` again before a previous load finishes cancels it: `m_LoadHandler.Create`
 cancels whatever scope it was still tracking, which cancels `scope.Token`, which cancels the
-`await` inside `GetStatusAsync` and the animation `ToUniTask` — the stale call never reaches
+`await` inside `GetStatusAsync` and the fade loop — the stale call never reaches
 `m_Status.Value = result.Value`. `OnDisable` calls `m_LoadHandler.Cancel()` directly so a load
 in flight doesn't keep running after the card is disabled.
 
@@ -223,7 +249,5 @@ public sealed class FriendPresenceLabel : MonoBehaviour {
 - [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope guarding the load.
 - [Notifiable](../events/notifiable.md) and [priority events](../events/priority-events.md) — the
   change-notification layer and the `[Subscribable]` generator.
-- [Fadeable and scaleable](../ui/fadeable-and-scaleable.md) and [Tweening](../tweening/README.md) —
-  the fade contract and the motion conventions it builds on.
 - [Player stats HUD](../tutorials/player-stats-hud.md) — the same `Notifiable` + `[Subscribable]`
   publisher/subscriber shape scaled up to one model and several independent widgets.
