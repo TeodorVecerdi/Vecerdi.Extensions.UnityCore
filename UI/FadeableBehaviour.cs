@@ -2,11 +2,10 @@ using LitMotion;
 using LitMotion.Adapters;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Tweening;
-using Vecerdi.Extensions.UnityCore.UI.Interfaces;
 
 namespace Vecerdi.Extensions.UnityCore.UI;
 
-public sealed class FadeableBehaviour(CanvasGroup canvasGroup) : IFadeable {
+public sealed class FadeableBehaviour(CanvasGroup canvasGroup) {
     private readonly CanvasGroup m_CanvasGroup = canvasGroup;
     private MotionHandle m_AnimationHandle;
 
