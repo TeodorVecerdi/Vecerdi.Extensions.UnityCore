@@ -2,11 +2,10 @@ using LitMotion;
 using LitMotion.Adapters;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Tweening;
-using Vecerdi.Extensions.UnityCore.UI.Interfaces;
 
 namespace Vecerdi.Extensions.UnityCore.UI;
 
-public sealed class ScaleableBehaviour(Transform transform) : IScaleable {
+public sealed class ScaleableBehaviour(Transform transform) {
     public bool IsValid => transform != null;
 
     public Vector3 Scale {
