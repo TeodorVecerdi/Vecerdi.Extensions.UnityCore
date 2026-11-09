@@ -12,10 +12,8 @@ on.
 | Asset management | Ref-counted, deduplicated async loading with a keep-alive window; one-call textures and sprites | [asset management](Documentation~/asset-management/README.md) |
 | Events | `PriorityEvent` (ordered subscribers), `Notifiable<T>`, and `[Subscribable]` generating the public side | [events](Documentation~/events/README.md) |
 | Async | `AsyncHandler` (latest call wins), `DelayedCall` / `ThrottledCall`, awaited-LINQ helpers | [async](Documentation~/async/README.md) |
-| Tweening | `WithDefaults` for LitMotion, callbacks, motions tied to object lifetime | [tweening](Documentation~/tweening/README.md) |
 | Collections | `CircularBuffer<T>`, `ChunkedList<T>` | [collections](Documentation~/collections/README.md) |
 | Extensions | Unity fake-null (`OrNull`), strings, allocation-free span splitting, and more | [extensions](Documentation~/extensions/README.md) |
-| UI | `IFadeable` / `IScaleable` over `CanvasGroup` and `Transform`, `MatchRectTransform` | [UI](Documentation~/ui/README.md) |
 | Utilities | Seeded random, TTL caches, keyboard shortcuts, language codes, polyfills | [utilities](Documentation~/utilities/README.md) |
 | Editor | Editor resources, menu items, the `[Angle]` knob drawer | [editor](Documentation~/editor/README.md) |
 
@@ -60,7 +58,7 @@ public sealed partial class PosterView : MonoBehaviour {
 UnityCore is an embedded package: add it under `Assets/` (typically as a git submodule) with its dependencies, and
 start from [Getting started](Documentation~/getting-started/README.md).
 
-- **Requires** LitMotion, UniTask and Odin Inspector, plus C# preview features (extension members,
+- **Requires** UniTask and Odin Inspector, plus C# preview features (extension members,
   `field`) through a patched compiler setup. The full list is in
   [Installation](Documentation~/getting-started/installation.md).
 - **Bundled:** the `[Subscribable]` generator (`Analyzers/`, built from `Analyzers~/`), applied to every assembly that

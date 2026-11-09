@@ -11,7 +11,6 @@ sources:
   - .gitignore
   - Extensions/ObjectExtensions.cs
   - OptionalValue.cs
-  - UI/MatchRectTransform.cs
   - AssetManagement/AssetManager.cs
   - AssetManagement/Extensions/AssetManagementServiceCollectionExtensions.cs
   - Attributes/JetBrainsAnnotations.cs
@@ -35,12 +34,11 @@ satisfying the dependencies below so the two asmdefs actually compile.
 
 ## Dependencies
 
-The runtime asmdef (`Vecerdi.Extensions.UnityCore.asmdef`) declares four assembly references.
-Each needs a package present in the host project for the reference to resolve:
+The runtime asmdef (`Vecerdi.Extensions.UnityCore.asmdef`) declares one assembly reference.
+It needs a package present in the host project to resolve:
 
 | Reference | Provided by | Found in this project |
 |---|---|---|
-| `LitMotion`, `LitMotion.Extensions` | [LitMotion](https://github.com/AnnulusGames/LitMotion) | UPM git package `com.annulusgames.lit-motion` in `Packages/manifest.json` |
 | `UniTask` | [UniTask](https://github.com/Cysharp/UniTask) | UPM git package `com.cysharp.unitask` in `Packages/manifest.json` |
 
 Beyond the asmdef references, three more dependencies are load-bearing but invisible to the
@@ -49,7 +47,7 @@ assemblies, or vendored source) rather than UPM packages with their own assembly
 
 | Dependency | Used by | Provided by |
 |---|---|---|
-| Odin Inspector (`Sirenix.*`) | [`ObjectExtensions`](../extensions/object-extensions.md), `OptionalValue<T>`, [`MatchRectTransform`](../ui/match-rect-transform.md) | Precompiled DLLs (`Sirenix.Utilities.dll`, `Sirenix.OdinInspector.Editor.dll`, and others) under `Assets/External/Plugins/Sirenix/Assemblies/` — a third-party asset, not a UPM package |
+| Odin Inspector (`Sirenix.*`) | [`ObjectExtensions`](../extensions/object-extensions.md), `OptionalValue<T>` | Precompiled DLLs (`Sirenix.Utilities.dll`, `Sirenix.OdinInspector.Editor.dll`, and others) under `Assets/External/Plugins/Sirenix/Assemblies/` — a third-party asset, not a UPM package |
 | `Microsoft.Extensions.Logging.Abstractions` / `Microsoft.Extensions.DependencyInjection.Abstractions` | [Asset management](../asset-management/README.md): `AssetManager`'s logging and the `AddAssetManager` registration | **Not an external dependency** — Unity ships both with the editor (`BCLExtensions`, 6000.6 and later) and references them in every assembly; no NuGet package is needed |
 | `JetBrains.Annotations` | Nullability and usage attributes across the package | **Not an external dependency** — vendored directly inside the package at `Attributes/JetBrainsAnnotations.cs` |
 
@@ -103,7 +101,7 @@ package's own [polyfills](../utilities/polyfills.md) cover what PolySharp doesn'
 (labeled `RoslynAnalyzer` in its `.meta`) and its source, tests and solution in `Analyzers~/`, which
 Unity ignores. A Release build of the analyzer project republishes the DLL into `Analyzers/`. It
 supplies the `[Subscribable]` source generator that turns a private event field into a public property, plus
-a Roslyn analyzer for LitMotion's `MotionHandle`. It is **not** optional for the package itself:
+a code fix that makes a class using it `partial`. It is **not** optional for the package itself:
 `Notifiable<T>` uses `[Subscribable]` internally, and
 `Notifiable<T>`'s `ValueChanged` interface member only exists through the generated property —
 without the analyzer the package does not compile. Because the DLL sits under the package's

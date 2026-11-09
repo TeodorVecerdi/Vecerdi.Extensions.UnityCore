@@ -18,13 +18,13 @@ Vecerdi.Extensions.UI documentation; when in doubt, imitate the exemplars:
 
 A Unity developer comfortable with C# who is integrating the package into their own project —
 not a contributor reading the source. Assume familiarity with Unity's component model and
-`async`/`await`, but not with UniTask or LitMotion specifics: the articles that build on those
-libraries introduce the conventions they rely on. This is an API-first package; unlike a UI
+`async`/`await`, but not with UniTask specifics: the articles that build on that
+library introduce the conventions they rely on. This is an API-first package; unlike a UI
 library, almost nothing here is configured in the Inspector, so most articles are code guides.
 
 ## File layout
 
-- One folder per area (`errors/`, `asset-management/`, `tweening/`, …), each with a `README.md`.
+- One folder per area (`errors/`, `asset-management/`, `events/`, …), each with a `README.md`.
 - Article files are kebab-case: `error-or.md`, `circular-buffer.md`.
 - Cross-cutting content lives in `getting-started/` and `tutorials/`.
 - Files starting with `_` are meta (this guide) and never linked from content.
@@ -163,11 +163,9 @@ Use these terms consistently; do not introduce synonyms:
 |---|---|
 | result | An `ErrorOr<T>` or `ErrorOrVoid` value (not "outcome", not "maybe") |
 | error | The `Error` record carried by a failed result |
-| asset handle | An `IAssetHandle` from the asset management system — never bare "handle" when motions are in scope |
-| motion handle | A LitMotion `MotionHandle` — always the two-word form |
+| asset handle | An `IAssetHandle` from the asset management system |
 | key | An `IAssetKey` describing what to load |
 | loader | An `IAssetLoader` that resolves keys of one type |
-| motion | A LitMotion animation started with `LMotion.Create(...)` |
 | priority event | A `PriorityEvent` / `PriorityEvent<T>` — subscribers ordered by priority |
 | notifiable | A `Notifiable<T>` — a value wrapper that raises change notifications |
 | the package | Vecerdi.Extensions.UnityCore (avoid "the library" and "the plugin") |
