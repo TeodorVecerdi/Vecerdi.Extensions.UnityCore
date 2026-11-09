@@ -1,6 +1,6 @@
 ---
 title: Ability cooldowns
-description: Build an ability-bar slot whose cooldown re-enables through a DelayedCall and whose spam feedback is rate-limited with a ThrottledCall, with a radial sweep driven by LitMotion.
+description: Build an ability-bar slot whose cooldown re-enables through a DelayedCall and whose spam feedback is rate-limited with a ThrottledCall, with a radial sweep driven from Update.
 order: 4
 tags: [tutorials, async]
 sources:
@@ -17,7 +17,7 @@ delayed call. And while it's disabled, a player mashing the button shouldn't tri
 ready" buzzer forty times a second — the feedback needs *rate limiting*. This tutorial builds an
 `AbilitySlot` that solves the first with [`DelayedCall`](../async/delayed-and-throttled-calls.md)
 and the second with [`ThrottledCall`](../async/delayed-and-throttled-calls.md), with the cooldown
-sweep animated by LitMotion on top.
+sweep drawn from `Update` on top.
 
 ## What you'll build
 
@@ -29,7 +29,7 @@ the hook a cooldown-reset item would call.
 ```
 click ─▶ ready?
           ├─ yes ─▶ Cast event ─▶ DelayedCall.Reschedule(cooldown) ──(elapsed)──▶ ready = true
-          │                     └─ LMotion sweep 1 ▸ 0  (cosmetic)
+          │                     └─ Update sweeps fill 1 ▸ 0  (cosmetic)
           └─ no  ─▶ ThrottledCall.Invoke(0.5s) ─▶ blocked cue  (at most twice a second)
 ```
 
@@ -100,40 +100,42 @@ the button, the timing, and the readiness.
 
 `DelayedCall.Reschedule(delay, action)` schedules `action` to run once after `delay`, cancelling
 any call it already had pending. For a cooldown that's exactly the shape you want: schedule the
-"ready again" flip for `m_CooldownSeconds` from now. Alongside it, a LitMotion tween sweeps the
-radial overlay down purely for show:
+"ready again" flip for `m_CooldownSeconds` from now. Alongside it, `Update` sweeps the radial
+overlay down purely for show, computed from the stored end time:
 
 ```csharp
-using LitMotion;
-using Vecerdi.Extensions.UnityCore.Tweening;
+private float m_CooldownEndsAt;
 
-private MotionHandle m_SweepHandle;
-
-private void BeginCooldown() {
-    if (m_SweepHandle.IsActive()) {
-        m_SweepHandle.Cancel();
+private void Update() {
+    if (m_IsReady) {
+        return;
     }
 
-    m_CooldownSweep.fillAmount = 1f;
-    m_SweepHandle = LMotion.Create(1f, 0f, m_CooldownSeconds)
-        .WithDefaults()
-        .WithEase(Ease.Linear)
-        .Bind(m_CooldownSweep, static (value, sweep) => sweep.fillAmount = value)
-        .AddTo(m_CooldownSweep);
+    var remaining = (m_CooldownEndsAt - Time.time) / m_CooldownSeconds;
+    m_CooldownSweep.fillAmount = Mathf.Clamp01(remaining);
+}
 
-    m_CooldownCall.Reschedule(TimeSpan.FromSeconds(m_CooldownSeconds), () => m_IsReady = true);
+private void BeginCooldown() {
+    m_CooldownEndsAt = Time.time + m_CooldownSeconds;
+    m_CooldownSweep.fillAmount = 1f;
+
+    m_CooldownCall.Reschedule(TimeSpan.FromSeconds(m_CooldownSeconds), EndCooldown);
+}
+
+private void EndCooldown() {
+    m_CooldownSweep.fillAmount = 0f;
+    m_CooldownSweep.color = Color.white;
+    m_IsReady = true;
 }
 ```
 
-The tween and the `DelayedCall` are deliberately separate concerns: the tween is cosmetic and can
-be interrupted or restyled freely, while the `DelayedCall` owns the one fact that matters for
-gameplay — *when the ability becomes castable again.* Keeping the authoritative flip in the
-`DelayedCall` rather than reading it off `m_SweepHandle.IsActive()` means a designer can swap the
-sweep for a number, a shrinking bar, or nothing at all without touching the readiness logic.
-`WithDefaults().WithEase(Ease.Linear)` opts the sweep into the package's cancel-on-error
-convention while overriding the house ease for a constant-rate sweep — see
-[Motion defaults](../tweening/motion-defaults.md). `AddTo(m_CooldownSweep)` ties the motion to the
-overlay's lifetime so a destroyed slot can't leave a tween writing into a dead `Image`.
+The sweep and the `DelayedCall` are deliberately separate concerns: the sweep is cosmetic and can
+be restyled freely, while the `DelayedCall` owns the one fact that matters for gameplay — *when
+the ability becomes castable again.* `Update` only reads the stored end time to draw a fraction;
+it never decides readiness. Keeping the authoritative flip in the `DelayedCall` means a designer
+can swap the sweep for a number, a shrinking bar, or nothing at all without touching the readiness
+logic. Both use scaled time (`Time.time` and `UniTask.Delay`'s default), so they stay in step
+when the game is paused or slowed.
 
 <!-- CAPTURE: A single ability icon at the moment of cast, the radial sweep overlay full (just
      starting to unwind) and the icon dimmed. Crop tightly to the one icon. -->
@@ -161,7 +163,7 @@ private void TryCast() {
 
 private void PlayBlockedFeedback() {
     // Play a short "not ready" sound, flash the icon red, nudge it — whatever your UI does.
-    if (m_SweepHandle.IsActive()) {
+    if (!m_IsReady) {
         // a tiny confirmation that the cooldown is still running
         m_CooldownSweep.color = Color.red;
     }
@@ -180,25 +182,19 @@ describes.
 
 A cooldown-reset pickup, an ultimate that refreshes everything, a debug shortcut — plenty of
 things want to end a cooldown early. `DelayedCall.Cancel()` drops the pending "ready" flip without
-scheduling a replacement, so cancelling the call and flipping the flag by hand makes the slot
-instantly castable:
+scheduling a replacement, so cancelling the call and running the same `EndCooldown` it would have
+run makes the slot instantly castable:
 
 ```csharp
 public void ResetCooldown() {
     m_CooldownCall.Cancel();
-    if (m_SweepHandle.IsActive()) {
-        m_SweepHandle.Cancel();
-    }
-
-    m_CooldownSweep.fillAmount = 0f;
-    m_CooldownSweep.color = Color.white;
-    m_IsReady = true;
+    EndCooldown();
 }
 ```
 
 Note the asymmetry with `Reschedule`: `Reschedule` would *restart* a full cooldown, which is what
 you want when the ability is cast again, but here you want to *end* the cooldown, so it's `Cancel`
-plus a manual flip. The `DelayedCall` is doing exactly one job — "run this once, later, unless I
+plus a manual `EndCooldown`. The `DelayedCall` is doing exactly one job — "run this once, later, unless I
 tell you otherwise" — and both `Reschedule` and `Cancel` are ways of telling it otherwise.
 
 ## 5. Teardown
@@ -206,8 +202,8 @@ tell you otherwise" — and both `Reschedule` and `Cancel` are ways of telling i
 `OnEnable`/`OnDisable` already handle the listener and cancel both timers on the way out (shown in
 step 1). That `Cancel` pair matters: a slot disabled mid-cooldown shouldn't have a pending
 `DelayedCall` flip its `m_IsReady` back to `true` after it's gone, and a pending throttled trailing
-call shouldn't fire a buzzer into a disabled UI. Cancelling both on disable closes those windows;
-the `AddTo(m_CooldownSweep)` on the sweep motion takes care of the tween the same way.
+call shouldn't fire a buzzer into a disabled UI. Cancelling both on disable closes those windows. The sweep needs no teardown of its own:
+`Update` stops running with the component.
 
 <!-- CAPTURE: The ability bar with one slot flashing its blocked-cast feedback — icon tinted red /
      shaking — while still on cooldown, the player clearly having clicked a not-ready ability.
@@ -221,11 +217,9 @@ The full component is available as a copyable file at
 
 ```csharp
 using System;
-using LitMotion;
 using UnityEngine;
 using UnityEngine.UI;
 using Vecerdi.Extensions.UnityCore.Async;
-using Vecerdi.Extensions.UnityCore.Tweening;
 
 namespace Game.Abilities;
 
@@ -237,7 +231,7 @@ public sealed class AbilitySlot : MonoBehaviour {
     private readonly DelayedCall m_CooldownCall = new();
     private readonly ThrottledCall m_BlockedFeedback = new();
 
-    private MotionHandle m_SweepHandle;
+    private float m_CooldownEndsAt;
     private bool m_IsReady = true;
 
     public event Action? Cast;
@@ -263,34 +257,35 @@ public sealed class AbilitySlot : MonoBehaviour {
         BeginCooldown();
     }
 
-    private void BeginCooldown() {
-        if (m_SweepHandle.IsActive()) {
-            m_SweepHandle.Cancel();
+    private void Update() {
+        if (m_IsReady) {
+            return;
         }
 
-        m_CooldownSweep.fillAmount = 1f;
-        m_SweepHandle = LMotion.Create(1f, 0f, m_CooldownSeconds)
-            .WithDefaults()
-            .WithEase(Ease.Linear)
-            .Bind(m_CooldownSweep, static (value, sweep) => sweep.fillAmount = value)
-            .AddTo(m_CooldownSweep);
+        var remaining = (m_CooldownEndsAt - Time.time) / m_CooldownSeconds;
+        m_CooldownSweep.fillAmount = Mathf.Clamp01(remaining);
+    }
 
-        m_CooldownCall.Reschedule(TimeSpan.FromSeconds(m_CooldownSeconds), () => m_IsReady = true);
+    private void BeginCooldown() {
+        m_CooldownEndsAt = Time.time + m_CooldownSeconds;
+        m_CooldownSweep.fillAmount = 1f;
+
+        m_CooldownCall.Reschedule(TimeSpan.FromSeconds(m_CooldownSeconds), EndCooldown);
     }
 
     public void ResetCooldown() {
         m_CooldownCall.Cancel();
-        if (m_SweepHandle.IsActive()) {
-            m_SweepHandle.Cancel();
-        }
+        EndCooldown();
+    }
 
+    private void EndCooldown() {
         m_CooldownSweep.fillAmount = 0f;
         m_CooldownSweep.color = Color.white;
         m_IsReady = true;
     }
 
     private void PlayBlockedFeedback() {
-        if (m_SweepHandle.IsActive()) {
+        if (!m_IsReady) {
             m_CooldownSweep.color = Color.red;
         }
     }
@@ -303,8 +298,5 @@ public sealed class AbilitySlot : MonoBehaviour {
   both structs, the leading/trailing-edge rules, and the closure caveat.
 - [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope both structs wrap;
   reach for it directly when the deferred work is itself async and needs a token.
-- [Motion defaults](../tweening/motion-defaults.md) and
-  [callbacks and lifetime](../tweening/callbacks-and-lifetime.md) — the LitMotion conventions
-  behind the sweep, including tying a motion handle to an object's lifetime.
 - [Debounced search](debounced-search.md) — `DelayedCall` in its other classic role, debouncing a
   burst of triggers down to the last one.

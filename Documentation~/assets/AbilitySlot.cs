@@ -2,15 +2,13 @@
 // Documentation~/tutorials/ability-cooldowns.md
 //
 // An ability-bar slot: DelayedCall owns the authoritative "ready again" flip, ThrottledCall
-// rate-limits the blocked-cast feedback, and a LitMotion tween sweeps the radial cooldown
-// overlay. Requires LitMotion and UniTask (via the package's Async structs).
+// rate-limits the blocked-cast feedback, and Update drives the radial cooldown overlay from the
+// remaining time. Requires UniTask (via the package's Async structs).
 
 using System;
-using LitMotion;
 using UnityEngine;
 using UnityEngine.UI;
 using Vecerdi.Extensions.UnityCore.Async;
-using Vecerdi.Extensions.UnityCore.Tweening;
 
 namespace Game.Abilities;
 
@@ -22,7 +20,7 @@ public sealed class AbilitySlot : MonoBehaviour {
     private readonly DelayedCall m_CooldownCall = new();
     private readonly ThrottledCall m_BlockedFeedback = new();
 
-    private MotionHandle m_SweepHandle;
+    private float m_CooldownEndsAt;
     private bool m_IsReady = true;
 
     public event Action? Cast;
@@ -48,34 +46,35 @@ public sealed class AbilitySlot : MonoBehaviour {
         BeginCooldown();
     }
 
-    private void BeginCooldown() {
-        if (m_SweepHandle.IsActive()) {
-            m_SweepHandle.Cancel();
+    private void Update() {
+        if (m_IsReady) {
+            return;
         }
 
-        m_CooldownSweep.fillAmount = 1f;
-        m_SweepHandle = LMotion.Create(1f, 0f, m_CooldownSeconds)
-            .WithDefaults()
-            .WithEase(Ease.Linear)
-            .Bind(m_CooldownSweep, static (value, sweep) => sweep.fillAmount = value)
-            .AddTo(m_CooldownSweep);
+        var remaining = (m_CooldownEndsAt - Time.time) / m_CooldownSeconds;
+        m_CooldownSweep.fillAmount = Mathf.Clamp01(remaining);
+    }
 
-        m_CooldownCall.Reschedule(TimeSpan.FromSeconds(m_CooldownSeconds), () => m_IsReady = true);
+    private void BeginCooldown() {
+        m_CooldownEndsAt = Time.time + m_CooldownSeconds;
+        m_CooldownSweep.fillAmount = 1f;
+
+        m_CooldownCall.Reschedule(TimeSpan.FromSeconds(m_CooldownSeconds), EndCooldown);
     }
 
     public void ResetCooldown() {
         m_CooldownCall.Cancel();
-        if (m_SweepHandle.IsActive()) {
-            m_SweepHandle.Cancel();
-        }
+        EndCooldown();
+    }
 
+    private void EndCooldown() {
         m_CooldownSweep.fillAmount = 0f;
         m_CooldownSweep.color = Color.white;
         m_IsReady = true;
     }
 
     private void PlayBlockedFeedback() {
-        if (m_SweepHandle.IsActive()) {
+        if (!m_IsReady) {
             m_CooldownSweep.color = Color.red;
         }
     }

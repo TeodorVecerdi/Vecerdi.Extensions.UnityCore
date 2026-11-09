@@ -19,9 +19,6 @@ paths below route by what you're building:
 - **Service-layer authors** — writing methods that can fail and need to be awaited safely — read
   [Errors](../errors/README.md) first, then [Async](../async/README.md) for cancelling stale work
   when a caller re-triggers it.
-- **UI builders** — animating panels, buttons, or anything else that fades or scales — read
-  [Tweening](../tweening/README.md) for the shared motion conventions, then
-  [UI](../ui/README.md) for the `IFadeable`/`IScaleable` contracts built on top of them.
 - **Editor tooling users** — configuring menu items or custom drawers — read
   [Editor](../editor/README.md) directly; it doesn't depend on the runtime areas above.
 

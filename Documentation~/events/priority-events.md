@@ -177,9 +177,7 @@ produced it — including `IReadOnlyNotifiable<T>.ValueChanged`, which is why th
 declares a setter at all.
 
 The containing type must be declared `partial` for the generator to add members to it; the
-analyzer reports a diagnostic (with a code fix) if you forget. The same DLL also ships an
-unrelated suppressor for LitMotion's `MotionHandle` — "the bundled analyzer" covers more than
-just `[Subscribable]`, but this is the part that matters for events.
+analyzer reports a diagnostic (with a code fix) if you forget.
 
 ## See also
 

@@ -9,8 +9,8 @@ tags: [index]
 
 Vecerdi.Extensions.UnityCore is the foundation layer of the Vecerdi.* Unity packages:
 result-based error handling, a ref-counted async asset manager, priority-ordered events and
-change notification, fixed-capacity collections, LitMotion tweening conventions, and a broad
-set of extensions, polyfills, and editor tooling. Everything built on top — including
+change notification, fixed-capacity collections, and a broad set of extensions, polyfills, and
+editor tooling. Everything built on top — including
 Vecerdi.Extensions.UI and the games and apps that depend on it — consumes these primitives. This
 index maps the documentation; if you are new, start with
 [Getting Started](getting-started/README.md).
@@ -26,8 +26,6 @@ index maps the documentation; if you are new, start with
 | [Events](events/README.md) | Priority-ordered events, `Notifiable<T>` change notification, the `[Subscribable]` generator |
 | [Collections](collections/README.md) | `CircularBuffer<T>`, `ChunkedList<T>`, and collection helpers |
 | [Extensions](extensions/README.md) | Extension methods for objects, strings, spans, and Unity types |
-| [Tweening](tweening/README.md) | LitMotion conventions: `WithDefaults`, callbacks, motion handle lifetime |
-| [UI](ui/README.md) | Fade and scale animation primitives, rect matching |
 | [Utilities](utilities/README.md) | Random, caching, value containers, text, language codes, shortcuts, polyfills, Unity paths |
 | [Editor](editor/README.md) | Editor resources, menu items, and drawers |
 | [Tutorials](tutorials/README.md) | Cross-feature walkthroughs |
@@ -43,8 +41,6 @@ index maps the documentation; if you are new, start with
 - **Ordered, generator-backed events** — [priority events](events/priority-events.md) invoke
   subscribers in a declared order, and the `[Subscribable]` source generator turns private
   event fields into typed public surfaces.
-- **One tweening idiom** — [`WithDefaults`](tweening/README.md) is the motion preset behind
-  every animation in Vecerdi.Extensions.UI.
 
 ## Meta
 

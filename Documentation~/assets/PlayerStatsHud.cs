@@ -4,10 +4,9 @@
 // A stats model that publishes changes (PlayerStats) and three independent HUD widgets that
 // subscribe to them, wired only through the model's public [Subscribable]-generated events.
 // Requires the Vecerdi.Extensions.UnityCore.Analyzers package for the [Subscribable] generator,
-// LitMotion, TextMeshPro, and UniTask.
+// TextMeshPro, and UniTask.
 
 using Cysharp.Threading.Tasks;
-using LitMotion;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,7 +14,6 @@ using Vecerdi.Extensions.UnityCore;
 using Vecerdi.Extensions.UnityCore.Async;
 using Vecerdi.Extensions.UnityCore.Events;
 using Vecerdi.Extensions.UnityCore.Notifiable;
-using Vecerdi.Extensions.UnityCore.Tweening;
 
 namespace Game.Hud;
 
@@ -93,11 +91,16 @@ public sealed class DamageFlashWidget : MonoBehaviour {
         using var scope = m_FlashHandler.Create(destroyCancellationToken);
         var cancellationToken = scope.Token;
 
-        m_FlashOverlay.color = new Color(1f, 0f, 0f, 0.4f);
-        await LMotion.Create(0.4f, 0f, 0.25f)
-            .WithDefaults()
-            .Bind(m_FlashOverlay, static (alpha, overlay) => overlay.color = new Color(1f, 0f, 0f, alpha))
-            .ToUniTask(cancellationToken);
+        const float StartAlpha = 0.4f;
+        const float Duration = 0.25f;
+
+        for (var elapsed = 0f; elapsed < Duration; elapsed += Time.deltaTime) {
+            var alpha = Mathf.Lerp(StartAlpha, 0f, elapsed / Duration);
+            m_FlashOverlay.color = new Color(1f, 0f, 0f, alpha);
+            await UniTask.Yield(cancellationToken);
+        }
+
+        m_FlashOverlay.color = new Color(1f, 0f, 0f, 0f);
     }
 }
 

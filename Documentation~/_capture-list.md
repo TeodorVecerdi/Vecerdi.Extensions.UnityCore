@@ -7,7 +7,7 @@ tags: [meta]
 
 # Screenshot capture checklist
 
-21 captures pending. Check items off by replacing the placeholder image file; the CAPTURE comment in each article carries the same staging notes.
+17 captures pending. Check items off by replacing the placeholder image file; the CAPTURE comment in each article carries the same staging notes.
 
 ## editor\drawers-and-inspectors.md
 
@@ -18,11 +18,6 @@ tags: [meta]
 
 - [ ] `images/editor-resources-label.png` — **Applying the EditorResources label to a folder**
   - The Inspector for a selected Project-window folder (e.g. Assets/Graphics in MediaVault) with the asset label popup open, showing the EditorResources label applied to the folder. Crop to the bottom of the Inspector: the preview/label bar and the open label popup.
-
-## ui\match-rect-transform.md
-
-- [ ] `images/match-rect-transform-inspector.png` — **The MatchRectTransform component in the Inspector**
-  - The Inspector showing a MatchRectTransform component on a UI object, with the Target field assigned to another RectTransform in the scene and the Update In Editor toggle visible. Crop to the component header and its two fields.
 
 ## utilities\value-containers.md
 
