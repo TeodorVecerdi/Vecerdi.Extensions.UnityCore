@@ -82,6 +82,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
                     throw new InvalidOperationException($"No loader registered for result={typeof(T).Name} key={assetKey.GetType().Name}.");
                 }
 
+                entry.LoadCts = new CancellationTokenSource();
                 startLoad = true;
                 m_Logger.LogDebug("Acquire miss id={AssetId} resultType={ResultType} keyType={KeyType} -> scheduling load", id, typeof(T).Name, assetKey.GetType().Name);
             }
@@ -90,7 +91,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
         if (startLoad) {
             // Kick loading outside lock.
             m_Logger.LogTrace("Load kick id={AssetId} adapter={Adapter}", id, adapter!.GetType().Name);
-            LoadCoreAsync(entry, adapter, assetKey, CancellationToken.None).Forget();
+            LoadCoreAsync(entry, adapter, assetKey, entry.LoadCts!.Token).Forget();
         }
 
         // Await load completion (deduped) or react to cancellation.
@@ -189,6 +190,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
         // entry removed and destroys what it loaded itself (LoadCoreAsync).
         Object? obj;
         List<IAssetHandle>? dependencies;
+        CancellationTokenSource? loadCts;
         lock (m_Gate) {
             if (assetEntry.Removed) {
                 m_Logger.LogTrace("DisposeEntry: already removed id={AssetId}", assetEntry.Id);
@@ -205,6 +207,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
 
             assetEntry.Removed = true;
             m_Entries.Remove(assetEntry.Id);
+            loadCts = assetEntry.LoadCts;
             obj = assetEntry.Asset;
             assetEntry.Asset = null;
             dependencies = assetEntry.Dependencies;
@@ -212,6 +215,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
         }
 
         m_Logger.LogDebug("Disposing asset id={AssetId}", assetEntry.Id);
+        CancelLoad(assetEntry.Id, loadCts);
 
         // The asset goes before its dependencies: a sprite never outlives its texture.
         if (obj != null) {
@@ -303,6 +307,29 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
             assetEntry.LoadTcs.TrySetException(ex);
             sw.Stop();
             m_Logger.LogError(ex, "Load failed id={AssetId} elapsedMs={Elapsed}", assetEntry.Id, (int)sw.Elapsed.TotalMilliseconds);
+        } finally {
+            CancellationTokenSource? loadCts;
+            lock (m_Gate) {
+                loadCts = assetEntry.LoadCts;
+                assetEntry.LoadCts = null;
+            }
+
+            loadCts?.Dispose();
+        }
+    }
+
+    // A load is shared by every acquire of its id, so no single caller's cancellation stops it: it is cancelled only
+    // when its entry is disposed before it finished (every acquire gone and the keep-alive run out). A loader that
+    // ignores the token still finishes, and LoadCoreAsync destroys what it loaded. The load ending can dispose the
+    // source between taking it and cancelling it, which then means there is nothing left to cancel.
+    private void CancelLoad(string id, CancellationTokenSource? loadCts) {
+        if (loadCts == null) return;
+        try {
+            loadCts.Cancel();
+            m_Logger.LogDebug("Cancelled the load of a disposed entry id={AssetId}", id);
+        } catch (ObjectDisposedException) {
+        } catch (Exception ex) {
+            m_Logger.LogError(ex, "Error cancelling the load of '{EntryId}'.", id);
         }
     }
 
@@ -378,6 +405,10 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
             }
         }
 
+        foreach (var entry in snapshot) {
+            CancelLoad(entry.Id, entry.LoadCts);
+        }
+
         m_Logger.LogDebug("AssetManager Dispose: disposing {Count} entries", snapshot.Count);
 
         var assets = new List<(string Id, Object Asset)>(snapshot.Count);
@@ -420,6 +451,9 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
 
         public int ReferenceCount; // user handles
         public readonly UniTaskCompletionSource<bool> LoadTcs = new();
+
+        // Cancels the shared load; null once it has ended.
+        public CancellationTokenSource? LoadCts;
 
         // Delayed disposal control
         public CancellationTokenSource? DisposeCts;
