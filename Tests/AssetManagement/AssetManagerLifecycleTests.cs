@@ -204,9 +204,48 @@ public sealed class AssetManagerLifecycleTests {
     });
 
     [UnityTest]
-    public IEnumerator Load_ThatOutlivesItsAbandonedEntry_DestroysWhatItLoaded() => UniTask.ToCoroutine(async () => {
+    public IEnumerator Load_ThatOutlivesItsAbandonedEntry_IsCancelled() => UniTask.ToCoroutine(async () => {
         // Arrange: the only acquire is cancelled, and the entry's keep-alive runs out while the load is still going.
-        var gate = m_Loader.Gate("orphan");
+        m_Loader.Gate("abandoned");
+        using var cancellation = new CancellationTokenSource();
+        var acquire = m_Manager.AcquireAsync(new TextureKey("abandoned"), cancellation.Token);
+        // Act
+        cancellation.Cancel();
+        try {
+            await acquire;
+        } catch (OperationCanceledException) { }
+
+        // Assert
+        await WaitUntil(() => m_Loader.Cancelled.Contains("abandoned"), "the loader to see its token cancelled");
+        Assert.That(m_Manager.TryGetReferenceCount("abandoned", out _), Is.False);
+        Assert.That(m_Loader.Created("abandoned"), Is.Null, "a cancelled load should not have created anything");
+    });
+
+    [UnityTest]
+    public IEnumerator Acquire_CancelledByOneCaller_LeavesTheSharedLoadRunning() => UniTask.ToCoroutine(async () => {
+        // Arrange
+        var gate = m_Loader.Gate("shared-load");
+        using var cancellation = new CancellationTokenSource();
+        var cancelled = m_Manager.AcquireAsync(new TextureKey("shared-load"), cancellation.Token);
+        var kept = m_Manager.AcquireAsync(new TextureKey("shared-load"), CancellationToken.None);
+        // Act
+        cancellation.Cancel();
+        try {
+            await cancelled;
+        } catch (OperationCanceledException) { }
+
+        await UniTask.Delay(s_KeepAlive * 4, DelayType.Realtime);
+        gate.TrySetResult();
+        // Assert
+        using var handle = await kept;
+        Assert.That(handle.Asset != null, Is.True);
+        Assert.That(m_Loader.Cancelled, Is.Empty);
+    });
+
+    [UnityTest]
+    public IEnumerator Load_ThatIgnoresCancellationAndOutlivesItsEntry_DestroysWhatItLoaded() => UniTask.ToCoroutine(async () => {
+        // Arrange: as above, with a loader that finishes anyway.
+        var gate = m_Loader.Gate("orphan", honourCancellation: false);
         using var cancellation = new CancellationTokenSource();
         var acquire = m_Manager.AcquireAsync(new TextureKey("orphan"), cancellation.Token);
         cancellation.Cancel();
@@ -303,7 +342,16 @@ public sealed class AssetManagerLifecycleTests {
 
         public int Loads { get; private set; }
 
-        public UniTaskCompletionSource Gate(string id) => m_Gates[id] = new UniTaskCompletionSource();
+        public HashSet<string> Cancelled { get; } = new();
+
+        /// <summary>Holds the id's next load until the returned source completes; with <paramref name="honourCancellation"/>
+        /// the load stops when its token is cancelled, as the built-in loaders do.</summary>
+        public UniTaskCompletionSource Gate(string id, bool honourCancellation = true) {
+            if (!honourCancellation) m_IgnoresCancellation.Add(id);
+            return m_Gates[id] = new UniTaskCompletionSource();
+        }
+
+        private readonly HashSet<string> m_IgnoresCancellation = new();
 
         public void FailNext(string id) => m_FailNext.Add(id);
 
@@ -313,7 +361,18 @@ public sealed class AssetManagerLifecycleTests {
         public async UniTask<LoadResult<Texture2D>> LoadAsync(IAssetManager assetManager, TextureKey key, CancellationToken cancellationToken) {
             Loads++;
             if (m_FailNext.Remove(key.Id)) throw new InvalidOperationException($"Load of '{key.Id}' failed.");
-            if (m_Gates.Remove(key.Id, out var gate)) await gate.Task;
+            if (m_Gates.Remove(key.Id, out var gate)) {
+                if (m_IgnoresCancellation.Remove(key.Id)) {
+                    await gate.Task;
+                } else {
+                    try {
+                        await gate.Task.AttachExternalCancellation(cancellationToken);
+                    } catch (OperationCanceledException) {
+                        Cancelled.Add(key.Id);
+                        throw;
+                    }
+                }
+            }
 
             var texture = new Texture2D(2, 2) { name = key.Id };
             m_Created[key.Id] = texture;
