@@ -24,6 +24,14 @@ public abstract class AssetHandle : IAssetHandle {
         AssetManager.Release(AssetEntry);
     }
 
+    /// <summary>Releases the handle as the dependency of an asset its manager just disposed: if this was the last
+    /// reference, the asset goes without waiting out the keep-alive.</summary>
+    internal void DisposeWithoutKeepAlive() {
+        if (Interlocked.Exchange(ref m_Disposed, 1) == 1)
+            return;
+        AssetManager.Release(AssetEntry, keepAlive: false);
+    }
+
     protected virtual void ThrowIfDisposed() {
         if (IsDisposed) {
             throw new ObjectDisposedException($"AssetHandle for {Id}");

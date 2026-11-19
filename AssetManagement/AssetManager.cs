@@ -129,7 +129,9 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
         }
     }
 
-    internal void Release(AssetEntry entry) {
+    /// <param name="keepAlive">False when the last reference was a disposed asset's dependency: nothing can revive
+    /// the asset through it any more, so waiting out the keep-alive again would only hold its memory longer.</param>
+    internal void Release(AssetEntry entry, bool keepAlive = true) {
         var newCount = Interlocked.Decrement(ref entry.ReferenceCount);
         m_Logger.LogTrace("Release id={AssetId} refCount={RefCount}", entry.Id, newCount);
         if (newCount < 0) {
@@ -140,11 +142,11 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
         }
 
         if (newCount == 0) {
-            ScheduleDelayedDispose(entry);
+            ScheduleDelayedDispose(entry, keepAlive);
         }
     }
 
-    private void ScheduleDelayedDispose(AssetEntry entry) {
+    private void ScheduleDelayedDispose(AssetEntry entry, bool keepAlive = true) {
         CancellationTokenSource? cts;
         lock (m_Gate) {
             if (entry.Removed) {
@@ -161,13 +163,15 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
             entry.DisposeCts = cts;
         }
 
-        m_Logger.LogDebug("Dispose scheduled id={AssetId} delayMs={Delay}", entry.Id, (int)m_KeepAliveOnZeroRefs.TotalMilliseconds);
-        DelayedDisposeAsync(entry, cts).Forget();
+        m_Logger.LogDebug("Dispose scheduled id={AssetId} delayMs={Delay}", entry.Id, keepAlive ? (int)m_KeepAliveOnZeroRefs.TotalMilliseconds : 0);
+        DelayedDisposeAsync(entry, cts, keepAlive).Forget();
     }
 
-    private async UniTaskVoid DelayedDisposeAsync(AssetEntry assetEntry, CancellationTokenSource cts) {
+    private async UniTaskVoid DelayedDisposeAsync(AssetEntry assetEntry, CancellationTokenSource cts, bool keepAlive) {
         try {
-            await UniTask.Delay(m_KeepAliveOnZeroRefs, cancellationToken: cts.Token);
+            if (keepAlive) {
+                await UniTask.Delay(m_KeepAliveOnZeroRefs, cancellationToken: cts.Token);
+            }
         } catch (OperationCanceledException) {
             m_Logger.LogTrace("Dispose delay canceled (revived) id={AssetId}", assetEntry.Id);
             return; // revived
@@ -180,7 +184,11 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
     }
 
     private async UniTask DisposeEntryAsync(AssetEntry assetEntry, CancellationToken cancellationToken) {
-        // Remove from dictionary first (so re-acquire makes a new entry).
+        // Remove from dictionary first (so re-acquire makes a new entry). The asset and its dependencies are taken
+        // under the same lock a finishing load stores them under: a load that completes after this point finds the
+        // entry removed and destroys what it loaded itself (LoadCoreAsync).
+        Object? obj;
+        List<IAssetHandle>? dependencies;
         lock (m_Gate) {
             if (assetEntry.Removed) {
                 m_Logger.LogTrace("DisposeEntry: already removed id={AssetId}", assetEntry.Id);
@@ -197,14 +205,15 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
 
             assetEntry.Removed = true;
             m_Entries.Remove(assetEntry.Id);
+            obj = assetEntry.Asset;
+            assetEntry.Asset = null;
+            dependencies = assetEntry.Dependencies;
+            assetEntry.Dependencies = null;
         }
 
         m_Logger.LogDebug("Disposing asset id={AssetId}", assetEntry.Id);
-        DisposeDependencies(assetEntry);
 
-        var obj = assetEntry.Asset;
-        assetEntry.Asset = null;
-
+        // The asset goes before its dependencies: a sprite never outlives its texture.
         if (obj != null) {
             try {
                 await UniTask.SwitchToMainThread(cancellationToken);
@@ -216,25 +225,32 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
             }
         }
 
+        DisposeDependencies(assetEntry.Id, dependencies, keepAlive: false);
+
         assetEntry.DisposeCts?.Dispose();
         assetEntry.DisposeCts = null;
         m_Logger.LogDebug("Disposed asset entry id={AssetId}", assetEntry.Id);
     }
 
-    private void DisposeDependencies(AssetEntry assetEntry) {
-        // Dispose dependencies first (reverse order not strictly required but nice if there were creation-order dependencies).
-        if (assetEntry.Dependencies == null) return;
+    /// <param name="keepAlive">Whether a dependency of this manager whose last reference this was waits out the
+    /// keep-alive. False for an asset disposed after its own keep-alive: it was the dependency's only way back.</param>
+    private void DisposeDependencies(string id, List<IAssetHandle>? dependencies, bool keepAlive) {
+        if (dependencies == null || dependencies.Count == 0) return;
 
-        m_Logger.LogTrace("Disposing {DepCount} dependencies for id={AssetId}", assetEntry.Dependencies.Count, assetEntry.Id);
-        for (var i = assetEntry.Dependencies.Count - 1; i >= 0; i--) {
+        m_Logger.LogTrace("Disposing {DepCount} dependencies for id={AssetId}", dependencies.Count, id);
+        for (var i = dependencies.Count - 1; i >= 0; i--) {
             try {
-                assetEntry.Dependencies[i].Dispose();
+                if (!keepAlive && dependencies[i] is AssetHandle handle && ReferenceEquals(handle.AssetManager, this)) {
+                    handle.DisposeWithoutKeepAlive();
+                } else {
+                    dependencies[i].Dispose();
+                }
             } catch (Exception ex) {
-                m_Logger.LogError(ex, "Error disposing dependency of asset '{EntryId}'.", assetEntry.Id);
+                m_Logger.LogError(ex, "Error disposing dependency of asset '{EntryId}'.", id);
             }
         }
 
-        assetEntry.Dependencies.Clear();
+        dependencies.Clear();
     }
 
     private async UniTaskVoid LoadCoreAsync(AssetEntry assetEntry, ILoaderAdapter loaderAdapter, object key, CancellationToken cancellationToken) {
@@ -246,10 +262,26 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
                 throw new InvalidOperationException($"Loader returned null asset for '{assetEntry.Id}'.");
             }
 
-            assetEntry.Asset = asset;
-            assetEntry.Dependencies = dependencies;
+            bool orphaned;
+            lock (m_Gate) {
+                // Every reference was released and the keep-alive ran out while this was loading: the entry is gone
+                // and nothing will ever dispose what it loaded, so it goes now.
+                orphaned = assetEntry.Removed;
+                if (!orphaned) {
+                    assetEntry.Asset = asset;
+                    assetEntry.Dependencies = dependencies;
+                }
+            }
 
             assetEntry.LoadTcs.TrySetResult(true);
+
+            if (orphaned) {
+                m_Logger.LogDebug("Load completed after its entry was disposed; destroying it id={AssetId}", assetEntry.Id);
+                await UniTask.SwitchToMainThread();
+                asset.DestroyObject();
+                DisposeDependencies(assetEntry.Id, dependencies, keepAlive: false);
+                return;
+            }
 
             // If we were released back to zero while loading, schedule disposal.
             lock (m_Gate) {
@@ -262,13 +294,31 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
             sw.Stop();
             m_Logger.LogDebug("Load success id={AssetId} elapsedMs={Elapsed} deps={DepCount} assetType={AssetType}", assetEntry.Id, (int)sw.Elapsed.TotalMilliseconds, dependencies.Count, asset.GetType().Name);
         } catch (OperationCanceledException oce) {
+            Forget(assetEntry);
             assetEntry.LoadTcs.TrySetCanceled(oce.CancellationToken);
             sw.Stop();
             m_Logger.LogDebug("Load canceled id={AssetId} elapsedMs={Elapsed}", assetEntry.Id, (int)sw.Elapsed.TotalMilliseconds);
         } catch (Exception ex) {
+            Forget(assetEntry);
             assetEntry.LoadTcs.TrySetException(ex);
             sw.Stop();
             m_Logger.LogError(ex, "Load failed id={AssetId} elapsedMs={Elapsed}", assetEntry.Id, (int)sw.Elapsed.TotalMilliseconds);
+        }
+    }
+
+    // A failed load leaves nothing to keep alive: the next acquire of the id loads again instead of rethrowing for the
+    // keep-alive. Removed before the waiters see the failure, so a waiter that retries gets a fresh entry.
+    private void Forget(AssetEntry assetEntry) {
+        lock (m_Gate) {
+            if (assetEntry.Removed) return;
+            assetEntry.Removed = true;
+            if (m_Entries.TryGetValue(assetEntry.Id, out var current) && ReferenceEquals(current, assetEntry)) {
+                m_Entries.Remove(assetEntry.Id);
+            }
+
+            assetEntry.DisposeCts?.Cancel();
+            assetEntry.DisposeCts?.Dispose();
+            assetEntry.DisposeCts = null;
         }
     }
 
@@ -332,7 +382,8 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
 
         var assets = new List<(string Id, Object Asset)>(snapshot.Count);
         foreach (var entry in snapshot) {
-            DisposeDependencies(entry);
+            DisposeDependencies(entry.Id, entry.Dependencies, keepAlive: true);
+            entry.Dependencies = null;
             var asset = entry.Asset;
             entry.Asset = null;
             if (asset is not null) assets.Add((entry.Id, asset));
