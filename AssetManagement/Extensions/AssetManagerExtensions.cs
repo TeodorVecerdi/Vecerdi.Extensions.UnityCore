@@ -19,7 +19,9 @@ public static class AssetManagerExtensions {
         }
 
         public async UniTask<AssetHandle<Sprite>> LoadSpriteAsync(string filePath, Rect? rect = null, Vector2? pivot = null, float pixelsPerUnit = 100.0f, uint extrude = 0, SpriteMeshType meshType = SpriteMeshType.FullRect, Vector4 border = default, CancellationToken cancellationToken = default) {
-            using var textureHandle = await assetManager.LoadTextureAsync(filePath, cancellationToken);
+            // Clamped: a sprite is drawn edge to edge, and with Repeat bilinear filtering blends each edge's outer half
+            // texel with the opposite edge, a visible line once the texture is about as large as it is drawn.
+            using var textureHandle = await assetManager.LoadTextureAsync(filePath, wrapMode: TextureWrapMode.Clamp, cancellationToken: cancellationToken);
 
             rect ??= new Rect(0, 0, textureHandle.Asset.width, textureHandle.Asset.height);
             pivot ??= new Vector2(0.5f, 0.5f);
