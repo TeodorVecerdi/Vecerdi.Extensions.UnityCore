@@ -6,6 +6,10 @@ using NotNullAttribute = System.Diagnostics.CodeAnalysis.NotNullAttribute;
 using DoesNotReturnAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute;
 using DoesNotReturnIfAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnIfAttribute;
 
+// The BCL has all of these since .NET 8, and a type's own static members win over extension members, so there they
+// would never be called. That includes the overloads it lacks: ThrowIfNull(object) also takes a T, and a boxed IntPtr,
+// which is never null.
+#if !NET8_0_OR_GREATER
 // ReSharper disable once CheckNamespace
 namespace System;
 
@@ -536,3 +540,4 @@ public static class ThrowHelpers {
 
 #endregion
 }
+#endif
