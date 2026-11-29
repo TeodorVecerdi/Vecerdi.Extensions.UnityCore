@@ -84,9 +84,7 @@ public sealed class InMemoryCache<TKey, TValue>(TimeSpan timeToLive) where TKey 
     /// <param name="valueFactory">A function to create the value if not cached or expired.</param>
     /// <returns>The cached or newly created value.</returns>
     public TValue GetOrAdd(TKey key, Func<TKey, TValue> valueFactory) {
-        if (valueFactory == null) {
-            throw new ArgumentNullException(nameof(valueFactory));
-        }
+        ArgumentNullException.ThrowIfNull(valueFactory);
 
         lock (m_Lock) {
             if (m_Cache.TryGetValue(key, out var entry)) {
@@ -125,9 +123,7 @@ public sealed class InMemoryCache<TKey, TValue>(TimeSpan timeToLive) where TKey 
     /// <param name="keys">The cache keys to remove.</param>
     /// <returns>The number of items that were removed.</returns>
     public int Evict(IEnumerable<TKey> keys) {
-        if (keys == null) {
-            throw new ArgumentNullException(nameof(keys));
-        }
+        ArgumentNullException.ThrowIfNull(keys);
 
         lock (m_Lock) {
             var count = 0;

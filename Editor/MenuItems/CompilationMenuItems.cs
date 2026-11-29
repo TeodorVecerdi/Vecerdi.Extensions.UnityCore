@@ -32,7 +32,7 @@ internal static class CompilationMenuItems {
     }
 
     private static void ProcessAssemblyDefinition(AssemblyDefinitionAsset assemblyDefinition, CompilationConfiguration compilationConfiguration) {
-        var jsonElement = JsonDocument.Parse(assemblyDefinition.text).RootElement;
+        var jsonElement = JsonElement.Parse(assemblyDefinition.text);
         var name = jsonElement.GetProperty("name").GetString();
         if (string.IsNullOrEmpty(name)) {
             Debug.LogError("Assembly Definition is missing the 'name' property");

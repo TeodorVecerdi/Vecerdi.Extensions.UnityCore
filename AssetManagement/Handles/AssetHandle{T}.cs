@@ -44,8 +44,10 @@ public sealed class AssetHandle<T> : AssetHandle, IEquatable<AssetHandle<T>> whe
     }
 
     protected override void ThrowIfDisposed() {
+#pragma warning disable CA1513
         if (IsDisposed) {
             throw new ObjectDisposedException($"AssetHandle<{typeof(T).Name}> for {Id}");
         }
+#pragma warning restore CA1513
     }
 }

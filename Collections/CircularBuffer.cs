@@ -85,7 +85,7 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     /// Adds the elements of the specified collection to the back of the <see cref="CircularBuffer{T}" />.
     /// </summary>
     /// <param name="items">The collection whose elements should be added to the end of the <see cref="CircularBuffer{T}" />.</param>
-    /// <exception cref="T:System.ArgumentNullException"><paramref name="items" /> is <see langword="null" />.</exception>
+    /// <exception cref="System.ArgumentNullException"><paramref name="items" /> is <see langword="null" />.</exception>
     public void PushBack(T[] items) {
         ArgumentNullException.ThrowIfNull(items);
 
@@ -171,8 +171,8 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     /// This method is not supported.
     /// </summary>
     /// <param name="item">The object to remove from the <see cref="CircularBuffer{T}" />.</param>
-    /// <exception cref="T:System.NotSupportedException">This method is not supported.</exception>
-    /// <returns>This method always throws a <see cref="T:System.NotSupportedException" />.</returns>
+    /// <exception cref="System.NotSupportedException">This method is not supported.</exception>
+    /// <returns>This method always throws a <see cref="System.NotSupportedException" />.</returns>
     [DoesNotReturn]
     bool ICollection<T>.Remove(T item) => throw new NotSupportedException();
 
@@ -212,7 +212,7 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     /// Adds the elements of the specified collection to the back of the <see cref="CircularBuffer{T}" />.
     /// </summary>
     /// <param name="items">The collection whose elements should be added to the end of the <see cref="CircularBuffer{T}" />.</param>
-    /// <exception cref="T:System.ArgumentNullException"><paramref name="items" /> is <see langword="null" />.</exception>
+    /// <exception cref="System.ArgumentNullException"><paramref name="items" /> is <see langword="null" />.</exception>
     public void AddRange(IEnumerable<T> items) {
         ArgumentNullException.ThrowIfNull(items);
 
@@ -256,14 +256,14 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     }
 
     /// <summary>
-    /// Copies the elements of the <see cref="CircularBuffer{T}" /> to an <see cref="T:System.Array" />,
-    /// starting at a particular <see cref="T:System.Array" /> index.
+    /// Copies the elements of the <see cref="CircularBuffer{T}" /> to an <see cref="System.Array" />,
+    /// starting at a particular <see cref="System.Array" /> index.
     /// </summary>
-    /// <param name="array">The one-dimensional <see cref="T:System.Array" /> that is the destination of the elements copied from <see cref="CircularBuffer{T}" />. The <see cref="T:System.Array" /> must have zero-based indexing.</param>
+    /// <param name="array">The one-dimensional <see cref="System.Array" /> that is the destination of the elements copied from <see cref="CircularBuffer{T}" />. The <see cref="System.Array" /> must have zero-based indexing.</param>
     /// <param name="arrayIndex">The zero-based index in <paramref name="array" /> at which copying begins.</param>
-    /// <exception cref="T:System.ArgumentNullException"><paramref name="array" /> is <see langword="null" />.</exception>
-    /// <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="arrayIndex" /> is less than 0.</exception>
-    /// <exception cref="T:System.ArgumentException">The number of elements in the source <see cref="CircularBuffer{T}" /> is greater than the available space from <paramref name="arrayIndex" /> to the end of the destination <paramref name="array" />.</exception>
+    /// <exception cref="System.ArgumentNullException"><paramref name="array" /> is <see langword="null" />.</exception>
+    /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="arrayIndex" /> is less than 0.</exception>
+    /// <exception cref="System.ArgumentException">The number of elements in the source <see cref="CircularBuffer{T}" /> is greater than the available space from <paramref name="arrayIndex" /> to the end of the destination <paramref name="array" />.</exception>
     public void CopyTo(T[] array, int arrayIndex) {
         ArgumentNullException.ThrowIfNull(array);
         ArgumentOutOfRangeException.ThrowIfLessThan(arrayIndex, 0);
@@ -395,10 +395,9 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     public struct Enumerator : IEnumerator<T> {
         private readonly Memory<T> m_Front;
         private readonly Memory<T> m_Back;
+        private readonly int m_End;
 
         private int m_Index;
-        private int m_End;
-
         private Memory<T> m_CurrentSegment;
         private int m_CurrentIndex;
 

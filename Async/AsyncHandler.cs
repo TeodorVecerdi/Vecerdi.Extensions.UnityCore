@@ -13,7 +13,7 @@ public sealed class AsyncHandler {
         m_Cts?.Cancel();
     }
 
-    public class Scope : IDisposable {
+    public sealed class Scope : IDisposable {
         public CancellationToken Token => m_LinkedCts.Token;
 
         public void Cancel() => m_AnimationCts.Cancel();

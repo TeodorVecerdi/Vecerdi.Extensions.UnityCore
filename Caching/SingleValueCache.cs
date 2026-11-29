@@ -86,9 +86,7 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
     /// <param name="valueFactory">A function to create the value if not cached or expired.</param>
     /// <returns>The cached or newly created value.</returns>
     public TValue GetOrSet(Func<TValue> valueFactory) {
-        if (valueFactory == null) {
-            throw new ArgumentNullException(nameof(valueFactory));
-        }
+        ArgumentNullException.ThrowIfNull(valueFactory);
 
         lock (m_Lock) {
             if (m_Entry is { } entry && !IsExpired(entry)) {
@@ -112,9 +110,7 @@ public sealed class SingleValueCache<TValue>(TimeSpan timeToLive) {
     /// <param name="valueFactory">An async function to create the value if not cached or expired.</param>
     /// <returns>The cached or newly created value.</returns>
     public async UniTask<TValue> GetOrSetAsync(Func<UniTask<TValue>> valueFactory) {
-        if (valueFactory == null) {
-            throw new ArgumentNullException(nameof(valueFactory));
-        }
+        ArgumentNullException.ThrowIfNull(valueFactory);
 
         // Fast path: check cache without async
         lock (m_Lock) {

@@ -18,7 +18,7 @@ public record Error(
         builder.Append(", Level = ");
         builder.Append(Level.ToString());
         builder.Append(", Code = ");
-        builder.Append(Code.ToString());
+        builder.Append(Code);
         builder.Append(", Timestamp = ");
         builder.Append(Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture));
         return true;

@@ -58,7 +58,7 @@ public sealed class CompilationConfiguration : ScriptableObject {
         }
 
         foreach (var prefix in m_FirstPartyPrefixes) {
-            if (assemblyName.StartsWith(prefix)) {
+            if (assemblyName.StartsWith(prefix, StringComparison.Ordinal)) {
                 return true;
             }
         }
