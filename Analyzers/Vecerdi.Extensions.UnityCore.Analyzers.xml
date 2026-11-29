@@ -4,5 +4,56 @@
         <name>Vecerdi.Extensions.UnityCore.Analyzers</name>
     </assembly>
     <members>
+        <member name="T:Vecerdi.Extensions.UnityCore.Analyzers.OrNullSuppressor">
+            <summary>
+            Suppresses the Unity analyzers' null-semantics rules when the Unity object is the result of UnityCore's
+            <c>ObjectExtensions.OrNull</c>, which turns a destroyed object into a real null: UNT0029 (<c>is null</c>),
+            UNT0007 (<c>??</c>), UNT0008 (<c>?.</c>) and UNT0023 (<c>??=</c>).
+            </summary>
+        </member>
+        <member name="M:Vecerdi.Extensions.UnityCore.Analyzers.OrNullSuppressor.NullSemanticsOperand(Microsoft.CodeAnalysis.SyntaxNode)">
+            <summary>The operand whose null semantics the enclosing <c>is</c>, <c>??</c>, <c>?.</c> or <c>??=</c> relies on.</summary>
+        </member>
+        <member name="T:Vecerdi.Extensions.UnityCore.Analyzers.SerializedFieldAutoPropertySuppressor">
+            <summary>
+            Suppresses IDE0032 (use auto property) when the backing field is <c>[SerializeField]</c> or
+            <c>[SerializeReference]</c>: Unity would serialize the auto-property's backing field under a different name, so
+            existing data would be lost.
+            </summary>
+        </member>
+        <member name="M:Vecerdi.Extensions.UnityCore.Analyzers.SerializedFieldAutoPropertySuppressor.InvolvesSerializedField(Microsoft.CodeAnalysis.SemanticModel,Microsoft.CodeAnalysis.SyntaxNode,System.Threading.CancellationToken)">
+            <summary>
+            Whether the node declares a serialized field, or is a property that reads one (the diagnostic may sit on either).
+            </summary>
+        </member>
+        <member name="T:Vecerdi.Extensions.UnityCore.Analyzers.ShowInInspectorSuppressor">
+            <summary>
+            Suppresses CA1822 (mark members as static), IDE0044 (make field readonly) and CA1823 (unused field) on members
+            marked with Odin's <c>[ShowInInspector]</c>: Odin reads and edits them, and sorts static members after instance ones.
+            The attribute is matched by name, so UnityCore takes no dependency on Odin.
+            </summary>
+        </member>
+        <member name="T:Vecerdi.Extensions.UnityCore.Analyzers.SuppressionHelpers">
+            <summary>
+            Shared pieces of the suppressors. They look at every source location a diagnostic carries, primary and additional,
+            so they don't depend on exactly which node the suppressed analyzer reports on.
+            </summary>
+        </member>
+        <member name="M:Vecerdi.Extensions.UnityCore.Analyzers.SuppressionHelpers.IsUnityObject(Microsoft.CodeAnalysis.ITypeSymbol)">
+            <summary>Whether <paramref name="type"/> is <c>UnityEngine.Object</c> or derives from it.</summary>
+        </member>
+        <member name="M:Vecerdi.Extensions.UnityCore.Analyzers.SuppressionHelpers.DeclaredMember(Microsoft.CodeAnalysis.SemanticModel,Microsoft.CodeAnalysis.SyntaxNode,System.Threading.CancellationToken)">
+            <summary>The field, property, method or event declared at or around <paramref name="node"/>.</summary>
+        </member>
+        <member name="T:Vecerdi.Extensions.UnityCore.Analyzers.UnityObjectNullCheckSuppressor">
+            <summary>
+            Suppresses CA1510 (use <c>ArgumentNullException.ThrowIfNull</c>) on <c>if (x == null) throw …</c> when <c>x</c> is a
+            <c>UnityEngine.Object</c>: Unity's <c>==</c> also catches a destroyed object, which <c>ThrowIfNull</c> would let
+            through. A check written as <c>x is null</c> already ignores destroyed objects, so CA1510 stays on it.
+            </summary>
+        </member>
+        <member name="M:Vecerdi.Extensions.UnityCore.Analyzers.UnityObjectNullCheckSuppressor.EqualityNullCheckOperand(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax)">
+            <summary>The operand of <c>operand == null</c> or <c>null == operand</c>.</summary>
+        </member>
     </members>
 </doc>

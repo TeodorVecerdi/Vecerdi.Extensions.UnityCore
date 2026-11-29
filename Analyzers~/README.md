@@ -7,6 +7,13 @@ UnityCore and every assembly that references it.
 - **`[Subscribable]` generator:** a public, settable `ISubscribable<…>` property for each `[Subscribable]` field
   (`SubscribableAttribute` lives in UnityCore).
 - **Make-partial code fix** for classes that use `[Subscribable]` but are not `partial`.
+- **Suppressors** for rules that don't understand Unity, mostly the SDK's analyzers, which Rider's SDK-style IDE
+  projects run:
+  - CA1510 (`ThrowIfNull`) on `x == null` checks of a `UnityEngine.Object`, which also catch destroyed objects.
+  - IDE0032 (auto-property) when the field is `[SerializeField]` or `[SerializeReference]`.
+  - UNT0029, UNT0007, UNT0008 and UNT0023 (Microsoft.Unity.Analyzers' null-semantics rules) when the Unity object comes
+    from `ObjectExtensions.OrNull()`, which already turns a destroyed object into a real null.
+  - CA1822, IDE0044 and CA1823 on members marked with Odin's `[ShowInInspector]`, matched by name.
 
 Build and test from `src/`:
 
