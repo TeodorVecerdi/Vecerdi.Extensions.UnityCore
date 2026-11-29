@@ -59,35 +59,35 @@ public static class EnumerableAsyncExtensions {
         return (await source).OrderByDescending(keySelector);
     }
 
-    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this UniTask<IEnumerable<TValue>> source, Func<TValue, TKey> keySelector) {
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this UniTask<IEnumerable<TValue>> source, Func<TValue, TKey> keySelector) where TKey : notnull {
         return (await source).ToDictionary(keySelector);
     }
 
-    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this UniTask<List<TValue>> source, Func<TValue, TKey> keySelector) {
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this UniTask<List<TValue>> source, Func<TValue, TKey> keySelector) where TKey : notnull {
         return (await source).ToDictionary(keySelector);
     }
 
-    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this UniTask<IEnumerable<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) {
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this UniTask<IEnumerable<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) where TKey : notnull {
         return (await source).ToDictionary(keySelector, elementSelector);
     }
 
-    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this UniTask<List<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) {
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this UniTask<List<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) where TKey : notnull {
         return (await source).ToDictionary(keySelector, elementSelector);
     }
 
-    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this Task<IEnumerable<TValue>> source, Func<TValue, TKey> keySelector) {
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this Task<IEnumerable<TValue>> source, Func<TValue, TKey> keySelector) where TKey : notnull {
         return (await source).ToDictionary(keySelector);
     }
 
-    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this Task<List<TValue>> source, Func<TValue, TKey> keySelector) {
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TKey, TValue>(this Task<List<TValue>> source, Func<TValue, TKey> keySelector) where TKey : notnull {
         return (await source).ToDictionary(keySelector);
     }
 
-    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this Task<IEnumerable<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) {
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this Task<IEnumerable<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) where TKey : notnull {
         return (await source).ToDictionary(keySelector, elementSelector);
     }
 
-    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this Task<List<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) {
+    public static async UniTask<Dictionary<TKey, TValue>> ToDictionaryAsync<TSource, TKey, TValue>(this Task<List<TSource>> source, Func<TSource, TKey> keySelector, Func<TSource, TValue> elementSelector) where TKey : notnull {
         return (await source).ToDictionary(keySelector, elementSelector);
     }
 }
