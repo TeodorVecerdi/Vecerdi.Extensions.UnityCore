@@ -33,8 +33,10 @@ public abstract class AssetHandle : IAssetHandle {
     }
 
     protected virtual void ThrowIfDisposed() {
+#pragma warning disable CA1513
         if (IsDisposed) {
             throw new ObjectDisposedException($"AssetHandle for {Id}");
         }
+#pragma warning restore CA1513
     }
 }

@@ -117,10 +117,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
     internal void Retain(AssetEntry entry) {
         // Called by handle.Clone/Retain. Also cancels pending disposal.
         lock (m_Gate) {
-            if (entry.Removed) {
-                throw new ObjectDisposedException($"Entry {entry.Id} removed.");
-            }
-
+            ObjectDisposedException.ThrowIf(entry.Removed, entry);
             var hadPendingDispose = entry.DisposeCts != null;
             entry.DisposeCts?.Cancel();
             entry.DisposeCts?.Dispose();
@@ -281,7 +278,8 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
 
             if (orphaned) {
                 m_Logger.LogDebug("Load completed after its entry was disposed; destroying it id={AssetId}", assetEntry.Id);
-                await UniTask.SwitchToMainThread();
+                // Not cancellationToken: disposing the entry cancels it, and this cleanup has to run regardless.
+                await UniTask.SwitchToMainThread(CancellationToken.None);
                 asset.DestroyObject();
                 DisposeDependencies(assetEntry.Id, dependencies, keepAlive: false);
                 return;
@@ -327,8 +325,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
         try {
             loadCts.Cancel();
             m_Logger.LogDebug("Cancelled the load of a disposed entry id={AssetId}", id);
-        } catch (ObjectDisposedException) {
-        } catch (Exception ex) {
+        } catch (ObjectDisposedException) { } catch (Exception ex) {
             m_Logger.LogError(ex, "Error cancelling the load of '{EntryId}'.", id);
         }
     }
