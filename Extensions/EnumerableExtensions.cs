@@ -24,11 +24,14 @@ public static class EnumerableExtensions {
         throw new InvalidOperationException($"No element of type {typeof(T)} found in the source collection.");
     }
 
+    // The BCL has this since .NET 9, and the two are ambiguous where both are visible.
+#if !NET9_0_OR_GREATER
     public static IEnumerable<(int Index, TSource Item)> Index<TSource>(this IEnumerable<TSource> source) {
         // ReSharper disable PossibleMultipleEnumeration
         return IsEmptyArray(source) ? (IEnumerable<(int, TSource)>)[] : IndexIterator(source);
         // ReSharper restore PossibleMultipleEnumeration
     }
+#endif
 
     public static IEnumerable<T> AppendIfNotNull<T>(this IEnumerable<T> source, T? item) {
         return item is not null ? source.Append(item) : source;
@@ -40,6 +43,8 @@ public static class EnumerableExtensions {
         }
     }
 
+    // The BCL has this since .NET 6, and the two are ambiguous where both are visible.
+#if !NET6_0_OR_GREATER
     public static IEnumerable<TSource> DistinctBy<TSource, TKey>(this IEnumerable<TSource> source, Func<TSource, TKey> keySelector, IEqualityComparer<TKey>? comparer = null) {
         if (source == null) throw new ArgumentNullException(nameof(source));
         if (keySelector == null) throw new ArgumentNullException(nameof(keySelector));
@@ -137,7 +142,10 @@ public static class EnumerableExtensions {
 
         return value;
     }
+#endif
 
+    // Helper for DistinctBy, which the BCL has since .NET 6.
+#if !NET6_0_OR_GREATER
     private static IEnumerable<TSource> DistinctByIterator<TSource, TKey>(IEnumerable<TSource> source, Func<TSource, TKey> keySelector, IEqualityComparer<TKey>? comparer) {
         var set = new HashSet<TKey>(comparer);
         foreach (var element in source) {
@@ -146,7 +154,10 @@ public static class EnumerableExtensions {
             }
         }
     }
+#endif
 
+    // Helpers for Index, which the BCL has since .NET 9.
+#if !NET9_0_OR_GREATER
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsEmptyArray<TSource>(IEnumerable<TSource> source) {
         return source is TSource[] { Length: 0 };
@@ -160,4 +171,5 @@ public static class EnumerableExtensions {
             yield return (index, item);
         }
     }
+#endif
 }

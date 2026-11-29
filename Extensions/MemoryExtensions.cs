@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
 
+// Span Split and SplitAny, ported from .NET 9, where the BCL has them; the two are ambiguous where both are visible.
+#if !NET9_0_OR_GREATER
 namespace Vecerdi.Extensions.UnityCore.Extensions;
 
 public static class MemoryExtensions {
@@ -158,3 +160,4 @@ public static class MemoryExtensions {
         EmptySequence,
     }
 }
+#endif

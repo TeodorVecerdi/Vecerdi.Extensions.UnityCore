@@ -25,6 +25,8 @@ public sealed class EnumerableExtensionsTests {
         Assert.Throws<InvalidOperationException>(() => values.FirstOfType<DateTime>());
     }
 
+    // Tests UnityCore's Index, which only exists before .NET 9.
+#if !NET9_0_OR_GREATER
     [Test]
     public void Index_WithEmptyArrayAndEmptyList_ReturnsEmptySequence() {
         Assert.That(Array.Empty<int>().Index(), Is.Empty);
@@ -37,6 +39,7 @@ public sealed class EnumerableExtensionsTests {
 
         Assert.That(indexed, Is.EqualTo(new[] { (0, "a"), (1, "b"), (2, "c") }));
     }
+#endif
 
     [Test]
     public void AppendIfNotNull_WithNullItem_ReturnsOriginalSequence() {
@@ -56,6 +59,8 @@ public sealed class EnumerableExtensionsTests {
         Assert.That(result, Is.EqualTo(new int?[] { 1, 2, 3 }));
     }
 
+    // Tests UnityCore's DistinctBy, which only exists before .NET 6.
+#if !NET6_0_OR_GREATER
     [Test]
     public void DistinctBy_WithDuplicateKeys_ReturnsFirstElementPerKey() {
         var values = new[] {
@@ -74,6 +79,7 @@ public sealed class EnumerableExtensionsTests {
         Assert.Throws<ArgumentNullException>(() => EnumerableExtensions.DistinctBy<Person, int>(null!, static person => person.Id));
         Assert.Throws<ArgumentNullException>(() => EnumerableExtensions.DistinctBy<Person, int>(new[] { new Person("a", 1) }, null!));
     }
+#endif
 
     private sealed record Person(string Name, int Id);
 }
