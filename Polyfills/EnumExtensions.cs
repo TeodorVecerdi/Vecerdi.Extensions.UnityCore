@@ -1,3 +1,6 @@
+// The BCL has both since .NET 5, and a type's own static members win over extension members, so there they would
+// never be called.
+#if !NET5_0_OR_GREATER
 // ReSharper disable once CheckNamespace
 
 namespace System;
@@ -35,3 +38,4 @@ public static class EnumExtensions {
         }
     }
 }
+#endif
