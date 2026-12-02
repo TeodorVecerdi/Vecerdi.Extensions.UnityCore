@@ -76,8 +76,8 @@ public sealed class EnumerableExtensionsTests {
 
     [Test]
     public void DistinctBy_WithNullArguments_ThrowsImmediately() {
-        Assert.Throws<ArgumentNullException>(() => EnumerableExtensions.DistinctBy<Person, int>(null!, static person => person.Id));
-        Assert.Throws<ArgumentNullException>(() => EnumerableExtensions.DistinctBy<Person, int>(new[] { new Person("a", 1) }, null!));
+        Assert.Throws<ArgumentNullException>(() => EnumerablePolyfills.DistinctBy<Person, int>(null!, static person => person.Id));
+        Assert.Throws<ArgumentNullException>(() => EnumerablePolyfills.DistinctBy<Person, int>([new Person("a", 1)], null!));
     }
 #endif
 
