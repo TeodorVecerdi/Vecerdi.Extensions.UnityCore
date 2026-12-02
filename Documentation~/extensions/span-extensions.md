@@ -4,14 +4,15 @@ description: Zero-allocation span splitting — Split and SplitAny over ReadOnly
 order: 3
 tags: [extensions, spans]
 sources:
-  - Extensions/MemoryExtensions.cs
+  - Core/Polyfills/MemoryExtensionsPolyfills.cs
 ---
 
 # Span extensions
 
-`MemoryExtensions` (in `Vecerdi.Extensions.UnityCore.Extensions`) adds splitting to
-`ReadOnlySpan<T>`, mirroring the span-split API shape of modern .NET, which Unity's runtime
-profile does not provide. Splitting a span this way allocates nothing: no substrings, no arrays,
+`MemoryExtensionsPolyfills` adds splitting to `ReadOnlySpan<T>`, mirroring the span-split API of
+modern .NET, which Unity's runtime profile does not provide. It is declared in namespace
+`System`, where the real methods live, so there is nothing to import — it is one of the
+package's [polyfills](../utilities/polyfills.md). Splitting a span this way allocates nothing: no substrings, no arrays,
 no iterator objects — just index arithmetic over the original memory. Reach for it in hot paths
 that would otherwise call `string.Split`, such as per-frame parsing or processing large text.
 
@@ -34,8 +35,6 @@ you slice the original span yourself. That keeps the enumerator free of lifetime
 lets you index into the source however you like:
 
 ```csharp
-using Vecerdi.Extensions.UnityCore.Extensions;
-
 ReadOnlySpan<char> line = "movie;2019;en".AsSpan();
 
 foreach (var range in line.Split(';')) {

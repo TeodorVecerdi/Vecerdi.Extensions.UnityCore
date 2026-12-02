@@ -14,7 +14,7 @@ you ask it to track something new. It is the standard way controllers handle re-
 work: type a new character in a search box, navigate to a new page, request a new load — the
 previous run's `CancellationToken` is cancelled and the new run gets a fresh one.
 
-[Delayed and throttled calls](delayed-and-throttled-calls.md) are two small structs built directly
+[Delayed and throttled calls](delayed-and-throttled-calls.md) are two small classes built directly
 on `AsyncHandler`: `DelayedCall` reschedules a pending action (debouncing), `ThrottledCall` limits
 how often an action fires (throttling scroll handlers, seek events). Both hide their `AsyncHandler`
 and cancellation plumbing behind a couple of methods.
@@ -29,7 +29,7 @@ variants, plus null-checking helpers for `UniTask<T?>`, so you can chain a trans
 | Article | What it covers |
 |---|---|
 | [AsyncHandler](async-handler.md) | Latest-wins cancellation scopes: `Create`, linked tokens, `Scope` disposal, the controller-field pattern |
-| [Delayed and throttled calls](delayed-and-throttled-calls.md) | `DelayedCall` and `ThrottledCall`, the two structs built on `AsyncHandler` |
+| [Delayed and throttled calls](delayed-and-throttled-calls.md) | `DelayedCall` and `ThrottledCall`, the two helpers built on `AsyncHandler` |
 | [Awaited LINQ](async-linq.md) | `SelectAsync`/`WhereAsync`/`OrderByAsync`/`ToDictionaryAsync` and null-checking over `UniTask` |
 
 ## Types at a glance

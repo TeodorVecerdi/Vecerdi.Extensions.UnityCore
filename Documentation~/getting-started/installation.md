@@ -13,19 +13,36 @@ sources:
   - OptionalValue.cs
   - AssetManagement/AssetManager.cs
   - AssetManagement/Extensions/AssetManagementServiceCollectionExtensions.cs
-  - Attributes/JetBrainsAnnotations.cs
+  - Core/Polyfills/JetBrainsAnnotations.cs
   - GlobalUsings.cs
+  - Core/Vecerdi.Extensions.Core.asmdef
 ---
 
 # Installation
 
 Vecerdi.Extensions.UnityCore is not published to any package registry and has no `package.json` —
 it isn't a UPM package. It lives embedded in a project under `Assets/`, as a plain folder with
-its own assembly definitions: `Vecerdi.Extensions.UnityCore.asmdef` for the runtime code, plus an
-`Editor/` and a `Tests/` folder each with their own asmdef. A common setup embeds it as a git
+its own assembly definitions: `Vecerdi.Extensions.UnityCore.asmdef` for the runtime code, a
+`Core/` folder with `Vecerdi.Extensions.Core.asmdef` for the part of it that needs nothing from
+the engine, plus an `Editor/` and a `Tests/` folder each with their own asmdef. A common setup embeds it as a git
 submodule at a path like `Assets/Scripts/Vecerdi.Extensions.UnityCore`. "Installing" the package
 means adding this folder to a project — as a submodule, a subtree, or a plain copy — and
-satisfying the dependencies below so the two asmdefs actually compile.
+satisfying the dependencies below so the asmdefs actually compile.
+
+## Two runtime assemblies
+
+The runtime code is split in two by what it may reference:
+
+| Assembly | Folder | Holds |
+|---|---|---|
+| `Vecerdi.Extensions.Core` | `Core/` | Everything that needs neither the engine nor UniTask: the error types, events and `Notifiable<T>`, collections, caches, random, the polyfills, text and string helpers, `AsyncHandler` with `DelayedCall` and `ThrottledCall`, the static loggers. It sets `noEngineReferences`. |
+| `Vecerdi.Extensions.UnityCore` | the package root | Everything else: asset management, the `UniTask` helpers, Unity extensions and attributes. It references Core. |
+
+The split is about what an assembly can build against, not about what the code is: the
+namespaces are `Vecerdi.Extensions.UnityCore.*` in both, so a type keeps its `using` whichever
+side it is on. An assembly of yours that must not reference the engine references
+`Vecerdi.Extensions.Core` alone; one that uses types from both references both, since Unity does
+not pass a reference on to the assemblies that depend on it.
 
 > [!NOTE]
 > There is no installer, no menu item, and no version to pick from a registry. Whatever is
@@ -49,7 +66,7 @@ assemblies, or vendored source) rather than UPM packages with their own assembly
 |---|---|---|
 | Odin Inspector (`Sirenix.*`) | [`ObjectExtensions`](../extensions/object-extensions.md), `OptionalValue<T>` | Precompiled DLLs (`Sirenix.Utilities.dll`, `Sirenix.OdinInspector.Editor.dll`, and others) under `Assets/External/Plugins/Sirenix/Assemblies/` — a third-party asset, not a UPM package |
 | `Microsoft.Extensions.Logging.Abstractions` / `Microsoft.Extensions.DependencyInjection.Abstractions` | [Asset management](../asset-management/README.md): `AssetManager`'s logging and the `AddAssetManager` registration | **Not an external dependency** — Unity ships both with the editor (`BCLExtensions`, 6000.6 and later) and references them in every assembly; no NuGet package is needed |
-| `JetBrains.Annotations` | Nullability and usage attributes across the package | **Not an external dependency** — vendored directly inside the package at `Attributes/JetBrainsAnnotations.cs` |
+| `JetBrains.Annotations` | Nullability and usage attributes across the package | **Not an external dependency** — vendored directly inside the package at `Core/Polyfills/JetBrainsAnnotations.cs` |
 
 > [!WARNING]
 > Odin Inspector is a paid third-party asset. It is not bundled with the package and not
@@ -101,13 +118,15 @@ package's own [polyfills](../utilities/polyfills.md) cover what PolySharp doesn'
 (labeled `RoslynAnalyzer` in its `.meta`) and its source, tests and solution in `Analyzers~/`, which
 Unity ignores. A Release build of the analyzer project republishes the DLL into `Analyzers/`. It
 supplies the `[Subscribable]` source generator that turns a private event field into a public property, plus
-a code fix that makes a class using it `partial`. It is **not** optional for the package itself:
-`Notifiable<T>` uses `[Subscribable]` internally, and
-`Notifiable<T>`'s `ValueChanged` interface member only exists through the generated property —
-without the analyzer the package does not compile. Because the DLL sits under the package's
+a code fix that makes a class using it `partial`. Because the DLL sits under the package's
 asmdef, Unity applies it to UnityCore and to every assembly that references UnityCore, so
 consumers using `[Subscribable]` get it with no setup; `SubscribableAttribute` itself is a regular
-public type in the package. See the [events area](../events/README.md) for the generator's contract.
+public type in the package.
+
+Unity does not apply it to the Core assembly, which sits in its own asmdef and does not reference
+UnityCore. Nothing in Core relies on it: `Notifiable<T>` writes its `ValueChanged` property out by
+hand. The same goes for an assembly of yours that references only `Vecerdi.Extensions.Core` — the
+attribute compiles there, but no property is generated. See the [events area](../events/README.md) for the generator's contract.
 
 ## A note on usings
 

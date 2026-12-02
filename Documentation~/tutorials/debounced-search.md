@@ -4,10 +4,11 @@ description: Build a search-as-you-type field for a desktop asset browser that d
 order: 1
 tags: [tutorials, async]
 sources:
-  - Async/DelayedCall.cs
-  - Async/AsyncHandler.cs
-  - Errors/
-  - Errors/ErrorOrExtensions.Map.cs
+  - Core/Async/DelayedCall.cs
+  - Core/Async/AsyncHandler.cs
+  - Core/Errors/
+  - Core/Errors/ErrorOrExtensions.cs
+  - Extensions/ErrorOrAsyncExtensions.cs
 ---
 
 # Debounced search
@@ -123,13 +124,6 @@ public sealed class AssetSearchController : MonoBehaviour {
     }
 }
 ```
-
-> [!WARNING]
-> `m_DebounceCall` has to be constructed with `= new()` at the field, not left as a bare
-> `DelayedCall` default. `DelayedCall` wraps an `AsyncHandler` it allocates in its own field
-> initializer, so a default-valued instance has no handler to schedule against — see
-> [Delayed and throttled calls](../async/delayed-and-throttled-calls.md) for the full
-> explanation.
 
 Below the minimum length, `Cancel()` drops a pending debounce without scheduling a search —
 deleting back down to one character shouldn't fire a stale query a quarter-second later.

@@ -4,7 +4,7 @@ description: The Error record, ErrorLevel, well-known codes, the static factorie
 order: 2
 tags: [errors]
 sources:
-  - Errors/
+  - Core/Errors/
 ---
 
 # The Error Model

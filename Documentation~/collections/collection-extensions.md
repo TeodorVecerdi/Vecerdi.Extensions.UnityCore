@@ -5,8 +5,9 @@ order: 3
 tags: [collections, extensions]
 sources:
   - Extensions/CollectionExtensions.cs
-  - Extensions/EnumerableExtensions.cs
-  - Extensions/HashSetExtensions.cs
+  - Core/Extensions/EnumerableExtensions.cs
+  - Core/Extensions/HashSetExtensions.cs
+  - Core/Polyfills/EnumerablePolyfills.cs
 ---
 
 # Collection extensions
@@ -44,7 +45,9 @@ var index = names.IndexOf("intro", StringComparer.OrdinalIgnoreCase);
 
 ## Sequences
 
-`EnumerableExtensions` covers filtering, indexing, and key-based selection. The two
+`EnumerableExtensions` covers filtering and a few sequence helpers; the indexing and key-based
+operators that modern LINQ has (`Index`, `DistinctBy`, `MaxBy`) are in `EnumerablePolyfills`,
+declared in namespace `System.Linq` so that `using System.Linq` brings them in with the rest. The two
 type-filtering members work on the *non-generic* `IEnumerable`, which makes them a natural fit
 for Unity's untyped collections (a `Transform`'s children, legacy `ArrayList`-shaped APIs):
 
@@ -65,8 +68,9 @@ path. `DistinctBy` validates its arguments immediately — a `null` source or se
 `ArgumentNullException` at the call site, not on first iteration — and then streams lazily,
 tracking seen keys in a `HashSet<TKey>`.
 
-`DistinctBy` and `MaxBy` mirror the modern BCL LINQ operators of the same names, which Unity's
-runtime profile does not provide; the package backfills them with the same semantics. In
+`Index`, `DistinctBy` and `MaxBy` mirror the modern BCL LINQ operators of the same names, which
+Unity's runtime profile does not provide; the package backfills them with the same semantics,
+as [polyfills](../utilities/polyfills.md). In
 particular `MaxBy` keeps the BCL's null-key handling: when `TKey` is a reference type, elements
 whose key is `null` are skipped, and if *every* key is `null` the first element is returned.
 When the source itself is empty, `MaxBy` returns `default` for nullable `TSource` and throws

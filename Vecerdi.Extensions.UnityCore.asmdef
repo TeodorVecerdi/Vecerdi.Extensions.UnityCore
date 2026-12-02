@@ -2,6 +2,7 @@
     "name": "Vecerdi.Extensions.UnityCore",
     "rootNamespace": "",
     "references": [
+        "Vecerdi.Extensions.Core",
         "UniTask"
     ],
     "includePlatforms": [],

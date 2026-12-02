@@ -4,7 +4,7 @@ description: A latest-wins cancellation manager — starting new async work canc
 order: 1
 tags: [async, cancellation]
 sources:
-  - Async/AsyncHandler.cs
+  - Core/Async/AsyncHandler.cs
 ---
 
 # AsyncHandler

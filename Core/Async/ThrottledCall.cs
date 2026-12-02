@@ -1,0 +1,68 @@
+using System.Diagnostics;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Vecerdi.Extensions.UnityCore.Logging;
+
+namespace Vecerdi.Extensions.UnityCore.Async;
+
+public sealed class ThrottledCall {
+    private static ILogger<ThrottledCall> Logger => field ??= Loggers.For<ThrottledCall>();
+    private readonly AsyncHandler m_AsyncHandler = new();
+    private long m_LastInvokeTimestamp = -1;
+    private bool m_IsScheduled;
+
+    public void Cancel() {
+        m_AsyncHandler.Cancel();
+        m_IsScheduled = false;
+    }
+
+    public void Invoke(TimeSpan interval, Action action) {
+        if (SynchronizationContext.Current is null) {
+            throw new InvalidOperationException("ThrottledCall needs a SynchronizationContext: a delayed call would otherwise run on the thread pool.");
+        }
+
+        var now = Stopwatch.GetTimestamp();
+        var last = m_LastInvokeTimestamp;
+        var elapsed = Stopwatch.GetElapsedTime(last);
+
+        if (last < 0 || elapsed >= interval) {
+            // Enough time has passed, invoke immediately
+            // Cancel any pending scheduled invocation
+            if (m_IsScheduled) {
+                m_AsyncHandler.Cancel();
+                m_IsScheduled = false;
+            }
+
+            action();
+            m_LastInvokeTimestamp = now;
+        } else if (!m_IsScheduled) {
+            // Schedule invocation after remaining time
+            var remainingTime = interval - elapsed;
+            m_IsScheduled = true;
+            ScheduleAsync(remainingTime, action);
+        }
+    }
+
+    private async void ScheduleAsync(TimeSpan delay, Action action) {
+        try {
+            using var scope = m_AsyncHandler.Create();
+            try {
+                await Task.Delay(delay, cancellationToken: scope.Token).ConfigureAwait(true);
+            } catch (OperationCanceledException) {
+                return; // ignored
+            }
+
+            if (scope.Token.IsCancellationRequested)
+                return;
+
+            try {
+                action();
+            } finally {
+                m_LastInvokeTimestamp = Stopwatch.GetTimestamp();
+                m_IsScheduled = false;
+            }
+        } catch (Exception e) {
+            Logger.LogError(e, "The action of a ThrottledCall threw");
+        }
+    }
+}

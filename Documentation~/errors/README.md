@@ -35,5 +35,5 @@ upward unchanged.
 | Type | Documented in |
 |---|---|
 | `ErrorOr<T>`, `ErrorOrVoid` | [ErrorOr](error-or.md) |
-| `ErrorOrExtensions` | [ErrorOr](error-or.md) |
+| `ErrorOrExtensions`, `ErrorOrAsyncExtensions` | [ErrorOr](error-or.md) |
 | `Error`, `ErrorLevel`, `CommonErrorCodes` | [The error model](error-model.md) |

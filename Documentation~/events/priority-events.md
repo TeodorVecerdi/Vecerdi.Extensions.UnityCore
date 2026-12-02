@@ -4,8 +4,8 @@ description: PriorityEvent, PriorityEvent<T>, and PriorityEvent<T1,T2> — subsc
 order: 1
 tags: [events]
 sources:
-  - Events/
-  - Notifiable/Notifiable.cs
+  - Core/Events/
+  - Core/Notifiable/Notifiable.cs
 ---
 
 # Priority events

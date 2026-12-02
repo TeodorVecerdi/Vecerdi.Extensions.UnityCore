@@ -26,5 +26,6 @@ available.
 | [Value containers](value-containers.md) | `Box<T>`, a mutable reference cell; `OptionalValue<T>`, a toggleable optional field |
 | [Text utilities](text-utilities.md) | `ValueStringBuilder`, a stack/pooled-buffer string builder; `HexConverter` |
 | [Language codes](language-codes.md) | `LanguageCodeConverter` — ISO 639-2/639-1 conversions |
+| [Static loggers](logging.md) | `Loggers` — `ILogger`s for code with no container, which keep early entries until there is somewhere to write |
 | [Polyfills](polyfills.md) | Runtime API polyfills such as `StreamPolyfills.ReadExactly` |
 | [Unity paths](unity-paths.md) | `UnityPaths` — main-thread-only application paths captured at startup, readable from any thread |

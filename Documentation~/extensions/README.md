@@ -35,5 +35,5 @@ helpers (`IReadOnlyList<T>`, `IEnumerable<T>`, `HashSet<T>`) are documented with
 |---|---|
 | `ObjectExtensions` | [Object extensions](object-extensions.md) |
 | `StringExtensions` | [String extensions](string-extensions.md) |
-| `MemoryExtensions`, `SpanSplitEnumerator<T>` | [Span extensions](span-extensions.md) |
+| `MemoryExtensionsPolyfills`, `SpanSplitEnumerator<T>` | [Span extensions](span-extensions.md) |
 | `TextureExtensions`, `VectorExtensions` | [Unity extensions](unity-extensions.md) |

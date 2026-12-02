@@ -4,7 +4,8 @@ description: The result types ErrorOr and ErrorOrVoid — returning failures as 
 order: 1
 tags: [errors, results]
 sources:
-  - Errors/
+  - Core/Errors/
+  - Extensions/ErrorOrAsyncExtensions.cs
 ---
 
 # ErrorOr
@@ -96,9 +97,11 @@ The full surface:
 
 ## Composing results
 
-`ErrorOrExtensions` provides the small set of combinators the codebase actually uses, on both
-plain results and `UniTask`-wrapped ones. `Map` transforms the value while passing errors
-through untouched:
+Two static classes provide the small set of combinators the codebase actually uses.
+`ErrorOrExtensions` (in `Vecerdi.Extensions.UnityCore.Errors`, engine-free) works on plain
+results; `ErrorOrAsyncExtensions` (in `Vecerdi.Extensions.UnityCore.Extensions`) has the forms
+that take or return a `UniTask`, so a pipeline that awaits needs that second `using`. `Map`
+transforms the value while passing errors through untouched:
 
 ```csharp
 UniTask<ErrorOr<Texture2D>> textureTask = DownloadAsync(url, cancellationToken);

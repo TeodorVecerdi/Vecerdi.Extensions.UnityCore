@@ -4,9 +4,9 @@ description: Build an ability-bar slot whose cooldown re-enables through a Delay
 order: 4
 tags: [tutorials, async]
 sources:
-  - Async/DelayedCall.cs
-  - Async/ThrottledCall.cs
-  - Async/AsyncHandler.cs
+  - Core/Async/DelayedCall.cs
+  - Core/Async/ThrottledCall.cs
+  - Core/Async/AsyncHandler.cs
 ---
 
 # Ability cooldowns
@@ -86,12 +86,6 @@ public sealed class AbilitySlot : MonoBehaviour {
 }
 ```
 
-> [!WARNING]
-> Both `m_CooldownCall` and `m_BlockedFeedback` must be constructed with `= new()` at the field.
-> `DelayedCall` and `ThrottledCall` are readonly structs that allocate their internal state in a
-> field initializer, so a `default`-valued one throws `NullReferenceException` on first use. See
-> [Delayed and throttled calls](../async/delayed-and-throttled-calls.md#delayedcall-debouncing).
-
 The `Cast` event is what the rest of the game listens to — a projectile spawner, an animation
 trigger, a mana-cost deduction. The slot doesn't know or care what casting *does*; it only owns
 the button, the timing, and the readiness.
@@ -134,8 +128,14 @@ be restyled freely, while the `DelayedCall` owns the one fact that matters for g
 the ability becomes castable again.* `Update` only reads the stored end time to draw a fraction;
 it never decides readiness. Keeping the authoritative flip in the `DelayedCall` means a designer
 can swap the sweep for a number, a shrinking bar, or nothing at all without touching the readiness
-logic. Both use scaled time (`Time.time` and `UniTask.Delay`'s default), so they stay in step
-when the game is paused or slowed.
+logic.
+
+> [!NOTE]
+> The two run on different clocks. The sweep reads `Time.time`, which follows `Time.timeScale`;
+> a `DelayedCall` counts real time. At normal speed they agree. If your game pauses or slows
+> time and a cooldown has to follow it, keep the readiness flip in `Update` as well (compare
+> `Time.time` against the stored end time) and use `DelayedCall` for delays that should run on
+> the wall clock, such as UI feedback.
 
 <!-- CAPTURE: A single ability icon at the moment of cast, the radial sweep overlay full (just
      starting to unwind) and the icon dimmed. Crop tightly to the one icon. -->
@@ -295,8 +295,8 @@ public sealed class AbilitySlot : MonoBehaviour {
 ## Where to go next
 
 - [Delayed and throttled calls](../async/delayed-and-throttled-calls.md) — the full contract for
-  both structs, the leading/trailing-edge rules, and the closure caveat.
-- [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope both structs wrap;
+  both, the leading/trailing-edge rules, and the closure caveat.
+- [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope both wrap;
   reach for it directly when the deferred work is itself async and needs a token.
 - [Debounced search](debounced-search.md) — `DelayedCall` in its other classic role, debouncing a
   burst of triggers down to the last one.

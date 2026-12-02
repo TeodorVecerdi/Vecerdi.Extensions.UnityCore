@@ -5,11 +5,11 @@ order: 1
 tags: [utilities, random]
 sources:
   - Random/Rand.cs
-  - Random/IRandomProvider.cs
-  - Random/RandomState.cs
-  - Random/SplitMix64.cs
-  - Random/Xoshiro256PlusPlus.cs
-  - Random/RandomHash.cs
+  - Core/Random/IRandomProvider.cs
+  - Core/Random/RandomState.cs
+  - Core/Random/SplitMix64.cs
+  - Core/Random/Xoshiro256PlusPlus.cs
+  - Core/Random/RandomHash.cs
   - Random/WeightedRandom.cs
 ---
 

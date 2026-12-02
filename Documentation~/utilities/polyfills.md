@@ -1,19 +1,19 @@
 ---
 title: Polyfills
-description: Backfilled BCL APIs — Guid v7, throw helpers, generic Enum lookups, Stopwatch and Stream additions.
+description: Backfilled BCL APIs — Guid v7, throw helpers, generic Enum lookups, Stopwatch and Stream additions, LINQ operators and span splitting.
 order: 7
 tags: [utilities]
 sources:
-  - Polyfills/
+  - Core/Polyfills/
   - Tests/GuidExtensionsTests.cs
 ---
 
 # Polyfills
 
 Unity's scripting runtime is not modern .NET: several BCL APIs the repository's code style
-leans on simply don't exist there. The `Polyfills/` folder backfills them using C# 14 extension
-members, declared in the *original* BCL namespaces (`System`, `System.Diagnostics`,
-`System.IO`) — so a call like `ArgumentNullException.ThrowIfNull(x)` compiles and reads exactly
+leans on simply don't exist there. The `Core/Polyfills/` folder backfills them using C# 14
+extension members, declared in the *original* BCL namespaces (`System`, `System.Diagnostics`,
+`System.IO`, `System.Linq`) — so a call like `ArgumentNullException.ThrowIfNull(x)` compiles and reads exactly
 as it would on modern .NET, and the code needs no changes if the runtime ever catches up. You
 don't import anything special to use them; referencing the package is enough.
 
@@ -121,6 +121,21 @@ Finally, `StackTraceHiddenAttribute` itself is polyfilled as an internal type in
 Being internal, it only serves this package; consumers who want `[StackTraceHidden]` in their
 own code need their own polyfill (or Unity's `[HideInCallstack]`, which Unity's console
 honors).
+
+## LINQ operators and span splitting
+
+Two more files follow the same rule and are documented where they are used:
+
+- `EnumerablePolyfills` (namespace `System.Linq`): `Index`, `DistinctBy` and `MaxBy` — see
+  [Collection extensions](../collections/collection-extensions.md).
+- `MemoryExtensionsPolyfills` (namespace `System`): `Split` and `SplitAny` over spans — see
+  [Span extensions](../extensions/span-extensions.md).
+
+> [!NOTE]
+> A polyfill is a stand-in for a public API that a newer runtime already has. On a runtime that
+> does have it, the stand-in and the real method are both in scope and a call to an extension
+> method becomes ambiguous, so these files have to be compiled out there rather than left to go
+> unused.
 
 ## See also
 

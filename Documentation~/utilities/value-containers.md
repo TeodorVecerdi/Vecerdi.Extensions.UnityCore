@@ -4,7 +4,7 @@ description: Box, a mutable reference cell for readonly contexts, and OptionalVa
 order: 3
 tags: [utilities]
 sources:
-  - Box.cs
+  - Core/Box.cs
   - OptionalValue.cs
 ---
 
@@ -23,10 +23,7 @@ an implicit conversion back to `T` and a `ToString` that delegates to the value 
 
 Its niche is giving mutable state to things that can't otherwise have it, most notably
 `readonly struct`s. The struct's fields must be readonly, but a readonly field of type `Box<T>`
-still permits `box.Value = ...` — the reference is fixed, the cell's content isn't. The
-package's own [`ThrottledCall`](../async/delayed-and-throttled-calls.md) is the canonical
-example: a `readonly struct` that tracks its last invocation time and pending-schedule flag in
-a `Box<long>` and a `Box<bool>`:
+still permits `box.Value = ...` — the reference is fixed, the cell's content isn't:
 
 ```csharp
 using Vecerdi.Extensions.UnityCore;
@@ -42,8 +39,9 @@ The same property makes a box handy for sharing one mutable slot between a metho
 lambdas or async continuations it spawns, when a `ref` local can't cross that boundary.
 
 Because boxes have reference semantics, copies of a struct containing one share the same cell —
-which is exactly what `ThrottledCall` relies on, and exactly what will surprise you if you
-expected value semantics. Each `Box<T>` is also one small heap allocation; it is a deliberate
+which is the point of using one, and exactly what will surprise you if you expected value
+semantics. If every copy is meant to share its state, a class usually says so more plainly than
+a struct full of boxes. Each `Box<T>` is also one small heap allocation; it is a deliberate
 trade, not a free abstraction.
 
 ## OptionalValue&lt;T&gt;
@@ -91,5 +89,3 @@ Assigning a plain `T` to an `OptionalValue<T>` works through an implicit convers
 
 ## See also
 
-- [Delayed and throttled calls](../async/delayed-and-throttled-calls.md) — `ThrottledCall`,
-  the readonly struct built around `Box<T>` cells.

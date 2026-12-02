@@ -17,7 +17,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Include="..\..\..\Events\**\*.cs;..\..\..\Notifiable\**\*.cs;..\..\..\SubscribableAttribute.cs" LinkBase="UnityCore" />
+        <Compile Include="..\..\..\Core\Events\**\*.cs;..\..\..\Core\Notifiable\**\*.cs;..\..\..\Core\SubscribableAttribute.cs" LinkBase="UnityCore" />
     </ItemGroup>
 
     <ItemGroup>
