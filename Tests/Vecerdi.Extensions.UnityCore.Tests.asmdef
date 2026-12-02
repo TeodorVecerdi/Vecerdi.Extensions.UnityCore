@@ -4,9 +4,9 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
+        "Vecerdi.Extensions.Core",
         "Vecerdi.Extensions.UnityCore",
-        "UniTask",
-        "Vecerdi.Extensions.Core"
+        "UniTask"
     ],
     "includePlatforms": [
         "Editor"
