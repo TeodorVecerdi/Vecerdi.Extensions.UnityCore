@@ -4,8 +4,8 @@ description: ValueStringBuilder, an allocation-conscious ref struct string build
 order: 4
 tags: [utilities, text]
 sources:
-  - Text/ValueStringBuilder.cs
-  - HexConverter.cs
+  - Core/Text/ValueStringBuilder.cs
+  - Core/HexConverter.cs
 ---
 
 # Text utilities

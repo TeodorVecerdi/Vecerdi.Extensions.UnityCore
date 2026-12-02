@@ -4,7 +4,7 @@ description: Build a turn-based combat phase system where several systems react 
 order: 6
 tags: [tutorials, events]
 sources:
-  - Events/
+  - Core/Events/
 ---
 
 # Turn order events

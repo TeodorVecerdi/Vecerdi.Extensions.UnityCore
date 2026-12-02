@@ -4,7 +4,7 @@ description: A fixed-capacity ring buffer with deque operations, overwrite-on-fu
 order: 1
 tags: [collections]
 sources:
-  - Collections/CircularBuffer.cs
+  - Core/Collections/CircularBuffer.cs
 ---
 
 # CircularBuffer

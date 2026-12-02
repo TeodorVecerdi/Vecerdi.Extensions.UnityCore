@@ -4,8 +4,8 @@ description: Build a health-and-score HUD where one stats model publishes change
 order: 3
 tags: [tutorials, events]
 sources:
-  - Notifiable/
-  - Events/
+  - Core/Notifiable/
+  - Core/Events/
 ---
 
 # Player stats HUD

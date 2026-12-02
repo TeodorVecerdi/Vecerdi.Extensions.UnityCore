@@ -6,6 +6,7 @@ tags: [utilities, caching]
 sources:
   - Core/Caching/InMemoryCache.cs
   - Core/Caching/SingleValueCache.cs
+  - Tests/Caching/
 ---
 
 # Caching

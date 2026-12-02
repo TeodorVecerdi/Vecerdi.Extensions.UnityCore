@@ -128,8 +128,14 @@ be restyled freely, while the `DelayedCall` owns the one fact that matters for g
 the ability becomes castable again.* `Update` only reads the stored end time to draw a fraction;
 it never decides readiness. Keeping the authoritative flip in the `DelayedCall` means a designer
 can swap the sweep for a number, a shrinking bar, or nothing at all without touching the readiness
-logic. Both use scaled time (`Time.time` and `UniTask.Delay`'s default), so they stay in step
-when the game is paused or slowed.
+logic.
+
+> [!NOTE]
+> The two run on different clocks. The sweep reads `Time.time`, which follows `Time.timeScale`;
+> a `DelayedCall` counts real time. At normal speed they agree. If your game pauses or slows
+> time and a cooldown has to follow it, keep the readiness flip in `Update` as well (compare
+> `Time.time` against the stored end time) and use `DelayedCall` for delays that should run on
+> the wall clock, such as UI feedback.
 
 <!-- CAPTURE: A single ability icon at the moment of cast, the radial sweep overlay full (just
      starting to unwind) and the icon dimmed. Crop tightly to the one icon. -->

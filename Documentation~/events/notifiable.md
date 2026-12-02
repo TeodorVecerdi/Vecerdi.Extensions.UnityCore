@@ -4,7 +4,7 @@ description: Notifiable<T> — a value wrapper that raises a priority event when
 order: 2
 tags: [events]
 sources:
-  - Notifiable/
+  - Core/Notifiable/
 ---
 
 # Notifiable
@@ -94,8 +94,9 @@ Callers get a live, subscribable view of the state without a path to mutate it.
 
 > [!NOTE]
 > `IReadOnlyNotifiable<T>.ValueChanged` is declared `{ get; set; }` even though setting it does
-> nothing. That's an artifact of the `[Subscribable]` generator, which emits a no-op setter so
-> the `+=`/`-=` operators compile; the interface matches the generated shape. See
+> nothing. That's the shape the `[Subscribable]` generator emits — a no-op setter so that the
+> `+=`/`-=` operators compile — and the interface matches it. `Notifiable<T>` itself writes the
+> same property out by hand, since the generator is not applied to the assembly it lives in. See
 > [the generator section](priority-events.md#the-subscribable-generator) for why.
 
 `SetValueAndForceNotify` is defined on `Notifiable<T>` itself, not on `INotifiable<T>` — code

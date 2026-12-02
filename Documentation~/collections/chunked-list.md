@@ -4,7 +4,7 @@ description: Allocation-free chunked iteration over any IReadOnlyList<T>, yieldi
 order: 2
 tags: [collections]
 sources:
-  - Collections/ChunkedList.cs
+  - Core/Collections/ChunkedList.cs
 ---
 
 # ChunkedList

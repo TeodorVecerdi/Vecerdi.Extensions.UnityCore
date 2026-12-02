@@ -4,11 +4,11 @@ description: A guided walkthrough building one consumer class that touches resul
 order: 2
 tags: [getting-started]
 sources:
-  - Errors/
-  - Async/AsyncHandler.cs
-  - Notifiable/Notifiable.cs
-  - Notifiable/INotifiable.cs
-  - Events/PriorityEvent.cs
+  - Core/Errors/
+  - Core/Async/AsyncHandler.cs
+  - Core/Notifiable/Notifiable.cs
+  - Core/Notifiable/INotifiable.cs
+  - Core/Events/PriorityEvent.cs
 ---
 
 # Your first service
