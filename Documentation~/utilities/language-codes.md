@@ -1,10 +1,10 @@
 ---
 title: Language codes
-description: LanguageCodeConverter -- normalizing 3-letter ISO 639-2 language codes from media files to the 2-letter ISO 639-1 codes .NET expects.
+description: LanguageCodeConverter -- converting between 2-letter ISO 639-1 codes, both 3-letter ISO 639-2 forms and English language names.
 order: 5
 tags: [utilities]
 sources:
-  - Utilities/LanguageCodeConverter.cs
+  - Core/Utilities/LanguageCodeConverter.cs
   - Tests/LanguageCodeConverterTests.cs
 ---
 
@@ -13,51 +13,85 @@ sources:
 Media containers tag audio and subtitle tracks with 3-letter ISO 639-2 language codes
 (`eng`, `fre`, `deu`), while .NET's `CultureInfo` and most UI-facing APIs want the 2-letter
 ISO 639-1 form (`en`, `fr`, `de`). `LanguageCodeConverter` (in
-`Vecerdi.Extensions.UnityCore.Utilities`) bridges the two with a built-in mapping of roughly
-80 languages — the ones that commonly appear in media files — covering both the ISO 639-2/T
-and ISO 639-2/B variants where they differ (`fra` and `fre` both map to `fr`).
+`Vecerdi.Extensions.UnityCore.Utilities`) converts between them, and to an English name. It
+covers every language that has a 2-letter code — 183 of them — in both 3-letter forms where a
+language has two (`fra` and `fre` are both French).
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Utilities;
 
 LanguageCodeConverter.ToIso639_1("eng");   // "en"
-LanguageCodeConverter.ToIso639_1("FRA");   // "fr"  (matching is case-insensitive)
-LanguageCodeConverter.ToIso639_1("en-US"); // "en"  (region tag stripped)
+LanguageCodeConverter.ToIso639_1("FRE");   // "fr"  (case does not matter)
+LanguageCodeConverter.ToIso639_1("en-US"); // "en"  (only the language of a tag counts)
 LanguageCodeConverter.ToIso639_1("xyz");   // "xyz" (unknown codes pass through, lowercased)
 ```
 
+It is a mapping, not a model of languages: it does not validate tags, know scripts or regions,
+or translate names. The table is fixed data in the source file rather than the runtime's
+culture data, so it gives the same answers on every platform and runtime, and needs nothing
+from the engine (the assembly is `Vecerdi.Extensions.Core`).
+
+## How input is read
+
+Every method reads its argument the same way:
+
+1. Surrounding whitespace is ignored.
+2. Only the part before the first `-` or `_` counts, so `en-US`, `en_us` and `zh-Hans-CN`
+   reduce to their language.
+3. Letter case does not matter.
+
+What is left is looked up as a 2-letter code, a 3-letter code in either form, or one of a
+handful of retired codes that old files and software still use (`iw` for Hebrew, `in` for
+Indonesian, `mo` and `mol` for Romanian, `scc` and `scr` for Serbian and Croatian).
+
 ## ToIso639_1
 
-`ToIso639_1(string?)` is the workhorse. It normalizes its input in this order:
+`ToIso639_1(string?)` always returns something to store or compare:
 
-1. Null or whitespace-only input is returned unchanged — the `[return: NotNullIfNotNull]`
-   annotation means the compiler knows a non-null argument yields a non-null result.
-2. The input is trimmed, then cut at the first `-` or `_` when the separator is not the first
-   character — so region-tagged inputs like `"en-US"` or `"en_us"` reduce to their language
-   part before conversion.
-3. A 2-letter code is returned lowercased, as-is: it is assumed to already be ISO 639-1.
-4. A 3-letter code found in the mapping (case-insensitively) returns its 2-letter equivalent.
-5. Anything else — an unknown 3-letter code, a full language name like `"English"` — falls
-   through and is returned lowercased.
+| Input | Result |
+|---|---|
+| A known language | Its 2-letter code |
+| A known code without a 2-letter form (`und`, `mul`, `zxx`, `mis`) | The 3-letter code, lowercased |
+| Anything else — an unknown code, a name like `"English"` | The language part of the input, lowercased |
+| Null or whitespace | The input, unchanged |
 
-The fallback in step 5 returns the *stripped, lowercased* form, not the raw input:
-`"xyz-XX"` comes back as `"xyz"`. The method never throws and never returns null for non-null
-input, which makes it safe to run over whatever a demuxer reports. All of the above is pinned
-down by `Tests/LanguageCodeConverterTests.cs`.
+The `[return: NotNullIfNotNull]` annotation tells the compiler that a non-null argument yields a
+non-null result. The method never throws, which makes it safe to run over whatever a demuxer
+reports. When you need to know whether the code was recognized, use the methods below.
 
-## Querying support
+## Lookups that say whether they succeeded
 
 | Member | Description |
 |---|---|
-| `IsSupported(string?)` | `true` for any 2-letter code, or a 3-letter code present in the mapping |
-| `GetSupportedThreeLetterCodes()` | Every 3-letter key in the mapping, including both /T and /B aliases |
-| `GetSupportedTwoLetterCodes()` | The distinct 2-letter codes the mapping produces |
+| `TryGetTwoLetterCode(string?, out string?)` | The ISO 639-1 code; `false` for an unknown code and for one without a 2-letter form |
+| `TryGetThreeLetterCode(string?, out string?, bool bibliographic = false)` | The ISO 639-2 code; see below for the two forms |
+| `TryGetEnglishName(string?, out string?)` | The English name: `"French"`, `"Norwegian Bokmål"`, `"Undetermined"` |
+| `IsSupported(string?)` | Whether `ToIso639_1` would convert the code — the same as `TryGetTwoLetterCode` succeeding |
+| `GetSupportedThreeLetterCodes()` | Every 3-letter code that converts, in both forms |
+| `GetSupportedTwoLetterCodes()` | Every 2-letter code, each once |
 
-`IsSupported` mirrors the conversion contract loosely, not exactly: any 2-letter input counts
-as supported without validation (`"zz"` returns `true`), and — unlike `ToIso639_1` — it does
-*not* strip region tags first, so `IsSupported("en-US")` is `false` even though
-`ToIso639_1("en-US")` converts happily. Treat it as "is this exact trimmed code a known
-shape", and call `ToIso639_1` on the stripped form if you need the region-tolerant answer.
+The two `GetSupported*` methods return read-only lists that are built once.
 
-Both `GetSupported*` methods return a fresh copy on every call, so callers can't corrupt the
-internal mapping — but cache the result if you query it in a loop.
+### The two 3-letter forms
+
+Twenty languages have two ISO 639-2 codes. The *terminology* form derives from the language's
+own name (`fra`, `deu`, `zho`) and is also its ISO 639-3 code; the *bibliographic* form derives
+from the English name (`fre`, `ger`, `chi`) and is what Matroska files carry. Both are accepted
+as input everywhere. `TryGetThreeLetterCode` returns the terminology form unless asked for the
+other:
+
+```csharp
+LanguageCodeConverter.TryGetThreeLetterCode("fr", out var code);                      // "fra"
+LanguageCodeConverter.TryGetThreeLetterCode("fr", out code, bibliographic: true);     // "fre"
+LanguageCodeConverter.TryGetThreeLetterCode("en", out code, bibliographic: true);     // "eng" — only one form
+```
+
+## Choices the table makes
+
+- **Filipino is read as Tagalog.** `fil` has no 2-letter code of its own; it is the standardized
+  form of Tagalog, so it converts to `tl`. It keeps its own 3-letter code and name:
+  `TryGetEnglishName("fil")` is `"Filipino"`, while `"tl"` names Tagalog.
+- **`rom` is not Romanian.** It is Romany, which has no 2-letter code, so it passes through
+  unconverted. Romanian's codes are `ron` and `rum`.
+- **Names follow ISO 639** (`"Bengali"`, `"Swahili"`, `"Zulu"`), which differ in places from the
+  names a platform's culture data uses (`"Bangla"`, `"Kiswahili"`, `"isiZulu"`).
