@@ -1,6 +1,8 @@
-namespace Vecerdi.Extensions.UnityCore.Errors;
+using Vecerdi.Extensions.UnityCore.Errors;
 
-public static class ErrorOrExtensions {
+namespace Vecerdi.Extensions.UnityCore.Extensions;
+
+public static class ErrorOrAsyncExtensions {
     public static async UniTask<T> Unwrap<T>(this UniTask<ErrorOr<T>> task) {
         var result = await task;
         if (result.TryGetError(out var error)) {
