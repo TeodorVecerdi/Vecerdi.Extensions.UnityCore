@@ -1,11 +1,12 @@
+#if !NET9_0_OR_GREATER
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using UnityEngine;
+
+// ReSharper disable once CheckNamespace
+namespace System;
 
 // Span Split and SplitAny, ported from .NET 9, where the BCL has them; the two are ambiguous where both are visible.
-#if !NET9_0_OR_GREATER
-namespace Vecerdi.Extensions.UnityCore.Extensions;
-
-public static class MemoryExtensions {
+public static class MemoryExtensionsPolyfills {
     /// <summary>
     /// Returns a type that allows for enumeration of each element within a split span
     /// using the provided separator character.
