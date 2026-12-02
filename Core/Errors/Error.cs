@@ -4,6 +4,15 @@ using System.Runtime.CompilerServices;
 
 namespace Vecerdi.Extensions.UnityCore.Errors;
 
+/// <summary>
+/// Something that went wrong: what, how badly, a code to branch on, when, and the exception behind it if there
+/// was one.
+/// </summary>
+/// <remarks>
+/// An error is an occurrence, and its equality says so: <see cref="Timestamp"/> and <see cref="Exception"/> take
+/// part in it, so two errors made at different moments are never equal, however alike they read. To ask whether
+/// two errors are the same kind of failure, compare <see cref="Code"/>.
+/// </remarks>
 public record Error(
     string Description,
     ErrorLevel Level,
