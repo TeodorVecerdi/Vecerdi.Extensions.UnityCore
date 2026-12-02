@@ -62,9 +62,9 @@ on its next use and dropped in favour of the fallback.
 
 In a Unity project you rarely call either yourself:
 [Vecerdi.Extensions.Logging](https://github.com/TeodorVecerdi/Vecerdi.Extensions.Logging)
-installs the Unity console as the fallback when the editor or player starts, and its
-`UnityLoggers` class is this one under another name, with that fallback guaranteed. An
-engine-free process calls `Initialize` with its own factory.
+installs the Unity console as the fallback when the editor or player starts, with nothing to
+call, and the host's service configuration calls `Initialize`. An engine-free process calls
+`Initialize` with its own factory.
 
 ## Other members
 
