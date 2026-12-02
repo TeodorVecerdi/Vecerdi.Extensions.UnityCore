@@ -1,6 +1,6 @@
 namespace Vecerdi.Extensions.UnityCore.Errors;
 
-public static partial class ErrorOrExtensions {
+public static class ErrorOrExtensions {
     public static async UniTask<T> Unwrap<T>(this UniTask<ErrorOr<T>> task) {
         var result = await task;
         if (result.TryGetError(out var error)) {
@@ -45,5 +45,23 @@ public static partial class ErrorOrExtensions {
         } catch (Exception e) {
             return Error.Unexpected<T>(e.Message, exception: e);
         }
+    }
+
+    public static async UniTask<ErrorOr<TResult>> Map<T, TResult>(this UniTask<ErrorOr<T>> resultTask, Func<T, TResult> mapFunc) {
+        var result = await resultTask;
+        if (result.TryGetError(out var error)) {
+            return error;
+        }
+
+        return mapFunc(result.Value);
+    }
+
+    public static async UniTask<ErrorOr<TResult>> Map<T, TResult>(this UniTask<ErrorOr<T>> resultTask, Func<T, UniTask<TResult>> mapFunc) {
+        var result = await resultTask;
+        if (result.TryGetError(out var error)) {
+            return error;
+        }
+
+        return await mapFunc(result.Value);
     }
 }

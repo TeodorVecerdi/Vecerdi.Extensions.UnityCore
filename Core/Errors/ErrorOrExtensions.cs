@@ -26,4 +26,12 @@ public static partial class ErrorOrExtensions {
     public static ErrorOrVoid Discard<T>(this ErrorOr<T> result) {
         return result.TryGetError(out var error) ? error : ErrorOrVoid.Success;
     }
+
+    public static ErrorOr<TResult> Map<T, TResult>(this ErrorOr<T> result, Func<T, TResult> mapFunc) {
+        if (result.TryGetError(out var error)) {
+            return error;
+        }
+
+        return mapFunc(result.Value);
+    }
 }

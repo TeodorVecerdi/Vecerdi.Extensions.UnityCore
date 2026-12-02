@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Vecerdi.Extensions.UnityCore",
-        "UniTask"
+        "UniTask",
+        "Vecerdi.Extensions.Core"
     ],
     "includePlatforms": [
         "Editor"

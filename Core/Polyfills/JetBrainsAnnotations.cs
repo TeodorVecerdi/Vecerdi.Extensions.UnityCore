@@ -23,6 +23,7 @@ SOFTWARE. */
 #nullable disable
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 #pragma warning disable 1591
 // ReSharper disable CheckNamespace
@@ -38,6 +39,19 @@ using System.Diagnostics;
 // ReSharper disable InconsistentNaming
 
 namespace JetBrains.Annotations;
+
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Delegate | AttributeTargets.Event | AttributeTargets.Field | AttributeTargets.GenericParameter | AttributeTargets.Interface | AttributeTargets.Method | AttributeTargets.Parameter | AttributeTargets.Property)]
+internal sealed class CanBeNullAttribute : Attribute;
+
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
+internal sealed class ContractAnnotationAttribute([NotNull] string contract, bool forceFullStates) : Attribute {
+    public ContractAnnotationAttribute([NotNull] string contract) : this(contract, false) { }
+
+    [NotNull]
+    public string Contract { get; } = contract;
+
+    public bool ForceFullStates { get; } = forceFullStates;
+}
 
 /// <summary>
 /// Indicates that the marked parameter is a message template where placeholders are to be replaced by
