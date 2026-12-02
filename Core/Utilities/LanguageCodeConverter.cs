@@ -1,163 +1,141 @@
 using System.Diagnostics.CodeAnalysis;
-using Unity.Scripting.LifecycleManagement;
 
 namespace Vecerdi.Extensions.UnityCore.Utilities;
 
 /// <summary>
-/// Utility class for converting between different language code formats.
-/// Converts ISO 639-2/T (3-letter) and ISO 639-2/B codes to ISO 639-1 (2-letter) codes
-/// for use with CultureInfo and other .NET internationalization features.
+/// Converts between the codes a language goes by: the two letters of ISO 639-1 (<c>fr</c>), the three of
+/// ISO 639-2 in both its forms (<c>fra</c>, and <c>fre</c> as libraries and media files write it), and its English
+/// name. Covers every language that has a two-letter code.
 /// </summary>
-[NoAutoStaticsCleanup]
-public static class LanguageCodeConverter {
-    /// <summary>
-    /// Dictionary mapping 3-letter language codes to 2-letter ISO 639-1 codes.
-    /// Includes the most common languages found in media files.
-    /// </summary>
-    private static readonly Dictionary<string, string> s_LanguageCodeMap = new(StringComparer.OrdinalIgnoreCase) {
-        // Major European languages
-        { "eng", "en" }, // English
-        { "fre", "fr" }, { "fra", "fr" }, // French (both ISO 639-2/T and 639-2/B)
-        { "ger", "de" }, { "deu", "de" }, // German (both ISO 639-2/T and 639-2/B)
-        { "spa", "es" }, // Spanish
-        { "ita", "it" }, // Italian
-        { "por", "pt" }, // Portuguese
-        { "dut", "nl" }, { "nld", "nl" }, // Dutch (both ISO 639-2/T and 639-2/B)
-        { "rus", "ru" }, // Russian
-        { "pol", "pl" }, // Polish
-        { "swe", "sv" }, // Swedish
-        { "nor", "no" }, // Norwegian
-        { "dan", "da" }, // Danish
-        { "fin", "fi" }, // Finnish
-        { "ice", "is" }, { "isl", "is" }, // Icelandic (both ISO 639-2/T and 639-2/B)
-        { "gre", "el" }, { "ell", "el" }, // Greek (both ISO 639-2/T and 639-2/B)
-        { "hun", "hu" }, // Hungarian
-        { "cze", "cs" }, { "ces", "cs" }, // Czech (both ISO 639-2/T and 639-2/B)
-        { "slo", "sk" }, { "slk", "sk" }, // Slovak (both ISO 639-2/T and 639-2/B)
-        { "slv", "sl" }, // Slovenian
-        { "bul", "bg" }, // Bulgarian
-        { "rom", "ro" }, { "ron", "ro" }, // Romanian (both ISO 639-2/T and 639-2/B)
-        { "hrv", "hr" }, // Croatian
-        { "srp", "sr" }, // Serbian
-        { "bos", "bs" }, // Bosnian
-        { "mkd", "mk" }, // Macedonian
-        { "alb", "sq" }, { "sqi", "sq" }, // Albanian (both ISO 639-2/T and 639-2/B)
-        { "lit", "lt" }, // Lithuanian
-        { "lav", "lv" }, // Latvian
-        { "est", "et" }, // Estonian
-        { "ukr", "uk" }, // Ukrainian
-        { "bel", "be" }, // Belarusian
+/// <remarks>
+/// <para>
+/// Every method reads its input the same way: surrounding whitespace is ignored, letter case does not matter, and
+/// only the part before the first <c>-</c> or <c>_</c> counts, so <c>en-US</c>, <c>en_us</c> and <c>ENG</c> are all
+/// English. A full language tag is not validated beyond that.
+/// </para>
+/// <para>
+/// The table is fixed data in this file, not the runtime's culture data, so the answers are the same on every
+/// platform and runtime.
+/// </para>
+/// </remarks>
+public static partial class LanguageCodeConverter {
+    private static readonly Dictionary<string, Language> s_ByCode = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly string[] s_TwoLetterCodes;
+    private static readonly string[] s_ThreeLetterCodes;
 
-        // Asian languages
-        { "chi", "zh" }, { "zho", "zh" }, // Chinese (both ISO 639-2/T and 639-2/B)
-        { "jpn", "ja" }, // Japanese
-        { "kor", "ko" }, // Korean
-        { "tha", "th" }, // Thai
-        { "vie", "vi" }, // Vietnamese
-        { "ind", "id" }, // Indonesian
-        { "may", "ms" }, { "msa", "ms" }, // Malay (both ISO 639-2/T and 639-2/B)
-        { "fil", "tl" }, // Filipino
-        { "hin", "hi" }, // Hindi
-        { "ben", "bn" }, // Bengali
-        { "tam", "ta" }, // Tamil
-        { "tel", "te" }, // Telugu
-        { "guj", "gu" }, // Gujarati
-        { "mar", "mr" }, // Marathi
-        { "kan", "kn" }, // Kannada
-        { "mal", "ml" }, // Malayalam
-        { "pan", "pa" }, // Punjabi
-        { "urd", "ur" }, // Urdu
-        { "nep", "ne" }, // Nepali
-        { "sin", "si" }, // Sinhala
+    static LanguageCodeConverter() {
+        var twoLetterCodes = new List<string>();
+        var threeLetterCodes = new List<string>();
+        foreach (var language in Languages) {
+            // The first language to claim a code keeps it: "tl" is Tagalog, though Filipino converts to it too.
+            if (language.TwoLetterCode is { } two && s_ByCode.TryAdd(two, language)) {
+                twoLetterCodes.Add(two);
+            }
 
-        // Middle Eastern and African languages
-        { "ara", "ar" }, // Arabic
-        { "heb", "he" }, // Hebrew
-        { "per", "fa" }, { "fas", "fa" }, // Persian (both ISO 639-2/T and 639-2/B)
-        { "tur", "tr" }, // Turkish
-        { "kur", "ku" }, // Kurdish
-        { "arm", "hy" }, { "hye", "hy" }, // Armenian (both ISO 639-2/T and 639-2/B)
-        { "geo", "ka" }, { "kat", "ka" }, // Georgian (both ISO 639-2/T and 639-2/B)
-        { "aze", "az" }, // Azerbaijani
-        { "amh", "am" }, // Amharic
-        { "hau", "ha" }, // Hausa
-        { "swa", "sw" }, // Swahili
-        { "afr", "af" }, // Afrikaans
+            s_ByCode.Add(language.ThreeLetterCode, language);
+            if (language.BibliographicCode is { } bibliographic) {
+                s_ByCode.Add(bibliographic, language);
+            }
 
-        // Other common languages
-        { "cat", "ca" }, // Catalan
-        { "baq", "eu" }, { "eus", "eu" }, // Basque (both ISO 639-2/T and 639-2/B)
-        { "wel", "cy" }, { "cym", "cy" }, // Welsh (both ISO 639-2/T and 639-2/B)
-        { "gle", "ga" }, // Irish
-        { "gla", "gd" }, // Scottish Gaelic
-        { "ltz", "lb" }, // Luxembourgish
-    };
+            if (language.TwoLetterCode is not null) {
+                threeLetterCodes.Add(language.ThreeLetterCode);
+                if (language.BibliographicCode is not null) {
+                    threeLetterCodes.Add(language.BibliographicCode);
+                }
+            }
+        }
+
+        foreach (var (retired, current) in RetiredCodes) {
+            s_ByCode.Add(retired, s_ByCode[current]);
+            if (retired.Length == 3) {
+                threeLetterCodes.Add(retired);
+            }
+        }
+
+        s_TwoLetterCodes = twoLetterCodes.ToArray();
+        s_ThreeLetterCodes = threeLetterCodes.ToArray();
+    }
 
     /// <summary>
-    /// Converts a language code to ISO 639-1 format (2-letter) if possible.
+    /// The two-letter code for a language code or tag. A code this class does not know is returned as it was given,
+    /// without its region and lowercased, so the result is always something to store or compare; use
+    /// <see cref="TryGetTwoLetterCode"/> to tell the two apart.
     /// </summary>
-    /// <param name="languageCode">The language code to convert (can be 2 or 3 letters).</param>
-    /// <returns>The ISO 639-1 (2-letter) language code, or the original code if no conversion is available.</returns>
+    /// <param name="languageCode">A two- or three-letter code, with or without a region: <c>eng</c>, <c>FR</c>, <c>pt-BR</c>.</param>
+    /// <returns>
+    /// The two-letter code; for a language that has none (<c>und</c>), its three-letter code; for anything unknown,
+    /// the input's language part lowercased. Null or blank input is returned unchanged.
+    /// </returns>
     [return: NotNullIfNotNull(nameof(languageCode))]
     public static string? ToIso639_1(string? languageCode) {
         if (string.IsNullOrWhiteSpace(languageCode)) {
             return languageCode;
         }
 
-        var code = languageCode.Trim();
-        var separatorIndex = code.IndexOfAny(['-', '_']);
-        if (separatorIndex > 0) {
-            code = code[..separatorIndex];
+        var primary = PrimaryLanguage(languageCode);
+        if (s_ByCode.TryGetValue(primary, out var language)) {
+            return language.TwoLetterCode ?? language.ThreeLetterCode;
         }
 
-        // If it's already a 2-letter code, return as-is
-        if (code.Length == 2) {
-            return code.ToLowerInvariant();
-        }
+        return primary.ToLowerInvariant();
+    }
 
-        // If it's a 3-letter code, try to convert it
-        if (code.Length == 3 && s_LanguageCodeMap.TryGetValue(code, out var converted)) {
-            return converted;
-        }
+    /// <summary>Gets the two-letter (ISO 639-1) code of a language, when the language is known and has one.</summary>
+    public static bool TryGetTwoLetterCode(string? languageCode, [NotNullWhen(true)] out string? twoLetterCode) {
+        twoLetterCode = Find(languageCode)?.TwoLetterCode;
+        return twoLetterCode is not null;
+    }
 
-        // If we can't convert it, return the original code in lowercase
-        return code.ToLowerInvariant();
+    /// <summary>Gets the three-letter (ISO 639-2) code of a language, when the language is known.</summary>
+    /// <param name="languageCode">A two- or three-letter code, with or without a region.</param>
+    /// <param name="threeLetterCode">The code, lowercase.</param>
+    /// <param name="bibliographic">
+    /// Which of the two forms to give for the twenty languages that have two: the terminology form (<c>fra</c>,
+    /// <c>deu</c>, <c>zho</c>), which is also the ISO 639-3 code, or when true the bibliographic one (<c>fre</c>,
+    /// <c>ger</c>, <c>chi</c>), which is what Matroska files carry.
+    /// </param>
+    public static bool TryGetThreeLetterCode(string? languageCode, [NotNullWhen(true)] out string? threeLetterCode, bool bibliographic = false) {
+        var language = Find(languageCode);
+        threeLetterCode = language is null ? null : bibliographic ? language.BibliographicCode ?? language.ThreeLetterCode : language.ThreeLetterCode;
+        return threeLetterCode is not null;
+    }
+
+    /// <summary>Gets the English name of a language, when the language is known: "French", "Norwegian Bokmål".</summary>
+    public static bool TryGetEnglishName(string? languageCode, [NotNullWhen(true)] out string? englishName) {
+        englishName = Find(languageCode)?.EnglishName;
+        return englishName is not null;
     }
 
     /// <summary>
-    /// Checks if the given language code is supported for conversion.
+    /// Whether <see cref="ToIso639_1"/> would convert this code: it names a known language that has a two-letter code.
     /// </summary>
-    /// <param name="languageCode">The language code to check.</param>
-    /// <returns>True if the language code can be converted to ISO 639-1, false otherwise.</returns>
-    public static bool IsSupported(string? languageCode) {
-        if (string.IsNullOrWhiteSpace(languageCode)) {
-            return false;
+    public static bool IsSupported(string? languageCode) => TryGetTwoLetterCode(languageCode, out _);
+
+    /// <summary>Every three-letter code that converts to a two-letter one, in both forms where a language has two.</summary>
+    public static IReadOnlyList<string> GetSupportedThreeLetterCodes() => s_ThreeLetterCodes;
+
+    /// <summary>Every two-letter code, each once.</summary>
+    public static IReadOnlyList<string> GetSupportedTwoLetterCodes() => s_TwoLetterCodes;
+
+    private static Language? Find(string? languageCode) {
+        return string.IsNullOrWhiteSpace(languageCode) ? null : s_ByCode.GetValueOrDefault(PrimaryLanguage(languageCode));
+    }
+
+    /// <summary>The language part of a code or tag: trimmed, and cut at the first hyphen or underscore.</summary>
+    private static string PrimaryLanguage(string languageCode) {
+        var span = languageCode.AsSpan().Trim();
+        var separator = span.IndexOfAny('-', '_');
+        if (separator > 0) {
+            span = span[..separator];
         }
 
-        var code = languageCode.Trim();
-
-        // 2-letter codes are always considered supported
-        if (code.Length == 2) {
-            return true;
-        }
-
-        // Check if 3-letter code is in our mapping
-        return code.Length == 3 && s_LanguageCodeMap.ContainsKey(code);
+        // Nearly every input is a bare code already, and then there is nothing to copy.
+        return span.Length == languageCode.Length ? languageCode : span.ToString();
     }
 
-    /// <summary>
-    /// Gets all supported 3-letter language codes.
-    /// </summary>
-    /// <returns>A collection of supported 3-letter language codes.</returns>
-    public static IEnumerable<string> GetSupportedThreeLetterCodes() {
-        return s_LanguageCodeMap.Keys.ToList();
-    }
-
-    /// <summary>
-    /// Gets all supported 2-letter language codes.
-    /// </summary>
-    /// <returns>A collection of supported 2-letter language codes.</returns>
-    public static IEnumerable<string> GetSupportedTwoLetterCodes() {
-        return s_LanguageCodeMap.Values.Distinct().ToList();
-    }
+    /// <summary>A language as the table lists it. Codes are lowercase.</summary>
+    /// <param name="TwoLetterCode">ISO 639-1; null for the few entries that have none.</param>
+    /// <param name="ThreeLetterCode">ISO 639-2 in its terminology form, which is also the ISO 639-3 code.</param>
+    /// <param name="BibliographicCode">ISO 639-2 in its bibliographic form, where it differs.</param>
+    internal sealed record Language(string? TwoLetterCode, string ThreeLetterCode, string? BibliographicCode, string EnglishName);
 }
