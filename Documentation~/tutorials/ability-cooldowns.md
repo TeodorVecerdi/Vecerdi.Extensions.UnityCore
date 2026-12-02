@@ -4,9 +4,9 @@ description: Build an ability-bar slot whose cooldown re-enables through a Delay
 order: 4
 tags: [tutorials, async]
 sources:
-  - Async/DelayedCall.cs
-  - Async/ThrottledCall.cs
-  - Async/AsyncHandler.cs
+  - Core/Async/DelayedCall.cs
+  - Core/Async/ThrottledCall.cs
+  - Core/Async/AsyncHandler.cs
 ---
 
 # Ability cooldowns
@@ -85,12 +85,6 @@ public sealed class AbilitySlot : MonoBehaviour {
     }
 }
 ```
-
-> [!WARNING]
-> Both `m_CooldownCall` and `m_BlockedFeedback` must be constructed with `= new()` at the field.
-> `DelayedCall` and `ThrottledCall` are readonly structs that allocate their internal state in a
-> field initializer, so a `default`-valued one throws `NullReferenceException` on first use. See
-> [Delayed and throttled calls](../async/delayed-and-throttled-calls.md#delayedcall-debouncing).
 
 The `Cast` event is what the rest of the game listens to — a projectile spawner, an animation
 trigger, a mana-cost deduction. The slot doesn't know or care what casting *does*; it only owns
@@ -295,8 +289,8 @@ public sealed class AbilitySlot : MonoBehaviour {
 ## Where to go next
 
 - [Delayed and throttled calls](../async/delayed-and-throttled-calls.md) — the full contract for
-  both structs, the leading/trailing-edge rules, and the closure caveat.
-- [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope both structs wrap;
+  both, the leading/trailing-edge rules, and the closure caveat.
+- [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope both wrap;
   reach for it directly when the deferred work is itself async and needs a token.
 - [Debounced search](debounced-search.md) — `DelayedCall` in its other classic role, debouncing a
   burst of triggers down to the last one.

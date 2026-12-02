@@ -4,20 +4,21 @@ description: DelayedCall and ThrottledCall — debouncing and rate-limiting an a
 order: 2
 tags: [async, cancellation]
 sources:
-  - Async/DelayedCall.cs
-  - Async/ThrottledCall.cs
+  - Core/Async/DelayedCall.cs
+  - Core/Async/ThrottledCall.cs
 ---
 
 # Delayed and throttled calls
 
 `DelayedCall` and `ThrottledCall` package the two most common time-based call patterns —
 debouncing and throttling — behind one field and one method. Both live in
-`Vecerdi.Extensions.UnityCore.Async` and are readonly structs wrapping a private
-[`AsyncHandler`](async-handler.md): the delay runs as a `UniTask.Delay` guarded by a handler
+`Vecerdi.Extensions.UnityCore.Async` and are small classes wrapping a private
+[`AsyncHandler`](async-handler.md): the delay runs as a `Task.Delay` guarded by a handler
 scope, so rescheduling or cancelling is the same latest-wins cancellation you get from using
-`AsyncHandler` directly, without writing any of the plumbing.
+`AsyncHandler` directly, without writing any of the plumbing. They need nothing from the engine
+(the assembly is `Vecerdi.Extensions.Core`), so engine-free code can use them too.
 
-Declare them as initialized fields:
+Create one per call you want to control and keep it in a field:
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Async;
@@ -26,12 +27,15 @@ private readonly DelayedCall m_HideSpinnerDelayedCall = new();
 private readonly ThrottledCall m_SeekThrottledCall = new();
 ```
 
-> [!WARNING]
-> The `= new()` matters. Both structs allocate their internal state in field initializers, so a
-> `default`-valued `DelayedCall` or `ThrottledCall` (an unassigned field, a `default` expression)
-> has no internal state and throws `NullReferenceException` on first use. Always construct them
-> explicitly. Copies of a constructed instance share the same internal state, so passing one
-> around by value is safe — every copy controls the same pending call.
+> [!IMPORTANT]
+> Call `Reschedule` and `Invoke` from a thread that has a `SynchronizationContext`, which in Unity
+> means the main thread. The deferred action runs on that same context, so it never lands on a
+> thread-pool thread; without one there is nowhere to come back to, and both methods throw
+> `InvalidOperationException` instead of running the action elsewhere.
+
+The delay is real wall-clock time, unaffected by `Time.timeScale` or frame pacing. If the action
+throws when it runs after a delay, the exception is logged (through `Loggers`) and the call object
+stays usable.
 
 ## DelayedCall: debouncing
 
@@ -82,9 +86,6 @@ with both a leading and a trailing edge:
 | `Invoke(TimeSpan interval, Action action)` | Runs `action` now if the interval has elapsed, otherwise schedules one trailing run |
 | `Cancel()` | Cancels a pending trailing call |
 
-Timing uses `Stopwatch` timestamps, not Unity time, so the interval is real wall-clock time and
-unaffected by `Time.timeScale` or frame pacing.
-
 Because only the delegate from the *scheduling* call runs on the trailing edge, don't capture
 per-event values in the closure — stash the latest value in a field and read it when the action
 fires. A replay scrubber throttles seek events during a drag exactly this way:
@@ -98,21 +99,13 @@ m_SeekThrottledCall.Invoke(TimeSpan.FromSeconds(0.15f), () => m_Seeked.InvokeEve
 Dragging fires `Invoke` every frame, the seek event fires at most every 150 ms, and the trailing
 call ensures the final drag position is never dropped.
 
-> [!NOTE]
-> `Cancel()` while a trailing call is pending leaves the throttle's "scheduled" flag set, so
-> subsequent `Invoke` calls inside the interval won't schedule a new trailing call. The next
-> `Invoke` *after* the interval elapses recovers by firing on the leading edge. In practice,
-> reserve `Cancel` for teardown.
-
 ## When to reach for AsyncHandler instead
 
-Both structs run a fire-and-forget `Action` on Unity's player loop. The moment the deferred work
+Both run a fire-and-forget `Action`. The moment the deferred work
 is itself async, needs a `CancellationToken`, or must be linked to a lifetime token like
 `destroyCancellationToken`, use an [`AsyncHandler`](async-handler.md) field directly — these two
 types are convenience wrappers over it, not replacements for it.
 
 ## See also
 
-- [AsyncHandler](async-handler.md) — the cancellation manager both structs are built on.
-- [Value containers](../utilities/value-containers.md) — `Box<T>`, which `ThrottledCall` uses
-  internally to keep mutable timing state inside a readonly struct.
+- [AsyncHandler](async-handler.md) — the cancellation manager both are built on.
