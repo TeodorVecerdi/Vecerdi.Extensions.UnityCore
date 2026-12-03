@@ -130,7 +130,9 @@ main/Unity thread.
 Hand-writing a public `ISubscribable`-typed property, a backing field, and keeping `InvokeEvent`
 private gets repetitive, so the package ships an analyzer/generator,
 `Vecerdi.Extensions.UnityCore.Analyzers` (a DLL in the package's `Analyzers/` folder, built from
-`Analyzers~/`). Mark a private field
+`Analyzers~/`). Unity applies it to UnityCore and to every assembly that references UnityCore. An
+assembly that references only `Vecerdi.Extensions.Core` does not get it: the attribute compiles
+there, but no property is generated. Mark a private field
 with `[Subscribable]` and the generator adds the public property for you into the same
 (necessarily `partial`) class:
 
