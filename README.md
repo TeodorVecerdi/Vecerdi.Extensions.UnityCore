@@ -55,14 +55,15 @@ public sealed partial class PosterView : MonoBehaviour {
 
 ## Getting started
 
-UnityCore is an embedded package: add it under `Assets/` (typically as a git submodule) with its dependencies, and
-start from [Getting started](Documentation~/getting-started/README.md).
+On Unity 7, install it through the Package Manager from its git URL (`ai.vecerdi.extensions.unity-core`). It can also be
+embedded under `Assets/`, typically as a git submodule. Then start from
+[Getting started](Documentation~/getting-started/README.md).
 
-- **Requires** UniTask, plus C# preview features (extension members,
-  `field`) through a patched compiler setup. The full list is in
+- **Requires** UniTask, which has to be installed separately. Embedded on Unity 6000.7 it also needs C# preview
+  features (extension members, `field`) through a patched compiler setup. The steps are in
   [Installation](Documentation~/getting-started/installation.md).
 - **Bundled:** the `[Subscribable]` generator (`Analyzers/`, built from `Analyzers~/`), applied to every assembly that
-  references UnityCore. The Microsoft.Extensions abstractions it uses ship with Unity 6000.6+; no NuGet packages.
+  references UnityCore.
 - **Tutorials:** a debounced search, a ref-counted artwork cache, ability cooldowns, loot tables and more in
   [tutorials](Documentation~/tutorials/README.md).
 

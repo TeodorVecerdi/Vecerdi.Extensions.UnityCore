@@ -92,7 +92,7 @@ public sealed partial class FriendPresenceCard : MonoBehaviour {
 The generated property is named `StatusChanged` — the field's `m_` prefix stripped, plus
 `Changed` appended, because `Notifiable<T>` wraps an event rather than being one itself. The
 generator behind `[Subscribable]` ships with the package and applies to any assembly that references
-UnityCore; see [the installation article](installation.md#the-bundled-analyzer).
+UnityCore; see [the generator](../events/priority-events.md#the-subscribable-generator).
 Assigning `m_Status.Value` is enough to notify subscribers — equal values are a no-op, so
 re-loading the same status twice in a row doesn't spuriously fire `StatusChanged`.
 
