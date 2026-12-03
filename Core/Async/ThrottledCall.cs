@@ -17,6 +17,7 @@ public sealed class ThrottledCall {
     }
 
     public void Invoke(TimeSpan interval, Action action) {
+        ArgumentNullException.ThrowIfNull(action);
         if (SynchronizationContext.Current is null) {
             throw new InvalidOperationException("ThrottledCall needs a SynchronizationContext: a delayed call would otherwise run on the thread pool.");
         }
@@ -33,8 +34,14 @@ public sealed class ThrottledCall {
                 m_IsScheduled = false;
             }
 
-            action();
-            m_LastInvokeTimestamp = now;
+            // Like a scheduled run: an action that throws is logged, and the run counts.
+            try {
+                action();
+            } catch (Exception e) {
+                Logger.LogError(e, "The action of a ThrottledCall threw");
+            } finally {
+                m_LastInvokeTimestamp = now;
+            }
         } else if (!m_IsScheduled) {
             // Schedule invocation after remaining time
             var remainingTime = interval - elapsed;

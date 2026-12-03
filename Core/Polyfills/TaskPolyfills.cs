@@ -1,3 +1,5 @@
+// The BCL has this since .NET 6.
+#if !NET6_0_OR_GREATER
 // ReSharper disable once CheckNamespace
 
 namespace System.Threading.Tasks;
@@ -67,3 +69,4 @@ public static class TaskPolyfills {
         }
     }
 }
+#endif

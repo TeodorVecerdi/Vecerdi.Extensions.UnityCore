@@ -1,3 +1,5 @@
+// The BCL has this since .NET 7.
+#if !NET7_0_OR_GREATER
 using System.Diagnostics;
 
 // ReSharper disable once CheckNamespace
@@ -30,3 +32,4 @@ public static class StreamPolyfills {
         }
     }
 }
+#endif

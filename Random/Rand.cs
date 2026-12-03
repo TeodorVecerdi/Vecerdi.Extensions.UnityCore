@@ -147,15 +147,23 @@ public static partial class Rand {
     /// <summary>
     /// Returns a random element from the given <see cref="IList{T}"/>
     /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="list"/> is empty.</exception>
     public static T ListItem<T>(IList<T> list) {
+        ArgumentNullException.ThrowIfNull(list);
+        if (list.Count == 0)
+            throw new ArgumentException("Cannot pick an item from an empty list.", nameof(list));
         return list[Range(0, list.Count)];
     }
 
     /// <summary>
     /// Returns a random element from the given <see cref="IReadOnlyList{T}"/>
     /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="list"/> is empty.</exception>
     [OverloadResolutionPriority(1)]
     public static T ListItem<T>(IReadOnlyList<T> list) {
+        ArgumentNullException.ThrowIfNull(list);
+        if (list.Count == 0)
+            throw new ArgumentException("Cannot pick an item from an empty list.", nameof(list));
         return list[Range(0, list.Count)];
     }
 
@@ -231,7 +239,11 @@ public static partial class Rand {
     /// <summary>
     /// Returns a random element from <paramref name="items"/>
     /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="items"/> is empty.</exception>
     public static T Element<T>(params T[] items) {
+        ArgumentNullException.ThrowIfNull(items);
+        if (items.Length == 0)
+            throw new ArgumentException("Cannot pick an element when none are given.", nameof(items));
         return items[Range(0, items.Length)];
     }
 
@@ -582,7 +594,19 @@ public static partial class Rand {
     private static float NextRangeFloat<TRng>(ref TRng rng, float min, float max) where TRng : IRandomProvider {
         if (max <= (double)min)
             return min;
-        return NextFloat(ref rng) * (max - min) + min;
+
+        // In double, so that max - min cannot overflow. Converting back to float can still round up to max, which
+        // the range excludes: the largest float below max is returned then.
+        var value = (float)(NextFloat(ref rng) * ((double)max - min) + min);
+        return value < max ? value : FloatBelow(max);
+    }
+
+    /// <summary>The largest float that is less than <paramref name="value"/>, which is finite.</summary>
+    private static float FloatBelow(float value) {
+        if (value == 0.0f)
+            return -float.Epsilon;
+        var bits = BitConverter.SingleToInt32Bits(value);
+        return BitConverter.Int32BitsToSingle(value > 0.0f ? bits - 1 : bits + 1);
     }
 
     /// <summary>

@@ -106,9 +106,8 @@ after the burst ends.
 > read the field in the action, as `m_Volume` is read in the example. Do not capture the value in
 > a lambda.
 
-An exception thrown by an action that runs immediately is not caught. It propagates out of
-`Invoke`, and that run does not count as the last run. Only a scheduled run has its exception
-logged.
+An exception thrown by the action is caught and logged as an error, whether the run was
+immediate or scheduled. The run still counts as the last run.
 
 `Cancel()` does not reset the time of the last run. An `Invoke` soon after `Cancel()` still waits
 for the rest of the interval.

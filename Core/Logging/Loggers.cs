@@ -37,7 +37,8 @@ public static class Loggers {
 
     /// <summary>
     /// Sets where loggers write while there is no host factory. The platform calls this as early as it can; the
-    /// provider is called once, the first time a fallback is needed.
+    /// provider is called once, the first time a fallback is needed. The factory stays the provider's: replacing
+    /// the provider does not dispose the factory the previous one returned.
     /// </summary>
     public static void SetFallback(Func<ILoggerFactory>? provider) => s_Hub.SetFallback(provider);
 
