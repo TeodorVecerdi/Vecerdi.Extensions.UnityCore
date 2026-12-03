@@ -1,270 +1,228 @@
 ---
 title: Random
-description: Rand, a globally seeded and deterministic random API, its IRandomProvider generators (SplitMix64, Xoshiro256++), the stateless RandomHash, and the WeightedRandom<T> picker.
+description: Random values from the static Rand class, reproducible sequences from a seed, coordinate hashing, weighted picks, and the generators behind them.
 order: 1
 tags: [utilities, random]
 sources:
   - Random/Rand.cs
+  - Random/WeightedRandom.cs
   - Core/Random/IRandomProvider.cs
+  - Core/Random/RandomHash.cs
   - Core/Random/RandomState.cs
   - Core/Random/SplitMix64.cs
   - Core/Random/Xoshiro256PlusPlus.cs
-  - Core/Random/RandomHash.cs
-  - Random/WeightedRandom.cs
+  - Tests/Random/
 ---
 
 # Random
 
-`Rand` is the package's random number API: a static class in
-`Vecerdi.Extensions.UnityCore.Random` that replaces `UnityEngine.Random` wherever you need
-control over the underlying algorithm, or a random sequence you can reproduce on demand. It is a
-single global stream backed by a pluggable [`IRandomProvider`](#generators-and-providers) — by
-default **xoshiro256++**, a fast, modern generator with excellent statistical quality — and it can
-snapshot and restore that stream's state so a fixed seed replays exactly.
+`Rand` is a static class that returns random numbers, picks, vectors, rotations and colors. All
+of its members draw from one shared sequence. Use it when you want that sequence to be
+reproducible from a seed, for example to generate the same level twice.
+
+Everything on this page is in the `Vecerdi.Extensions.UnityCore.Random` namespace.
 
 ```csharp
+using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Random;
 
-var damage = Rand.Range(10, 20);
-var critical = Rand.Chance(0.15f);
-var direction = Rand.UnitVector2;
+public sealed class EnemySpawner : MonoBehaviour {
+    [SerializeField] private GameObject[] m_Prefabs;
+    [SerializeField] private float m_Radius = 10.0f;
+
+    public void Spawn() {
+        var prefab = Rand.Element(m_Prefabs);
+        var position = transform.position + Rand.InsideUnitCircleVec3 * m_Radius;
+        var enemy = Instantiate(prefab, position, Quaternion.identity);
+
+        if (Rand.Chance(0.1f)) {
+            enemy.transform.localScale *= Rand.Range(1.5f, 2.0f);
+        }
+    }
+}
 ```
-
-## How determinism works
-
-`Rand` delegates value generation to an [`IRandomProvider`](#generators-and-providers), a sequential
-generator:
-
-| Member | Description |
-|---|---|
-| `NextUInt64()` | Advances the generator and returns the next 64-bit word — the single primitive everything else is built on |
-| `Seed(ulong seed)` | Re-initializes the generator; the same seed always yields the same subsequent sequence |
-| `GetState()` / `RestoreState(in RandomState)` | Snapshot the full generator state and restore it later |
-
-The built-in provider is **`Xoshiro256PlusPlus`**, seeded through **SplitMix64** per the algorithm
-authors' recommendation. Every property and method that consumes randomness — `Float`, `Int`,
-`Range`, `Element`, and so on — advances this one shared stream, so calls compose into a single
-continuous sequence. Fixing the seed makes that whole sequence reproducible, and `GetState`/`RestoreState`
-let you rewind it (this is what powers the [scoped reseeding](#scoped-reseeding) APIs).
-
-`Rand`'s *default* seed is not itself deterministic: it is initialized from two `Guid.NewGuid()`
-hashes (backed by the OS random source) folded into a 64-bit value, so a fresh process gets a
-different sequence every run with no risk of two quick launches colliding. Determinism is something
-you opt into, by fixing the seed yourself — through `Rand.Reseed(seed)`, or one of the
-[scoped-reseeding](#scoped-reseeding) APIs.
-
-> [!TIP]
-> Need a value keyed by a coordinate or index rather than a position in a stream — "the random value
-> for grid cell (x, y)", computed independently and in any order? That's [`RandomHash`](#randomhash),
-> not `Rand`.
 
 > [!WARNING]
-> `Rand` holds its stream in `static` fields with no locking. It is not thread-safe — concurrent
-> callers race on the shared generator. Use `Rand` from a single thread (Unity's main thread is the
-> common case). The [`*Seeded`](#one-off-seeded-values) helpers and [`RandomHash`](#randomhash) are
-> the reentrant, thread-safe alternatives.
+> `Rand` keeps its sequence in static fields and does not lock. Call it from one thread only.
+> The [seeded helpers](#one-value-from-a-seed) and [`RandomHash`](#randomhash) can be called
+> from any thread.
 
-## Core API
+## Reproducible sequences
 
-The instance-free surface covers the common cases directly:
+When the application starts, `Rand` is seeded with a value that is different on every run. To
+get the same values every time, set the seed yourself. After `Reseed` with a given seed, the
+same calls in the same order return the same values.
+
+```csharp
+Rand.Reseed(12345);
+```
+
+To use a seed for one section of code and then continue the sequence that was running before,
+wrap the section in a `StateScope`:
+
+```csharp
+public void GenerateLevel(long levelSeed) {
+    using (Rand.StateScope(levelSeed)) {
+        for (var i = 0; i < 20; i++) {
+            Spawn(); // the same 20 enemies for the same levelSeed
+        }
+    }
+}
+```
+
+`StateScope` is built on a stack of saved positions that you can also use directly:
 
 | Member | Description |
 |---|---|
-| `Float` | A random float in `[0, 1)` — `0` inclusive, `1` exclusive |
-| `Double` | A random double in `[0, 1)` — `0` inclusive, `1` exclusive |
-| `Int` | A random `int` across its full range |
-| `UInt` | A random `uint` across its full range |
-| `Long` | A random `long` across its full range, from a single 64-bit draw |
-| `ULong` | A random `ulong` across its full range, from a single 64-bit draw |
-| `Bool` | `true` roughly half the time (`Float < 0.5`) |
+| `PushState()` | Saves the current position |
+| `PushState(long)` | Saves the current position, then reseeds |
+| `PopState()` | Restores the most recently saved position. Throws `InvalidOperationException` if nothing is saved |
+
+Scopes and pushed states can be nested. Every `PushState` needs one `PopState`, and disposing a
+`StateScope` pops once.
+
+## Numbers
+
+| Member | Description |
+|---|---|
+| `Float`, `Double` | A value from 0 (inclusive) to 1 (exclusive) |
+| `Int`, `UInt`, `Long`, `ULong` | A value from the type's whole range |
+| `Bool` | `true` or `false`, equally likely |
 | `Sign` | `1` or `-1` |
-| `Chance(float chance)` | `true` with probability `chance`; clamps `chance <= 0` to always-false and `chance >= 1` to always-true |
-| `Bytes(int count)` | An array of `count` random bytes |
-| `Shuffle(IList<T> list)` | In-place Fisher–Yates shuffle |
-| `ListItem(IList<T> list)` | A random element from a list |
-| `Element(T, T, ...)` | A random pick among 2–6 explicit values, or `Element(params T[])` for an array |
+| `Chance(float)` | `true` with the given probability. `0` or less is always `false`, `1` or more is always `true` |
+| `Bytes(int)` | A new array of that many random bytes |
+| `Range(int min, int max)` | An integer from `min` (inclusive) to `max` (exclusive) |
+| `RangeInclusive(int min, int max)` | An integer from `min` to `max`, both inclusive |
+| `Range(float min, float max)` | A float between `min` and `max` |
+| `Gaussian()` | A sample from the normal distribution with mean 0 and standard deviation 1 |
+| `Gaussian(float centerX, float widthFactor)` | A normal sample with the given mean and standard deviation |
+| `GaussianAsymmetric(float centerX, float lowerWidthFactor, float upperWidthFactor)` | A normal sample that uses one standard deviation below the mean and another above it |
 
-`Range` and `RangeInclusive` cover numeric spans:
+`Range(max)` starts at `0`. `Range` also takes a `Vector2` or `Vector2Int`, and `RangeInclusive`
+a `Vector2Int`, with `x` as `min` and `y` as `max`. Every overload returns `min` when `max` is
+less than or equal to `min`. The integer overloads give every value in the range the same
+probability.
 
-| Member | Bounds |
-|---|---|
-| `Range(int min, int max)` / `Range(int max)` | `min` inclusive, `max` exclusive |
-| `Range(float min, float max)` / `Range(float max)` | `min` inclusive, `max` exclusive |
-| `Range(Vector2 range)` | Float range from `range.x` inclusive to `range.y` exclusive |
-| `Range(Vector2Int range)` | Int range from `range.x` inclusive to `range.y` exclusive |
-| `RangeInclusive(int min, int max)` / `RangeInclusive(Vector2Int range)` | Both bounds inclusive |
-
-Integer `Range` is unbiased: it uses rejection sampling (Lemire's method) rather than a modulo fold, so
-every value in the span is equally likely, and it covers the full `int` range without overflow. Float
-`Range` is a linear map of `Float`, so it inherits the half-open `[min, max)` bound.
-
-## Gaussian, vectors, rotations, and color
-
-`Gaussian()` draws a standard normal sample (mean `0`, standard deviation `1`) via the Box–Muller
-transform; `Gaussian(centerX, widthFactor)` shifts and scales that sample to a given mean and standard
-deviation. `GaussianAsymmetric(centerX, lowerWidthFactor, upperWidthFactor)` applies a different width
-depending on which side of `centerX` the sample lands, useful for skewed distributions.
-
-`UnitVector2` and `UnitVector3` return a uniformly distributed direction, sampled directly: the 2D
-case picks a random angle; the 3D case uses Archimedes' method (a uniform `z` plus a uniform angle),
-which distributes points evenly over the sphere. `InsideUnitCircle` and `InsideUnitSphere` return a
-point uniformly distributed over the disc/ball via inverse-transform sampling — a random angle (and,
-for the sphere, a random direction) with the radius drawn as `√u` in 2D and `∛u` in 3D so that area/
-volume is covered evenly. `InsideUnitCircleVec3` is `InsideUnitCircle` lifted onto the XZ plane
-(`y` is always `0`), for spreading points on a ground plane.
-
-`Rotation` returns a uniformly distributed random orientation — every rotation is equally likely —
-sampled directly as a quaternion with Shoemake's algorithm rather than by composing Euler angles
-(which would cluster samples near the poles).
-
-`ColorHSV(hueMin, hueMax, saturationMin, saturationMax, valueMin, valueMax, alphaMin, alphaMax)`
-picks each HSV channel and alpha independently within clamped `[0, 1]` sub-ranges, matching
-`UnityEngine.Random.ColorHSV()`'s behavior.
-
-## Generators and providers
-
-Any `IRandomProvider` can back `Rand`, and the same types are usable standalone as local generators.
-Two ship in the box:
-
-| Generator | State | Notes |
-|---|---|---|
-| `Xoshiro256PlusPlus` | 256-bit | The default. Fast, all output bits pass statistical tests; `Jump()`/`LongJump()` derive non-overlapping substreams |
-| `SplitMix64` | 64-bit | Small and fast; seeds the xoshiro state and underpins `RandomHash`. Ideal for short, throwaway seeded streams |
-
-Both are **mutable value structs**. Used standalone they allocate nothing and are ideal for tight
-loops — pass them by `ref` (a copy silently forks the stream):
-
-```csharp
-var rng = new Xoshiro256PlusPlus(seed);
-for (var i = 0; i < count; i++) {
-    var word = rng.NextUInt64();
-    // ...
-}
-```
-
-For a reproducible, independent set of parallel streams, seed one generator and `Jump()` a clone
-between partitions — each jump skips 2^128 draws, so the streams never overlap:
-
-```csharp
-var stream = new Xoshiro256PlusPlus(seed);
-var worker = stream;   // struct copy
-worker.Jump();         // 2^128 draws ahead — a disjoint substream
-```
-
-### State snapshots
-
-`GetState()` returns a `RandomState`: an opaque, blittable, zero-allocation snapshot (a 32-byte
-payload, enough for xoshiro256). It carries a small algorithm tag and layout version, so
-`RestoreState` **throws** if you hand it a snapshot from a different generator or an incompatible
-version rather than silently corrupting the stream.
-
-```csharp
-var checkpoint = rng.GetState();
-// ... draw some values ...
-rng.RestoreState(checkpoint); // rewind to the checkpoint
-```
-
-### Custom providers
-
-Assign `Rand.RandomProvider` to swap the algorithm globally. This replaces the stream **wholesale** —
-seed the provider first if you want determinism — and `Rand.Reseed(seed)` re-seeds whatever provider
-is current:
-
-```csharp
-Rand.RandomProvider = new SplitMix64(0);
-Rand.Reseed(levelSeed);
-```
-
-> [!NOTE]
-> Assigning `RandomProvider` throws `InvalidOperationException` if any pushed states are outstanding
-> (an unbalanced `PushState`, or inside a `StateScope`) — replacing the stream mid-scope would leave a
-> snapshot the new provider cannot restore. Pop the states (or exit the scope) first.
-
-## Scoped reseeding
-
-Use `PushState`/`PopState` to run a section of code under a different seed and then return to
-whatever sequence the caller was on, without disturbing it:
+## Picking and shuffling
 
 | Member | Description |
 |---|---|
-| `Reseed(long seed)` | Re-seeds the current provider |
-| `PushState()` | Saves the current generator state onto an internal stack |
-| `PushState(long replacementSeed)` | Pushes, then re-seeds the generator with `replacementSeed` |
-| `PopState()` | Restores the most recently pushed state; throws `InvalidOperationException` if nothing was pushed (unbalanced calls) |
-| `StateScope(long replacementSeed)` | `PushState(replacementSeed)` that returns an `IDisposable` — disposing calls `PopState()` |
+| `Element(T a, T b)` up to six arguments | One of the arguments |
+| `Element(params T[])` | An element of the array |
+| `ListItem(IList<T>)`, `ListItem(IReadOnlyList<T>)` | An element of the list |
+| `Shuffle(IList<T>)` | Puts the list's elements in a random order, in place |
 
-`StateScope` is the idiomatic form for a deterministic section inside otherwise non-deterministic
-code:
+`ListItem` and the array form of `Element` throw when the list or array is empty.
+
+## Vectors, rotations and colors
+
+| Member | Description |
+|---|---|
+| `UnitVector2`, `UnitVector3` | A direction of length 1, uniformly distributed |
+| `InsideUnitCircle` | A `Vector2` uniformly distributed inside the circle of radius 1 |
+| `InsideUnitCircleVec3` | The same point as a `Vector3` on the XZ plane, with `y` set to `0` |
+| `InsideUnitSphere` | A `Vector3` uniformly distributed inside the sphere of radius 1 |
+| `Rotation` | A `Quaternion`, with every orientation equally likely |
+| `ColorHSV(...)` | A color with hue, saturation, value and alpha each picked from a range |
+
+`ColorHSV` takes an optional minimum and maximum for hue, saturation, value and alpha, each
+clamped to 0 to 1. With no arguments the color has any hue, saturation and value, and an alpha
+of 1.
+
+## One value from a seed
+
+The `Seeded` methods return a value that depends only on their arguments. They do not read or
+advance the shared sequence, so they can be called from any thread.
+There are five: `FloatSeeded`, `RangeSeeded` (for `int` and for `float`), `RangeInclusiveSeeded`,
+`ChanceSeeded` and `BytesSeeded`. Each takes the arguments of the method it is named after,
+followed by a `long` seed.
 
 ```csharp
-using (Rand.StateScope(levelSeed)) {
-    GenerateLevelLayout(); // every Rand call in here is reproducible for levelSeed
-}
+var isElite = Rand.ChanceSeeded(0.1f, enemyId);
 ```
 
-## One-off seeded values
-
-For a single value under a specific seed without opening a scope, use the `*Seeded` variants. Each
-draws from a **local** generator seeded with `seed` — so they are pure and reentrant, do not touch
-the shared stream, and are safe to call from any thread:
-
-| Member | Equivalent to |
-|---|---|
-| `RangeSeeded(int min, int max, long seed)` | `Range(min, max)` under `seed` |
-| `RangeSeeded(float min, float max, long seed)` | `Range(min, max)` under `seed` |
-| `RangeInclusiveSeeded(int min, int max, long seed)` | `RangeInclusive(min, max)` under `seed` |
-| `FloatSeeded(long seed)` | `Float` under `seed` |
-| `ChanceSeeded(float chance, long seed)` | `Chance(chance)` under `seed` |
-| `BytesSeeded(int count, long seed)` | `Bytes(count)` under `seed` |
+These methods use their own generator. `Rand.RangeSeeded(0, 10, seed)` is not the value that
+`Rand.Range(0, 10)` returns after `Rand.Reseed(seed)`.
 
 ## RandomHash
 
-`RandomHash` is a stateless companion to `Rand`: it maps `(seed, coordinates)` to a 64-bit word as a
-pure function, with no stream to advance. That makes it the right tool for procedural and parallel
-generation — "the value for grid cell (x, y)", or an independent stream per entity id — computed
-independently, in any order, and safely from multiple threads.
+`RandomHash.Hash` turns a seed and a position into a `ulong`. The same arguments always give the
+same result, and nearby positions give unrelated results. Use it when each cell of a grid or
+each numbered item needs its own random value, whatever order the cells are visited in. It has
+no state and can be called from any thread.
+
+After the `ulong` seed, `Hash` takes a `ulong` index, two or three `int` coordinates, or two or
+three `float` coordinates. The result covers the whole `ulong` range. Use it directly, or as the
+seed of a generator or a `Seeded` method:
 
 ```csharp
-using Vecerdi.Extensions.UnityCore.Random;
-
-ulong cell = RandomHash.Hash(worldSeed, x, y);          // deterministic per coordinate
-var rng = new Xoshiro256PlusPlus(RandomHash.Hash(worldSeed, chunkId)); // a per-chunk stream
+var cellValue = RandomHash.Hash(worldSeed, x, y);
+var hasTree = Rand.ChanceSeeded(0.3f, (long)cellValue);
 ```
 
-| Overload | Keyed by |
-|---|---|
-| `Hash(ulong seed, ulong index)` | A 1D index |
-| `Hash(ulong seed, int x, int y)` / `Hash(ulong seed, int x, int y, int z)` | 2D / 3D integer coordinates |
-| `Hash(ulong seed, float x, float y)` / `Hash(ulong seed, float x, float y, float z)` | 2D / 3D float coordinates |
+## WeightedRandom
 
-Inputs are full-range — coordinates are hashed by their bits, so signed integers and arbitrary floats
-(large, negative, fractional) all work; `-0f` is treated as `+0f`. The output is a full-range 64-bit
-word — map it to a unit interval or a range yourself, or use it as a generator seed as above. It is a
-*hash*, not smooth noise: adjacent coordinates produce uncorrelated outputs (exactly what you want for
-seeding), unlike Perlin/Simplex noise.
-
-## WeightedRandom&lt;T&gt;
-
-`WeightedRandom<T>` picks among a fixed set of items with per-item probability, precomputing a
-cumulative distribution once at construction so each `Next()` call is a linear scan rather than a
-weight recomputation:
+A `WeightedRandom<T>` picks from a fixed set of items, where each item has a weight. An item
+with twice the weight is picked twice as often.
 
 ```csharp
-using Vecerdi.Extensions.UnityCore.Random;
-
 var loot = new WeightedRandom<string>(
-    ["common", "rare", "legendary"],
-    [0.8f, 0.19f, 0.01f]
-);
+    new[] { "Common", "Rare", "Legendary" },
+    new[] { 80.0f, 19.0f, 1.0f });
 
 var drop = loot.Next();
 ```
 
-The constructor normalizes the supplied weights into a cumulative table (each entry becomes the
-running total divided by the sum of all weights). If the weights sum to zero or less, it falls
-back to a uniform distribution across all entries instead. It throws `ArgumentException` if no
-weights are supplied at all, or if `elements` and `weights` differ in length.
+- The weights do not have to add up to 1.
+- If the weights add up to zero or less, every item is equally likely. Negative weights are not
+  checked for.
+- The constructor throws `ArgumentException` if there are no weights, or if the number of items
+  and the number of weights differ.
+- `Next()` draws from `Rand`, so it follows `Reseed` and `StateScope`, and has to be called from
+  the same thread as `Rand`.
 
-`Next()` draws `Rand.Float` — the shared global sequence, not an independent stream — and returns
-the first element whose cumulative weight is at or above that draw, falling back to the last
-element if none qualifies (a floating-point safety net for a draw landing past the last bucket).
+## Generators
+
+`Rand` gets its numbers from a generator, a type that implements `IRandomProvider`. Two are
+included, and both are structs that can also be used on their own, without `Rand`:
+
+| Type | Description |
+|---|---|
+| `Xoshiro256PlusPlus` | The xoshiro256++ algorithm. `Rand` uses it unless you replace it |
+| `SplitMix64` | The SplitMix64 algorithm, with 64 bits of state. The `Seeded` methods use it |
+
+The generators, `IRandomProvider`, `RandomState` and `RandomHash` are in the
+`Vecerdi.Extensions.Core` assembly and do not need the engine. `Rand` and `WeightedRandom<T>`
+are in `Vecerdi.Extensions.UnityCore`.
+
+| Member | Description |
+|---|---|
+| `NextUInt64()` | Returns the next value and advances the generator |
+| `Seed(ulong)` | Restarts the generator from a seed |
+| `GetState()` | Returns the generator's position as a `RandomState` |
+| `RestoreState(in RandomState)` | Returns to a saved position. Throws `ArgumentException` if the state came from a different algorithm |
+
+A generator created with the same seed returns the same values on every platform. Two things
+follow from the generators being structs:
+
+- Assigning a generator to another variable or passing it by value copies it, and both copies
+  then return the same values. Pass it with `ref`.
+- `default(Xoshiro256PlusPlus)` has not been seeded and returns only zeros. Create it with the
+  constructor.
+
+`Xoshiro256PlusPlus` also has `Jump()` and `LongJump()`, which move the generator forward by
+2^128 and 2^192 values. To give several workers parts of one sequence that do not overlap, copy
+the generator for each worker and call `Jump()` on the copy.
+
+### Replacing the generator Rand uses
+
+Set `Rand.RandomProvider` to use another generator, either `SplitMix64` or your own
+implementation of `IRandomProvider`. The new generator continues from whatever state it is in,
+so seed it before or after assigning it.
+
+```csharp
+Rand.RandomProvider = new SplitMix64(12345);
+```
+
+The setter throws `InvalidOperationException` while a `StateScope` is open or a `PushState` has
+not been popped.

@@ -1,6 +1,6 @@
 ---
 title: Unity paths
-description: UnityPaths -- Unity's main-thread-only application paths captured at startup and exposed as statics that background threads can read freely.
+description: UnityPaths, the Application path properties read once on the main thread so that any thread can use them.
 order: 8
 tags: [utilities, threading]
 sources:
@@ -9,28 +9,33 @@ sources:
 
 # Unity paths
 
-`Application.persistentDataPath` and its siblings can only be called from the Unity main
-thread. That constraint is easy to respect in a `MonoBehaviour` and easy to violate everywhere
-else: a service that runs on the thread pool, a serializer materializing a model type, or —
-the worst case — a static field initializer. When the first touch of a type happens off the
-main thread, the field initializer throws inside the type initializer, and the resulting
-`TypeInitializationException` permanently poisons the type for the rest of the session; every
-later use rethrows, even from the main thread.
+`UnityPaths` has the same paths as `Application.persistentDataPath` and the related
+`Application` properties, as static properties that any thread can read. The `Application`
+properties can only be read on the main thread. Use `UnityPaths` in code that may run on another
+thread, and in static field initializers, which run on whichever thread uses the class first.
 
-`UnityPaths` (in `Vecerdi.Extensions.UnityCore.Utilities`) removes the constraint by capturing
-the paths on the main thread before user code runs — `SubsystemRegistration` at runtime, domain
-reload (`InitializeOnLoadMethod`) in the editor — and exposing them as plain static properties:
+It is in the `Vecerdi.Extensions.UnityCore.Utilities` namespace.
 
 ```csharp
+using System.IO;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Vecerdi.Extensions.UnityCore.Utilities;
 
-// Safe from any thread, including static field initializers on background threads:
-private static readonly string s_CacheDirectory = Path.Combine(UnityPaths.PersistentDataPath, "SubtitleCache");
+public static class SaveFiles {
+    private static readonly string s_Directory = Path.Combine(UnityPaths.PersistentDataPath, "Saves");
+
+    public static async UniTask WriteAsync(string name, byte[] data, CancellationToken cancellationToken) {
+        await UniTask.SwitchToThreadPool();
+        Directory.CreateDirectory(s_Directory);
+        await File.WriteAllBytesAsync(Path.Combine(s_Directory, name), data, cancellationToken);
+    }
+}
 ```
 
 ## Properties
 
-| Property | Mirrors |
+| Property | Value of |
 |---|---|
 | `PersistentDataPath` | `Application.persistentDataPath` |
 | `StreamingAssetsPath` | `Application.streamingAssetsPath` |
@@ -38,18 +43,20 @@ private static readonly string s_CacheDirectory = Path.Combine(UnityPaths.Persis
 | `DataPath` | `Application.dataPath` |
 | `ConsoleLogPath` | `Application.consoleLogPath` |
 
-The values are snapshots taken at startup; for these paths that is a distinction without a
-difference, since none of them changes during a session.
+## When the paths are read
 
-## First-touch fallback
+`UnityPaths` reads all five paths on the main thread at startup, and there is nothing to call:
 
-If a property is read before either startup hook has run — batch-mode tooling with an unusual
-initialization order is the realistic case — the getter falls back to calling the `Application`
-API directly. On the main thread that succeeds and caches the value; on a background thread it
-throws `InvalidOperationException` with an actionable message ("access it once from the main
-thread first") instead of Unity's bare thread-affinity error. In normal play mode and editor
-sessions the hooks always run first and the fallback never fires.
+- In a player and in play mode, during `RuntimeInitializeLoadType.SubsystemRegistration`.
+- In the editor, also after every domain reload, so the paths are available in edit mode.
 
-Prefer `UnityPaths` over `Application` for any path read outside a guaranteed main-thread
-context — and always in static field initializers, where the caller has no control over which
-thread triggers the type initializer.
+If a property is read before that has happened, the property reads the path from `Application`
+at that moment. On the main thread this works. On any other thread it throws
+`InvalidOperationException`, with the original `UnityException` as the inner exception. Reading
+the property once from the main thread fixes it.
+
+> [!WARNING]
+> An exception thrown in a static field initializer leaves the class unusable for the rest of
+> the session: every later use throws `TypeInitializationException`. This is what happens when
+> a static field initializer reads an `Application` path and the class is first used on a
+> background thread.
