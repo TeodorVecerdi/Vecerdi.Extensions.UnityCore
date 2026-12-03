@@ -19,7 +19,7 @@ still see a live reference. That state is commonly called **fake null**, and it 
 ## OrNull
 
 `OrNull<T>()` collapses fake null into real null. If the value is a `UnityEngine.Object` that
-has been destroyed (checked via Odin's `SafeIsUnityNull`), it returns `null`; otherwise it
+has been destroyed (checked with Unity's own `== null`), it returns `null`; otherwise it
 returns the value unchanged. Plain C# objects pass straight through, so it is safe to call on
 anything. With a real `null` in hand, the null-conditional and null-coalescing operators work
 again:

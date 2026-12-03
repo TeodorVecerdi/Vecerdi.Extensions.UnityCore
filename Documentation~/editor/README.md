@@ -24,7 +24,7 @@ commands and a couple of custom Inspector experiences.
 | Article | What it covers |
 |---|---|
 | [Editor resources](editor-resources.md) | Label-based discovery of editor-only assets; `EditorResources`, `EditorResource<T>` |
-| [Menu items](menu-items.md) | `Vecerdi.Extensions` and `Assets` menu commands, and the `CompilationConfiguration` asset |
+| [Menu items](menu-items.md) | The `Vecerdi.Extensions` menu commands |
 | [Drawers and inspectors](drawers-and-inspectors.md) | The `[Angle]` property drawer |
 
 ## Types at a glance
@@ -32,5 +32,4 @@ commands and a couple of custom Inspector experiences.
 | Type | Documented in |
 |---|---|
 | `EditorResources`, `EditorResource<T>` | [Editor resources](editor-resources.md) |
-| `CompilationConfiguration` | [Menu items](menu-items.md) |
 | `AngleAttribute`, `AngleAttributeDrawer` | [Drawers and inspectors](drawers-and-inspectors.md) |
