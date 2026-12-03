@@ -1,152 +1,211 @@
 ---
 title: ErrorOr
-description: The result types ErrorOr and ErrorOrVoid — returning failures as values, consuming them, and composing result-returning operations.
+description: ErrorOr<T> and ErrorOrVoid, the result types a method returns when it can fail, and the extensions that work on them.
 order: 1
 tags: [errors, results]
 sources:
-  - Core/Errors/
+  - Core/Errors/ErrorOr.cs
+  - Core/Errors/ErrorOrVoid.cs
+  - Core/Errors/ErrorOrExtensions.cs
+  - Core/Errors/Error.cs
   - Extensions/ErrorOrAsyncExtensions.cs
+  - Tests/Errors/ErrorOrTests.cs
+  - Tests/Errors/ErrorOrVoidTests.cs
 ---
 
 # ErrorOr
 
-`ErrorOr<T>` is the package's result type: a value that is either a `T` or an
-[`Error`](error-model.md), never both. Operations that can fail for *expected* reasons — a file
-missing, a request timing out, a lookup with no match — return a result instead of throwing, so
-failure handling is part of the method signature and the compiler reminds every caller to deal
-with it. Exceptions stay reserved for bugs and truly exceptional states. This is the dominant
-return type for a service layer, typically as `UniTask<ErrorOr<T>>`.
+A result is a value that holds either what an operation produced or an [`Error`](error-model.md)
+that says why it failed. A method that can fail for a reason the caller should handle, such as a
+missing file or a request that timed out, returns an `ErrorOr<T>` and does not throw. Inside the
+method you return either the value or an `Error`, and both convert to the result. The caller
+checks the result for an error before it reads the value. A method with nothing to return uses
+`ErrorOrVoid`.
 
-Both result types are small readonly structs: returning one allocates nothing beyond the error
-record itself, and only on the failure path.
-
-## Producing results
-
-You rarely construct a result explicitly. `ErrorOr<T>` converts implicitly from both `T` and
-`Error`, so a result-returning method reads like an ordinary method that returns early on
-failure:
+Both types are in the `Vecerdi.Extensions.UnityCore.Errors` namespace.
 
 ```csharp
+using System.IO;
+using System.Threading;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Errors;
 
-public async UniTask<ErrorOr<string>> LoadSubtitleAsync(string path, CancellationToken cancellationToken) {
-    if (!File.Exists(path)) {
-        return Error.NotFound($"No subtitle file at '{path}'.");
-    }
+public sealed class ProfileStore {
+    // Returns a profile, or an error that says why there is none.
+    public async UniTask<ErrorOr<PlayerProfile>> LoadAsync(string path, CancellationToken cancellationToken) {
+        if (!File.Exists(path)) {
+            return Error.NotFound($"No profile at '{path}'");
+        }
 
-    var text = await File.ReadAllTextAsync(path, cancellationToken);
-    return text;
+        var json = await File.ReadAllTextAsync(path, cancellationToken);
+        return JsonUtility.FromJson<PlayerProfile>(json);
+    }
+}
+
+public sealed class ProfileMenu {
+    private readonly ProfileStore m_Store = new();
+
+    // Reads the result: handles the error first, then uses the value.
+    public async UniTask<ErrorOr<string>> LoadDisplayNameAsync(string path, CancellationToken cancellationToken) {
+        var result = await m_Store.LoadAsync(path, cancellationToken);
+        if (result.TryGetError(out var error)) {
+            return error;
+        }
+
+        return result.Value.DisplayName;
+    }
 }
 ```
 
-The static factories on `Error` (`NotFound`, `Timeout`, `Failure`, `InvalidArgument`, and the
-rest) create errors with a matching well-known code and a UTC timestamp; the
-[error model](error-model.md) article covers them in full. Each factory also has a generic
-overload — `Error.NotFound<string>(...)` — that returns an `ErrorOr<string>` directly, for the
-occasional spot where the implicit conversion can't kick in, such as ternaries or lambda
-bodies with inferred return types.
+`PlayerProfile` is a serializable class with a `DisplayName` field. The rest of the page uses the
+same two classes.
 
-For operations with no value to return, use `ErrorOrVoid`: it carries either an error or
-nothing, and its success case is the cached `ErrorOrVoid.Success`:
+## Returning a result
+
+`ErrorOr<T>` converts implicitly from a `T` and from an `Error`, so a method returns whichever
+one it has. The factory methods on `Error` (`Error.NotFound`, `Error.Failure` and the others)
+create the error. [The error model](error-model.md) lists them.
+
+A method that returns `ErrorOrVoid` returns an `Error` on failure and `ErrorOrVoid.Success`
+otherwise:
 
 ```csharp
-public ErrorOrVoid Validate(string id) {
-    if (string.IsNullOrEmpty(id)) {
-        return Error.InvalidArgument("Id must not be empty.");
+public ErrorOrVoid Validate(PlayerProfile profile) {
+    if (string.IsNullOrEmpty(profile.DisplayName)) {
+        return Error.InvalidArgument("A profile needs a display name");
     }
 
     return ErrorOrVoid.Success;
 }
 ```
 
-> [!WARNING]
-> A default-constructed `ErrorOr<T>` — `default(ErrorOr<T>)`, an unassigned field, an element
-> of a fresh array — is indistinguishable from *success* carrying `default(T)`: the struct
-> treats "no error" as having a value. Never leave results uninitialized; always produce them
-> from a value, an error, or a factory.
-
-## Consuming results
-
-The primary consumption idiom is `TryGetError` with an early return, which keeps the happy path
-unindented and propagates the same error record upward unchanged:
-
-```csharp
-var contentResult = await m_SubtitleService.LoadSubtitleContentAsync(subtitle, cancellationToken);
-if (contentResult.TryGetError(out var error)) {
-    return error; // implicitly converts to this method's own ErrorOr<T>
-}
-
-var content = contentResult.Value;
-```
-
-The full surface:
+The implicit conversions need a target type. Where there is none, such as a `var` declaration or
+an argument to a generic method, use one of these:
 
 | Member | Description |
 |---|---|
-| `IsError` / `HasValue` | Mutually exclusive state checks |
-| `TryGetError(out Error?)` | `true` and the error when failed; the annotations flow non-nullability to the success path |
-| `TryGetValue(out T?)` | `true` and the value when successful |
-| `Value` | The value; throws `InvalidOperationException` (with the error's exception as inner) when failed |
-| `Error` | The error, or `null` when successful |
-| `ToNullable()` | Reshapes `ErrorOr<T>` into `ErrorOr<T?>` |
+| `Error.NotFound<T>(...)` and the other generic factories | Creates the error and returns it as an `ErrorOr<T>` |
+| `error.Or<T>()` | Returns an existing `Error` as an `ErrorOr<T>` |
+| `error.OrVoid()` | Returns an existing `Error` as an `ErrorOrVoid` |
+| `new ErrorOr<T>(T)`, `new ErrorOr<T>(Error)` | The constructors behind the implicit conversions |
+| `new ErrorOrVoid(Error?)` | Holds the error, or is a success when the argument is `null` |
 
-`Value` is deliberately unforgiving — read it only after a state check, or reach for `Unwrap`
-(below) when you *want* a throw. `ErrorOrVoid` exposes the same `IsError`, `TryGetError`, and
-`Error` members, minus everything value-related.
+C# does not apply a user-defined conversion from an interface type. When `T` is an interface and
+the value's compile-time type is that interface, write `new ErrorOr<T>(value)`.
 
-## Composing results
+> [!WARNING]
+> Both types are structs, and their default value is a success. `default(ErrorOr<T>)` has no
+> error and its `Value` is `default(T)`, which is `null` for a reference type. Do not leave a
+> result field or array element unassigned and read it later as if a method had returned it.
 
-Two static classes provide the small set of combinators the codebase actually uses.
-`ErrorOrExtensions` (in `Vecerdi.Extensions.UnityCore.Errors`, engine-free) works on plain
-results; `ErrorOrAsyncExtensions` (in `Vecerdi.Extensions.UnityCore.Extensions`) has the forms
-that take or return a `UniTask`, so a pipeline that awaits needs that second `using`. `Map`
-transforms the value while passing errors through untouched:
+## Reading a result
 
-```csharp
-UniTask<ErrorOr<Texture2D>> textureTask = DownloadAsync(url, cancellationToken);
+The usual pattern is the one in `LoadDisplayNameAsync` above: call `TryGetError`, return the
+error if there is one, and read `Value` after that. Returning the `Error` from a method with a
+different result type works, because an `Error` converts to any `ErrorOr<T>` and to
+`ErrorOrVoid`.
 
-// Transform the success value; a failed download skips the lambda entirely.
-UniTask<ErrorOr<Sprite>> spriteTask = textureTask.Map(CreateSprite);
-```
+`ErrorOr<T>` has these members:
 
-`Map` has three shapes: synchronous on `ErrorOr<T>`, and two on `UniTask<ErrorOr<T>>` accepting
-a synchronous or an async (`Func<T, UniTask<TResult>>`) transform — enough to chain an async
-pipeline without unwrapping at every step.
-
-The remaining combinators:
-
-| Extension | Description |
+| Member | Description |
 |---|---|
-| `Discard()` | Drops the value, turning `ErrorOr<T>` into `ErrorOrVoid` — "I only care whether it worked" |
-| `Upcast<T, TBase>()` | Reshapes a result to a base type of its value, which variance doesn't allow directly |
-| `Unwrap()` | Returns the value or throws `InvalidOperationException`; the boundary between result-land and exception-land |
-| `WrapExceptions()` | The inverse boundary: awaits a `UniTask`, `UniTask<T>`, or `UniTask<ErrorOrVoid>` and converts any thrown exception into an `Error.Unexpected` result |
+| `IsError` | Whether the result holds an error |
+| `HasValue` | Whether the result holds a value. Always the opposite of `IsError` |
+| `Error` | The error, or `null` when the result holds a value |
+| `Value` | The value. Throws `InvalidOperationException` when the result holds an error |
+| `TryGetError(out Error?)` | Returns `true` and the error when the result holds one. Otherwise returns `false` and `null` |
+| `TryGetValue(out T?)` | Returns `true` and the value when the result holds one. Otherwise returns `false` and `default(T)` |
+| `ToNullable()` | Returns the same result as an `ErrorOr<T?>` |
 
-`Discard` and `Unwrap` also come in `UniTask`-lifted forms, so a caller can write
-`await task.Discard()` instead of awaiting and converting in two steps.
+The exception that `Value` throws has the error's `Exception`, if any, as its `InnerException`.
 
-## Exceptions at the boundary
+A successful `ErrorOr<T?>` can hold `null`. `HasValue` is `true` for it, because the result has
+no error.
 
-Result-based code still meets exception-based code: Unity callbacks, third-party libraries,
-`SocketException` from a network stack. `WrapExceptions` converts at that boundary so the
-interior of your service stays exception-free:
+`ErrorOrVoid` has `IsError`, `Error` and `TryGetError`, which behave the same way, and the static
+`ErrorOrVoid.Success`.
 
 ```csharp
-public UniTask<ErrorOr<byte[]>> FetchAsync(string url, CancellationToken cancellationToken) {
-    // Any exception from the HTTP layer becomes an Error.Unexpected carrying it.
-    return m_Http.GetBytesAsync(url, cancellationToken).WrapExceptions();
+var result = Validate(profile);
+if (result.TryGetError(out var error)) {
+    Debug.LogWarning(error.Description);
 }
 ```
 
-The original exception is preserved on `Error.Exception`, so nothing is lost for logging — see
-[the error model](error-model.md) for how errors carry exceptions, levels, and codes.
+## Extensions
 
-In the opposite direction, `Unwrap` deliberately re-enters exception-land. Use it where a
-failure is genuinely unrecoverable and you want the throw — startup code, tests, tool scripts —
-not as a shortcut around handling.
+These extension methods are in `ErrorOrExtensions`, in the same namespace as the result types:
+
+| Method | Description |
+|---|---|
+| `Map(Func<T, TResult>)` | Converts the value with the function and returns an `ErrorOr<TResult>`. An error is passed through and the function is not called |
+| `Discard()` | Turns an `ErrorOr<T>` into an `ErrorOrVoid`, keeping the error and dropping the value |
+| `Upcast<T, TBase>()` | Turns an `ErrorOr<T>` into an `ErrorOr<TBase>`, where `T` derives from or implements `TBase` |
+| `Unwrap()` | Returns the value of an `ErrorOr<T>`, or nothing for an `ErrorOrVoid`. Throws `InvalidOperationException` when the result holds an error |
+
+`Upcast` takes both type arguments explicitly: `result.Upcast<Sword, Item>()`.
+
+`ErrorOrAsyncExtensions` has versions of the same methods for a `UniTask` that produces a result.
+It is in the `Vecerdi.Extensions.UnityCore.Extensions` namespace, so it needs its own `using`
+line. Each method awaits the task and then does what the table above says.
+
+| Method | Applies to | Returns |
+|---|---|---|
+| `Map(Func<T, TResult>)` | `UniTask<ErrorOr<T>>` | `UniTask<ErrorOr<TResult>>` |
+| `Map(Func<T, UniTask<TResult>>)` | `UniTask<ErrorOr<T>>` | `UniTask<ErrorOr<TResult>>`. The function's task is awaited |
+| `Discard()` | `UniTask<ErrorOr<T>>` | `UniTask<ErrorOrVoid>` |
+| `Unwrap()` | `UniTask<ErrorOr<T>>`, `UniTask<ErrorOrVoid>` | `UniTask<T>`, `UniTask` |
+| `WrapExceptions()` | `UniTask`, `UniTask<T>`, `UniTask<ErrorOrVoid>` | `UniTask<ErrorOrVoid>`, `UniTask<ErrorOr<T>>`, `UniTask<ErrorOrVoid>` |
+
+With these, `LoadDisplayNameAsync` can be written without the check:
+
+```csharp
+using Vecerdi.Extensions.UnityCore.Extensions;
+
+public UniTask<ErrorOr<string>> LoadDisplayNameAsync(string path, CancellationToken cancellationToken) {
+    return m_Store.LoadAsync(path, cancellationToken).Map(profile => profile.DisplayName);
+}
+```
+
+An exception thrown by the function passed to `Map` is not caught. It leaves `Map`.
+
+## Exceptions
+
+A result does not catch anything. In `ProfileStore.LoadAsync`, `File.ReadAllTextAsync` can still
+throw, and that exception reaches the caller as usual. `WrapExceptions` awaits a task and turns
+an exception it throws into an error:
+
+```csharp
+public UniTask<ErrorOr<string>> ReadTextAsync(string path, CancellationToken cancellationToken) {
+    return File.ReadAllTextAsync(path, cancellationToken).AsUniTask().WrapExceptions();
+}
+```
+
+The error is the one `Error.Unexpected` creates. Its `Description` is the exception's message,
+its `Exception` is the exception, its `Level` is `ErrorLevel.Unexpected` and its `Code` is
+`CommonErrorCodes.Unexpected`.
+
+> [!WARNING]
+> `WrapExceptions` catches every exception type, and that includes `OperationCanceledException`.
+> A cancelled task comes back as an `Unexpected` error, with the `OperationCanceledException` in
+> `Exception`. It does not use `Error.Cancelled`.
+
+> [!NOTE]
+> There is no overload for a task that already produces an `ErrorOr<T>`. Calling
+> `WrapExceptions` on a `UniTask<ErrorOr<T>>` picks the `UniTask<T>` overload and returns a
+> `UniTask<ErrorOr<ErrorOr<T>>>`. For such a method, catch the exception inside it and return an
+> error. A `UniTask<ErrorOrVoid>` has its own overload and keeps its type.
+
+`Unwrap` goes the other way. It returns the value, and throws `InvalidOperationException` when
+the result holds an error. The error's `Exception`, if any, is the `InnerException`. The
+`UniTask` versions also put the error's text in the exception message. Use `Unwrap` where a
+failure cannot be handled and should stop the caller, for example in a test:
+
+```csharp
+var profile = await m_Store.LoadAsync(path, cancellationToken).Unwrap();
+```
 
 ## See also
 
-- [The error model](error-model.md) — the `Error` record, `ErrorLevel`, well-known codes, and
-  the static factories.
+- [The error model](error-model.md): the `Error` record, its factory methods, levels and codes.

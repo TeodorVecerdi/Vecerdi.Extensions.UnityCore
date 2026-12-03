@@ -1,34 +1,30 @@
 ---
 title: Errors
-description: Result-based error handling — the ErrorOr result types and the Error record they carry.
+description: Result types for methods that can fail, and the Error record that describes a failure.
 order: 0
 tags: [index, errors]
 ---
 
 # Errors
 
-The errors area is the package's answer to "how do operations fail?": expected failures travel
-as values, not exceptions. A method that can fail returns [`ErrorOr<T>`](error-or.md) (or
-`ErrorOrVoid` when there is no value), and the failure case carries an
-[`Error`](error-model.md) record with a description, a severity level, a numeric code, a
-timestamp, and optionally the exception that caused it.
+This area has the types for reporting a failure as a return value:
 
-The two halves are deliberately small. The result structs add no allocation on the success
-path and force callers to acknowledge failure before touching the value; the error record is a
-plain C# `record` with static factories for the common cases, so producing a well-formed error
-is a one-liner. Extensions cover composition — mapping values, discarding them, and converting
-between result-land and exception-land at the boundaries where they meet.
+- An [`ErrorOr<T>`](error-or.md) is a result. It holds either a value or an error. `ErrorOrVoid`
+  is the same for a method with no value to return.
+- An [`Error`](error-model.md) describes the failure: a description, a level, a numeric code, a
+  timestamp and, optionally, the exception that caused it.
 
-This pattern is used pervasively in service layers, so the samples in this area mirror real call
-sites: `UniTask<ErrorOr<T>>` signatures, `TryGetError` early returns, and errors propagated
-upward unchanged.
+A method that can fail for a reason its caller should handle returns a result. The caller checks
+for an error with `TryGetError` and then reads the value. Extension methods convert the value of
+a result, drop it, and turn thrown exceptions into errors, for both plain results and results
+inside a `UniTask`.
 
 ## Articles
 
 | Article | What it covers |
 |---|---|
-| [ErrorOr](error-or.md) | Producing, consuming, and composing results; async pipelines; exception boundaries |
-| [The error model](error-model.md) | The `Error` record, `ErrorLevel`, well-known codes, and the static factories |
+| [ErrorOr](error-or.md) | Returning and reading results, the extension methods, and exceptions |
+| [The error model](error-model.md) | The `Error` record, its factory methods, levels, codes, equality and text form |
 
 ## Types at a glance
 
