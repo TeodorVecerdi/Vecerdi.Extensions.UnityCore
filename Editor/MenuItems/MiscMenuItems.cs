@@ -7,9 +7,18 @@ namespace Vecerdi.Extensions.UnityCore.Editor.MenuItems;
 public static class MiscMenuItems {
     [MenuItem("Vecerdi.Extensions/Open Persistent Data Path")]
     private static void OpenPersistentDataPath() {
+        // Unity creates the folder the first time the application runs; create it so there is something to open.
         var path = Application.persistentDataPath;
+        Directory.CreateDirectory(path);
+
+        // Revealing an entry opens the file browser inside the folder. Revealing an empty folder would open its
+        // parent with the folder selected, so an empty folder is opened directly.
         var firstEntry = Directory.EnumerateFileSystemEntries(path).FirstOrDefault();
-        EditorUtility.RevealInFinder(firstEntry ?? path);
+        if (firstEntry is not null) {
+            EditorUtility.RevealInFinder(firstEntry);
+        } else {
+            EditorUtility.OpenWithDefaultApp(path);
+        }
     }
 
     [MenuItem("Vecerdi.Extensions/Assets/Reserialize Selected Assets")]
