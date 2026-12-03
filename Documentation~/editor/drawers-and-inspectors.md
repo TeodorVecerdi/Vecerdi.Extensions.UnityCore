@@ -1,6 +1,6 @@
 ---
 title: Drawers and inspectors
-description: The [Angle] knob for float fields, the one-row drawer for OptionalValue fields, and a helper for UI Toolkit drawers in projects that use Odin Inspector.
+description: The [Angle] knob for numeric fields, the one-row drawer for OptionalValue fields, and a helper for UI Toolkit drawers in projects that use Odin Inspector.
 order: 4
 tags: [editor]
 sources:
@@ -14,7 +14,7 @@ sources:
 
 # Drawers and inspectors
 
-The package has two property drawers. `[Angle]` draws a `float` field with a rotary knob, and
+The package has two property drawers. `[Angle]` draws a numeric field with a rotary knob, and
 every `OptionalValue<T>` field is drawn as one row with a toggle. Both are built with UI Toolkit.
 A small helper, `UIToolkitDrawerCompat`, is available for your own UI Toolkit drawers.
 
@@ -32,18 +32,18 @@ public sealed class Turret : MonoBehaviour {
 
 ## The [Angle] drawer
 
-Put `[Angle]` on a serialized `float` field. The Inspector draws the field as a float field with
-a knob between the label and the number.
+Put `[Angle]` on a serialized `float`, `double` or integer field. The Inspector draws the field
+as the numeric field for its type, with a knob between the label and the number.
 
 - Click or drag inside the knob to set the angle with the left mouse button. The value follows
   the direction from the knob's centre to the pointer.
 - `0` points up and the angle grows clockwise. The knob writes values from `0` up to, but not
-  including, `360`.
-- The number is a normal float field. You can type any value, including one outside `0` to
+  including, `360`. On an integer field it writes whole degrees.
+- The number is a normal numeric field. You can type any value, including one outside `0` to
   `360`, and it is stored as typed. Dragging the label changes the value as it does for any
-  float field.
+  numeric field.
 - The knob's indicator shows the current value. It is highlighted while the pointer is over the
-  knob, during a drag, and while the float field has focus.
+  knob, during a drag, and while the numeric field has focus.
 
 ![A float field drawn with the Angle knob](images/drawers-and-inspectors-angle-knob.png)
 
