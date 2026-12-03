@@ -39,7 +39,7 @@ selected if there is one. The folder is created if it does not exist yet.
 Calls `AssetDatabase.ForceReserializeAssets` for the assets selected in the Project window.
 Unity loads each asset and writes it and its `.meta` file back in the format of the running
 editor version. Use it after a Unity upgrade to get the format changes of chosen assets into one
-commit.
+commit. The item is disabled while no asset is selected.
 
 ## See also
 

@@ -8,6 +8,10 @@ namespace Vecerdi.Extensions.UnityCore.Random;
 /// <remarks>
 /// Mutable value struct — pass by <c>ref</c> to avoid silently forking the stream. Use
 /// <see cref="Jump"/> / <see cref="LongJump"/> to derive non-overlapping substreams.
+/// <para>
+/// Create one with a constructor. <c>default(Xoshiro256PlusPlus)</c> has the all-zero state, which the algorithm
+/// never leaves: it returns 0 for every draw until <see cref="Seed"/> is called.
+/// </para>
 /// </remarks>
 public struct Xoshiro256PlusPlus : IRandomProvider {
     /// <summary>Algorithm identifier written into <see cref="RandomState.Tag"/> ("X2++").</summary>

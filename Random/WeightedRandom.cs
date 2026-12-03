@@ -1,6 +1,6 @@
 namespace Vecerdi.Extensions.UnityCore.Random;
 
-public class WeightedRandom<T> {
+public sealed class WeightedRandom<T> {
     private readonly List<T> m_Elements = [];
     private readonly List<float> m_Weights = [];
 
@@ -13,6 +13,12 @@ public class WeightedRandom<T> {
 
         if (m_Elements.Count != m_Weights.Count) {
             throw new ArgumentException("The number of elements must match the number of weights provided.");
+        }
+
+        foreach (var weight in m_Weights) {
+            if (float.IsNaN(weight) || float.IsInfinity(weight) || weight < 0.0f) {
+                throw new ArgumentException($"A weight must be a finite number that is not negative, and {weight} is not.", nameof(weights));
+            }
         }
 
         var totalWeight = m_Weights.Sum();
@@ -36,7 +42,8 @@ public class WeightedRandom<T> {
     public T Next() {
         var randomValue = Rand.Float;
         for (var i = 0; i < m_Weights.Count; i++) {
-            if (randomValue <= m_Weights[i]) {
+            // Strictly less: a draw of exactly 0 must not pick a leading element whose weight is 0.
+            if (randomValue < m_Weights[i]) {
                 return m_Elements[i];
             }
         }

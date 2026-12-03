@@ -5,27 +5,23 @@ using System.Runtime.CompilerServices;
 namespace Vecerdi.Extensions.UnityCore.Errors;
 
 /// <summary>
-/// Something that went wrong: what, how badly, a code to branch on, when, and the exception behind it if there
-/// was one.
+/// Something that went wrong: what, a code to branch on, when, and the exception behind it if there was one.
 /// </summary>
 /// <remarks>
 /// An error is an occurrence, and its equality says so: <see cref="Timestamp"/> and <see cref="Exception"/> take
-/// part in it, so two errors made at different moments are never equal, however alike they read. To ask whether
-/// two errors are the same kind of failure, compare <see cref="Code"/>.
+/// part in it, so two errors are equal only when they also record the same moment and the same exception. To ask
+/// whether two errors are the same kind of failure, compare <see cref="Code"/>.
 /// </remarks>
-public record Error(
+public sealed record Error(
     string Description,
-    ErrorLevel Level,
     int Code,
     DateTimeOffset Timestamp,
     Exception? Exception = null
 ) {
-    protected virtual bool PrintMembers(StringBuilder builder) {
+    private bool PrintMembers(StringBuilder builder) {
         RuntimeHelpers.EnsureSufficientExecutionStack();
         builder.Append("Description = ");
         builder.Append(Description);
-        builder.Append(", Level = ");
-        builder.Append(Level.ToString());
         builder.Append(", Code = ");
         builder.Append(Code);
         builder.Append(", Timestamp = ");
@@ -36,59 +32,59 @@ public record Error(
     public ErrorOrVoid OrVoid() => new(this);
     public ErrorOr<T> Or<T>() => new(this);
 
-    public static Error Cancelled(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => new(description, level, CommonErrorCodes.Cancelled, DateTimeOffset.UtcNow, exception);
+    public static Error Cancelled(string description, Exception? exception = null)
+        => new(description, CommonErrorCodes.Cancelled, DateTimeOffset.UtcNow, exception);
 
-    public static ErrorOr<T> Cancelled<T>(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => Cancelled(description, level, exception);
+    public static ErrorOr<T> Cancelled<T>(string description, Exception? exception = null)
+        => Cancelled(description, exception);
 
-    public static Error HttpError(HttpStatusCode statusCode, string? description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null) {
+    public static Error HttpError(HttpStatusCode statusCode, string? description, Exception? exception = null) {
         description ??= statusCode.ToString();
-        return new Error(description, level, (int)statusCode, DateTimeOffset.UtcNow, exception);
+        return new Error(description, (int)statusCode, DateTimeOffset.UtcNow, exception);
     }
 
-    public static ErrorOr<T> HttpError<T>(HttpStatusCode statusCode, string? description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => HttpError(statusCode, description, level, exception);
+    public static ErrorOr<T> HttpError<T>(HttpStatusCode statusCode, string? description, Exception? exception = null)
+        => HttpError(statusCode, description, exception);
 
-    public static Error Unexpected(string description, ErrorLevel level = ErrorLevel.Unexpected, Exception? exception = null)
-        => new(description, level, CommonErrorCodes.Unexpected, DateTimeOffset.UtcNow, exception);
+    public static Error Unexpected(string description, Exception? exception = null)
+        => new(description, CommonErrorCodes.Unexpected, DateTimeOffset.UtcNow, exception);
 
-    public static ErrorOr<T> Unexpected<T>(string description, ErrorLevel level = ErrorLevel.Unexpected, Exception? exception = null)
-        => Unexpected(description, level, exception);
+    public static ErrorOr<T> Unexpected<T>(string description, Exception? exception = null)
+        => Unexpected(description, exception);
 
-    public static Error Timeout(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => new(description, level, CommonErrorCodes.Timeout, DateTimeOffset.UtcNow, exception);
+    public static Error Timeout(string description, Exception? exception = null)
+        => new(description, CommonErrorCodes.Timeout, DateTimeOffset.UtcNow, exception);
 
-    public static ErrorOr<T> Timeout<T>(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => Timeout(description, level, exception);
+    public static ErrorOr<T> Timeout<T>(string description, Exception? exception = null)
+        => Timeout(description, exception);
 
-    public static Error InvalidArgument(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => new(description, level, CommonErrorCodes.InvalidArgument, DateTimeOffset.UtcNow, exception);
+    public static Error InvalidArgument(string description, Exception? exception = null)
+        => new(description, CommonErrorCodes.InvalidArgument, DateTimeOffset.UtcNow, exception);
 
-    public static ErrorOr<T> InvalidArgument<T>(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => InvalidArgument(description, level, exception);
+    public static ErrorOr<T> InvalidArgument<T>(string description, Exception? exception = null)
+        => InvalidArgument(description, exception);
 
-    public static Error InvalidOperation(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => new(description, level, CommonErrorCodes.InvalidOperation, DateTimeOffset.UtcNow, exception);
+    public static Error InvalidOperation(string description, Exception? exception = null)
+        => new(description, CommonErrorCodes.InvalidOperation, DateTimeOffset.UtcNow, exception);
 
-    public static ErrorOr<T> InvalidOperation<T>(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => InvalidOperation(description, level, exception);
+    public static ErrorOr<T> InvalidOperation<T>(string description, Exception? exception = null)
+        => InvalidOperation(description, exception);
 
-    public static Error Failure(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => new(description, level, CommonErrorCodes.Failure, DateTimeOffset.UtcNow, exception);
+    public static Error Failure(string description, Exception? exception = null)
+        => new(description, CommonErrorCodes.Failure, DateTimeOffset.UtcNow, exception);
 
-    public static ErrorOr<T> Failure<T>(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => Failure(description, level, exception);
+    public static ErrorOr<T> Failure<T>(string description, Exception? exception = null)
+        => Failure(description, exception);
 
-    public static Error NotFound(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => new(description, level, CommonErrorCodes.NotFound, DateTimeOffset.UtcNow, exception);
+    public static Error NotFound(string description, Exception? exception = null)
+        => new(description, CommonErrorCodes.NotFound, DateTimeOffset.UtcNow, exception);
 
-    public static ErrorOr<T> NotFound<T>(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
-        => NotFound(description, level, exception);
+    public static ErrorOr<T> NotFound<T>(string description, Exception? exception = null)
+        => NotFound(description, exception);
 
-    public static Error Offline(string description, ErrorLevel level = ErrorLevel.Warning, Exception? exception = null)
-        => new(description, level, CommonErrorCodes.Offline, DateTimeOffset.UtcNow, exception);
+    public static Error Offline(string description, Exception? exception = null)
+        => new(description, CommonErrorCodes.Offline, DateTimeOffset.UtcNow, exception);
 
-    public static ErrorOr<T> Offline<T>(string description, ErrorLevel level = ErrorLevel.Warning, Exception? exception = null)
-        => Offline(description, level, exception);
+    public static ErrorOr<T> Offline<T>(string description, Exception? exception = null)
+        => Offline(description, exception);
 }

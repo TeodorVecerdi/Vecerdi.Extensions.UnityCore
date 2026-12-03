@@ -7,8 +7,10 @@ public static class EnumerablePolyfills {
     // The BCL has this since .NET 9, and the two are ambiguous where both are visible.
 #if !NET9_0_OR_GREATER
     public static IEnumerable<(int Index, TSource Item)> Index<TSource>(this IEnumerable<TSource> source) {
+        ArgumentNullException.ThrowIfNull(source);
+
         // ReSharper disable PossibleMultipleEnumeration
-        return IsEmptyArray(source) ? (IEnumerable<(int, TSource)>)[] : IndexIterator(source);
+        return IsEmptyArray(source) ? [] : IndexIterator(source);
         // ReSharper restore PossibleMultipleEnumeration
     }
 

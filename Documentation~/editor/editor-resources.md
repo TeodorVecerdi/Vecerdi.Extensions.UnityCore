@@ -74,7 +74,8 @@ var icons = EditorResources.FindAll<Texture2D>("Wrench");
 
 The search is `AssetDatabase.FindAssets` with the query as the name filter and `T` as the type
 filter, so the query follows Unity's search rules for names. `Find` returns
-the first result, or `null` when there is none. `FindAll` returns every result.
+the first result, or `null` when there is none. `FindAll` returns every result. When the project
+has no labelled folder, both find nothing.
 
 A query that contains a `/` is split at its last slash. The part after it is the name to search
 for, and the part before it has to occur in the asset's path, ignoring case.

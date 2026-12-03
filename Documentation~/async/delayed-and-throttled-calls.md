@@ -74,7 +74,7 @@ second after the last change.
 
 | Member | Description |
 |---|---|
-| `Reschedule(TimeSpan delay, Action action)` | Cancels the pending action, if there is one, and schedules `action` to run after `delay` |
+| `Reschedule(TimeSpan delay, Action action)` | Cancels the pending action, if there is one, and schedules `action` to run after `delay`. Throws `ArgumentOutOfRangeException` for a negative delay |
 | `Cancel()` | Cancels the pending action. Does nothing if there is none |
 
 At most one action is pending at a time. Each call to `Reschedule` replaces both the delay and

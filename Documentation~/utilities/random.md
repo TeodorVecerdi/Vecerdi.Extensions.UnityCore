@@ -178,10 +178,10 @@ var drop = loot.Next();
 ```
 
 - The weights do not have to add up to 1.
-- If the weights add up to zero or less, every item is equally likely. Negative weights are not
-  checked for.
-- The constructor throws `ArgumentException` if there are no weights, or if the number of items
-  and the number of weights differ.
+- An item with weight 0 is never picked, unless every weight is 0: then every item is equally
+  likely.
+- The constructor throws `ArgumentException` if there are no weights, if the number of items and
+  the number of weights differ, or if a weight is negative, infinite or not a number.
 - `Next()` draws from `Rand`, so it follows `Reseed` and `StateScope`, and has to be called from
   the same thread as `Rand`.
 

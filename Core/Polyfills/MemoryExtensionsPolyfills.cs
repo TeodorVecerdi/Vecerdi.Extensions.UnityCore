@@ -72,8 +72,19 @@ public static class MemoryExtensionsPolyfills {
         /// <summary>Initializes the enumerator for <see cref="SpanSplitEnumeratorMode.Any"/>.</summary>
         internal SpanSplitEnumerator(ReadOnlySpan<T> span, ReadOnlySpan<T> separators) {
             m_Span = span;
-            m_SeparatorBuffer = separators;
-            m_SplitMode = SpanSplitEnumeratorMode.Any;
+            // As in the BCL, splitting a span of chars on no separators splits on white space.
+            if (separators.Length != 0) {
+                m_SeparatorBuffer = separators;
+                m_SplitMode = SpanSplitEnumeratorMode.Any;
+            } else if (typeof(T) == typeof(char)) {
+                m_SeparatorBuffer = (T[])(object)s_WhiteSpaceChars;
+                m_SplitMode = SpanSplitEnumeratorMode.Any;
+            } else {
+                // No separators: nothing splits, so the whole span is the one element. IndexOfAny cannot be asked,
+                // because on Mono it reports an empty set of values as found at index 0.
+                m_SeparatorBuffer = separators;
+                m_SplitMode = SpanSplitEnumeratorMode.EmptySequence;
+            }
         }
 
         /// <summary>Initializes the enumerator for <see cref="SpanSplitEnumeratorMode.Sequence"/> (or <see cref="SpanSplitEnumeratorMode.EmptySequence"/> if the separator is empty).</summary>
@@ -142,6 +153,9 @@ public static class MemoryExtensionsPolyfills {
             return true;
         }
     }
+
+    /// <summary>The characters <c>string.Split</c> treats as white space, as in the BCL's <c>SearchValuesStorage.WhiteSpaceChars</c>.</summary>
+    private static readonly char[] s_WhiteSpaceChars = "\t\n\v\f\r\u0020\u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000".ToCharArray();
 
     /// <summary>Indicates in which mode <see cref="SpanSplitEnumerator{T}"/> is operating, with regards to how it should interpret its state.</summary>
     private enum SpanSplitEnumeratorMode {

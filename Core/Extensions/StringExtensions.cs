@@ -133,9 +133,11 @@ public static class StringExtensions {
     /// text that is indented relative to its first line stays that way. A line that is empty or only white space
     /// comes out empty. Line endings become <c>\n</c>, and line breaks at the end of the text are dropped.
     /// </summary>
-    /// <returns>The indented text, or <paramref name="input"/> itself when it is null or empty or <paramref name="spaces"/> is not positive.</returns>
+    /// <returns>The indented text, or <paramref name="input"/> itself when it is empty or <paramref name="spaces"/> is not positive.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="input"/> is <see langword="null"/>.</exception>
     public static string Indent(this string input, int spaces) {
-        if (string.IsNullOrEmpty(input) || spaces <= 0)
+        ArgumentNullException.ThrowIfNull(input);
+        if (input.Length == 0 || spaces <= 0)
             return input;
 
         var inputSpan = input.AsSpan();

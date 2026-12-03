@@ -209,7 +209,7 @@ public ref struct ValueStringBuilder {
         m_Pos += count;
     }
 
-    public void Append(ReadOnlySpan<char> value) {
+    public void Append(scoped ReadOnlySpan<char> value) {
         var pos = m_Pos;
         if (pos > m_Chars.Length - value.Length) {
             Grow(value.Length);

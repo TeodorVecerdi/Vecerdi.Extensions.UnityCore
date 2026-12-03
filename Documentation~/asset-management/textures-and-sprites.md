@@ -66,7 +66,7 @@ using var pixelArt = await assetManager.LoadTextureAsync(filePath, nonReadable: 
 | `nonReadable` | `true` | Whether the texture's pixel data is unavailable to scripts. Pass `false` to read pixels |
 | `mipChain` | `true` | Whether the texture has mipmaps |
 | `linear` | `false` | Whether the file holds linear colour data. `false` means sRGB |
-| `wrapMode` | `TextureWrapMode.Repeat` | The texture's wrap mode |
+| `wrapMode` | `TextureWrapMode.Clamp` | The texture's wrap mode |
 | `filterMode` | `FilterMode.Bilinear` | The texture's filter mode |
 | `anisoLevel` | `1` | The texture's anisotropic filtering level |
 
@@ -101,11 +101,9 @@ All the settings are part of the sprite key's `Id`, so the same file with the sa
 the same `Sprite`. The sprite is named after the texture, with `_sprite` added.
 
 > [!NOTE]
-> `LoadSpriteAsync` loads its texture with the default texture settings, except that the wrap
-> mode is `TextureWrapMode.Clamp`. `LoadTextureAsync` defaults to `Repeat`, so with default
-> settings the two methods load the same file as two separate textures. To choose the texture
-> settings for a sprite, or to share one texture, load the texture yourself and call
-> `CreateSpriteAsync`.
+> `LoadSpriteAsync` loads its texture with the default texture settings, the same ones
+> `LoadTextureAsync` uses, so with default settings the two methods share one texture. To choose
+> the texture settings for a sprite, load the texture yourself and call `CreateSpriteAsync`.
 
 ## Creating a sprite from a loaded texture
 
@@ -114,7 +112,7 @@ same optional settings as `LoadSpriteAsync`, and a cancellation token. Use it to
 texture settings, or to create several sprites from one texture:
 
 ```csharp
-using var atlas = await assetManager.LoadTextureAsync(filePath, wrapMode: TextureWrapMode.Clamp,
+using var atlas = await assetManager.LoadTextureAsync(filePath,
     filterMode: FilterMode.Point, cancellationToken: cancellationToken);
 
 using var sword = await atlas.CreateSpriteAsync(assetManager,

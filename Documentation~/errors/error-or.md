@@ -192,7 +192,7 @@ The error depends on the exception:
   `CommonErrorCodes.Cancelled`. A cancelled task is therefore reported as a result too. To let
   cancellation propagate as an exception, check for that code and throw.
 - Any other exception becomes the error `Error.Unexpected` creates, with the code
-  `CommonErrorCodes.Unexpected` and the level `ErrorLevel.Unexpected`.
+  `CommonErrorCodes.Unexpected`.
 
 In both cases the error's `Description` is the exception's message and its `Exception` is the
 exception.
@@ -202,8 +202,8 @@ On a task that already produces a result, `WrapExceptions` keeps the result's ty
 and an exception becomes its error.
 
 `Unwrap` goes the other way. It returns the value, and throws `InvalidOperationException` when
-the result holds an error. The error's `Exception`, if any, is the `InnerException`. The
-`UniTask` versions also put the error's text in the exception message. Use `Unwrap` where a
+the result holds an error. The exception's message includes the error's text, and the error's
+`Exception`, if any, is the `InnerException`. Use `Unwrap` where a
 failure cannot be handled and should stop the caller, for example in a test:
 
 ```csharp
@@ -212,4 +212,4 @@ var profile = await m_Store.LoadAsync(path, cancellationToken).Unwrap();
 
 ## See also
 
-- [The error model](error-model.md): the `Error` record, its factory methods, levels and codes.
+- [The error model](error-model.md): the `Error` record, its factory methods and codes.

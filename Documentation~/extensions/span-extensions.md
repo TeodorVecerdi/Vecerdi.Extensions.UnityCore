@@ -56,6 +56,9 @@ All three are extension methods on `ReadOnlySpan<T>` and need `T` to implement `
 | `Split(ReadOnlySpan<T> separator)` | Splits at each occurrence of the whole `separator` sequence |
 | `SplitAny(params ReadOnlySpan<T> separators)` | Splits at each element that is equal to any of `separators` |
 
+`SplitAny` with no separators splits a span of `char` at each white-space character, as
+`string.Split` does. For any other element type it gives the whole span as one piece.
+
 ```csharp
 foreach (var range in text.Split("::")) { /* "a::b" gives "a" and "b" */ }
 foreach (var range in text.SplitAny(';', ',')) { /* "a;b,c" gives "a", "b" and "c" */ }
