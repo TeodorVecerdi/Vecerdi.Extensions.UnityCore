@@ -26,12 +26,13 @@
     </ItemGroup>
 
     <!--
-        A Release build publishes the DLL (+ XML docs) into UnityCore's Analyzers/ folder, where its .meta labels it
-        RoslynAnalyzer, so the analyzer Unity loads never drifts from this source.
+        A Release build publishes the DLL (+ XML docs) into UnityCore's Core/Analyzers/ folder, where its .meta labels it
+        RoslynAnalyzer, so the analyzer Unity loads never drifts from this source. It sits under the Core assembly so
+        that Unity applies it to Core and to every assembly that references Core.
     -->
     <Target Name="PublishToUnityCore" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
-        <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).xml" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\Analyzers\" SkipUnchangedFiles="true" />
-        <Message Importance="high" Text="Published $(TargetName) $(Version) to UnityCore/Analyzers/" />
+        <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).xml" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\Core\Analyzers\" SkipUnchangedFiles="true" />
+        <Message Importance="high" Text="Published $(TargetName) $(Version) to UnityCore/Core/Analyzers/" />
     </Target>
 
 </Project>

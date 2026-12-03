@@ -1,11 +1,11 @@
 # Vecerdi.Extensions.UnityCore analyzers
 
 The Roslyn generator and code fix that UnityCore ships with. Unity ignores this folder (`~`); the built
-`Vecerdi.Extensions.UnityCore.Analyzers.dll` lives in `../Analyzers/`, labeled `RoslynAnalyzer`, so Unity applies it to
-UnityCore and every assembly that references it.
+`Vecerdi.Extensions.UnityCore.Analyzers.dll` lives in `../Core/Analyzers/`, labeled `RoslynAnalyzer`, so Unity applies it to
+the Core assembly and every assembly that references it.
 
 - **`[Subscribable]` generator:** a public, settable `ISubscribable<…>` property for each `[Subscribable]` field
-  (`SubscribableAttribute` lives in UnityCore).
+  (`SubscribableAttribute` lives in the Core assembly).
 - **Make-partial code fix** for classes that use `[Subscribable]` but are not `partial`.
 - **Suppressors** for rules that don't understand Unity, mostly the SDK's analyzers, which Rider's SDK-style IDE
   projects run:
@@ -19,7 +19,7 @@ Build and test from `src/`:
 
 ```sh
 dotnet test src/Vecerdi.Extensions.UnityCore.slnx
-dotnet build src/Vecerdi.Extensions.UnityCore.Analyzers -c Release   # also publishes the DLL into ../Analyzers/
+dotnet build src/Vecerdi.Extensions.UnityCore.Analyzers -c Release   # also publishes the DLL into ../Core/Analyzers/
 ```
 
 `src/Vecerdi.Extensions.API` compiles UnityCore's own `Events/`, `Notifiable/` and `SubscribableAttribute` sources
