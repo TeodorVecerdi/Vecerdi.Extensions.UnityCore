@@ -58,7 +58,7 @@ public sealed partial class PosterView : MonoBehaviour {
 UnityCore is an embedded package: add it under `Assets/` (typically as a git submodule) with its dependencies, and
 start from [Getting started](Documentation~/getting-started/README.md).
 
-- **Requires** UniTask and Odin Inspector, plus C# preview features (extension members,
+- **Requires** UniTask, plus C# preview features (extension members,
   `field`) through a patched compiler setup. The full list is in
   [Installation](Documentation~/getting-started/installation.md).
 - **Bundled:** the `[Subscribable]` generator (`Analyzers/`, built from `Analyzers~/`), applied to every assembly that

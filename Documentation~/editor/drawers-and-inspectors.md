@@ -54,11 +54,10 @@ no reliance on internal Unity APIs, so label scrubbing and text editing stay nat
 The drawer also routes through `UIToolkitDrawerCompat`, a small helper for UI Toolkit drawers
 hosted by inspectors that embed them through an IMGUI bridge (notably Odin Inspector). It
 compensates for two quirks of such embeddings — `[Header]`/`[Space]` decorators rendering
-twice, and field labels never receiving the inspector's aligned label width — by hiding the
-embedded duplicate decorator container and adopting labels that no other system aligns. Under
-Unity's own inspector both code paths detect a healthy host and stay inert. The helper is
-public: any custom `CreatePropertyGUI` drawer built on a `BaseField<T>` can opt in with
-`UIToolkitDrawerCompat.ApplyTo(field)`.
+twice, and the label of a field under a `[Header]` keeping its default width and text — by
+removing the embedded duplicate decorators, after which Odin aligns the label itself. It has no
+reference to Odin, and under Unity's own inspector it does nothing. The helper is public: any
+custom `CreatePropertyGUI` drawer can opt in with `UIToolkitDrawerCompat.ApplyTo(field)`.
 
 ## See also
 

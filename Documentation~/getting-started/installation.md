@@ -58,20 +58,18 @@ It needs a package present in the host project to resolve:
 |---|---|---|
 | `UniTask` | [UniTask](https://github.com/Cysharp/UniTask) | UPM git package `com.cysharp.unitask` in `Packages/manifest.json` |
 
-Beyond the asmdef references, three more dependencies are load-bearing but invisible to the
-asmdef reference list because they arrive as auto-referenced precompiled assemblies (or engine
-assemblies, or vendored source) rather than UPM packages with their own assembly definitions:
+Beyond that reference, the assemblies use two more things. Neither is a package, and neither
+needs anything from the host project:
 
 | Dependency | Used by | Provided by |
 |---|---|---|
-| Odin Inspector (`Sirenix.*`) | [`ObjectExtensions`](../extensions/object-extensions.md), `OptionalValue<T>` | Precompiled DLLs (`Sirenix.Utilities.dll`, `Sirenix.OdinInspector.Editor.dll`, and others) under `Assets/External/Plugins/Sirenix/Assemblies/` — a third-party asset, not a UPM package |
-| `Microsoft.Extensions.Logging.Abstractions` / `Microsoft.Extensions.DependencyInjection.Abstractions` | [Asset management](../asset-management/README.md): `AssetManager`'s logging and the `AddAssetManager` registration | **Not an external dependency** — Unity ships both with the editor (`BCLExtensions`, 6000.6 and later) and references them in every assembly; no NuGet package is needed |
+| `Microsoft.Extensions.Logging.Abstractions` / `Microsoft.Extensions.DependencyInjection.Abstractions` | [Asset management](../asset-management/README.md): `AssetManager`'s logging and the `AddAssetManager` registration | **Not an external dependency** — Unity ships both with the editor (`BCLExtensions`, 6000.6 and later) and the asmdefs name the two DLLs; no NuGet package is needed |
 | `JetBrains.Annotations` | Nullability and usage attributes across the package | **Not an external dependency** — vendored directly inside the package at `Core/Polyfills/JetBrainsAnnotations.cs` |
 
-> [!WARNING]
-> Odin Inspector is a paid third-party asset. It is not bundled with the package and not
-> resolvable through UPM — if your project doesn't already have it under `Assets/`, the classes
-> that reference `Sirenix.Utilities`/`Sirenix.OdinInspector` will fail to compile.
+> [!NOTE]
+> Odin Inspector is not required. A project that has it gets one accommodation: the package's
+> UI Toolkit drawers sit correctly inside Odin's inspector (see
+> [Drawers and inspectors](../editor/drawers-and-inspectors.md)).
 
 ## Compiler requirements
 

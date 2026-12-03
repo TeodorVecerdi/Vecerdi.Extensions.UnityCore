@@ -47,9 +47,10 @@ trade, not a free abstraction.
 ## OptionalValue&lt;T&gt;
 
 `OptionalValue<T>` is a serializable struct pairing a `T` with an `Enabled` flag, designed to
-be *configured in the Inspector*: it renders as a checkbox followed by the value field on a
-single line (via Odin's `InlineProperty` and a `HorizontalGroup`), and the value field is
-greyed out until the checkbox is ticked (`EnableIf`). Use it for component settings that are
+be *configured in the Inspector*: its property drawer (`OptionalValueDrawer`, UI Toolkit)
+renders a checkbox followed by the value field on a single line, and the value field is greyed
+out until the checkbox is ticked. `[Angle]` on an `OptionalValue<float>` draws the value with
+the angle knob. Use it for component settings that are
 "off unless ticked" — an optional override duration, an optional color, an optional cap:
 
 ```csharp
