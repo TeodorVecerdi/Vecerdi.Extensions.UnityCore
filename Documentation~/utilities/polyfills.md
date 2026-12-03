@@ -126,8 +126,10 @@ honors).
 
 Two more files follow the same rule and are documented where they are used:
 
-- `EnumerablePolyfills` (namespace `System.Linq`): `Index`, `DistinctBy` and `MaxBy` — see
-  [Collection extensions](../collections/collection-extensions.md).
+- `EnumerablePolyfills` (namespace `System.Linq`): `Index`, `DistinctBy` and `MaxBy`. They
+  behave like the .NET methods of the same names: `Index` pairs each element with its position,
+  `DistinctBy` keeps the first element for each key, and `MaxBy` returns the element with the
+  largest key.
 - `MemoryExtensionsPolyfills` (namespace `System`): `Split` and `SplitAny` over spans — see
   [Span extensions](../extensions/span-extensions.md).
 
