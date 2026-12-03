@@ -2,7 +2,8 @@ namespace Vecerdi.Extensions.UnityCore;
 
 /// <summary>
 /// Marks a field to generate a subscribable property wrapper. The containing class must be <c>partial</c>; the
-/// generator ships with UnityCore (<c>Analyzers/</c>) and runs on every assembly that references it.
+/// generator ships with the package (<c>Core/Analyzers/</c>) and runs on the Core assembly and every assembly that
+/// references it.
 /// </summary>
 /// <example>
 /// <code>
