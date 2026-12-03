@@ -81,7 +81,7 @@ Each key exposes its constructor arguments as public read-only fields.
 
 ```csharp
 new FileTexture2DKey(filePath, nonReadable: true, mipChain: true, linear: false,
-    wrapMode: TextureWrapMode.Repeat, filterMode: FilterMode.Bilinear, anisoLevel: 1)
+    wrapMode: TextureWrapMode.Clamp, filterMode: FilterMode.Bilinear, anisoLevel: 1)
 ```
 
 Only `filePath` is required. The values shown are the defaults, and
