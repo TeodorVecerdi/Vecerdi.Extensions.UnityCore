@@ -28,7 +28,6 @@ index maps the documentation; if you are new, start with
 | [Extensions](extensions/README.md) | Extension methods for objects, strings, spans, and Unity types |
 | [Utilities](utilities/README.md) | Random, caching, value containers, text, language codes, shortcuts, polyfills, Unity paths |
 | [Editor](editor/README.md) | Editor resources, menu items, and drawers |
-| [Tutorials](tutorials/README.md) | Cross-feature walkthroughs |
 
 ## Highlights
 
@@ -45,5 +44,3 @@ index maps the documentation; if you are new, start with
 ## Meta
 
 - [Companion files](assets/README.md) — copyable source files extracted from the articles.
-- [Screenshot capture checklist](_capture-list.md) — every pending image placeholder with
-  staging notes.

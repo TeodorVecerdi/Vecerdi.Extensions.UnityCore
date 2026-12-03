@@ -64,8 +64,6 @@ embedded under `Assets/`, typically as a git submodule. Then start from
   [Installation](Documentation~/getting-started/installation.md).
 - **Bundled:** the `[Subscribable]` generator (`Core/Analyzers/`, built from `Analyzers~/`), applied to every assembly that
   references `Vecerdi.Extensions.Core`.
-- **Tutorials:** a debounced search, a ref-counted artwork cache, ability cooldowns, loot tables and more in
-  [tutorials](Documentation~/tutorials/README.md).
 
 ## License
 

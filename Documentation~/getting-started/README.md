@@ -32,6 +32,3 @@ Everyone else can start with the [installation](installation.md) article and ski
 | [Installation](installation.md) | Adding the package as an embedded folder, its dependency table, and compiler requirements |
 | [Your first service](first-service.md) | A guided walkthrough combining a result-returning service, a cancellation scope, a notifiable value, and a fading panel |
 
-Once the pieces here click, the [tutorials](../tutorials/README.md) go further: each one builds a
-complete game feature — a HUD, an ability bar, a loot system, a turn-order pipeline — or a
-desktop-tool search field, end to end.

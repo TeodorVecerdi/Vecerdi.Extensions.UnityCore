@@ -249,5 +249,3 @@ public sealed class FriendPresenceLabel : MonoBehaviour {
 - [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope guarding the load.
 - [Notifiable](../events/notifiable.md) and [priority events](../events/priority-events.md) — the
   change-notification layer and the `[Subscribable]` generator.
-- [Player stats HUD](../tutorials/player-stats-hud.md) — the same `Notifiable` + `[Subscribable]`
-  publisher/subscriber shape scaled up to one model and several independent widgets.
