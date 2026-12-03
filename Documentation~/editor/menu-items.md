@@ -31,8 +31,8 @@ requests the compilation through that mode's own entry point, so it works in bot
 ## Open Persistent Data Path
 
 Opens the operating system's file browser at `Application.persistentDataPath`, the folder where
-the project stores its saved data. When the folder has contents, the browser opens inside it
-with the first entry selected. When it is empty, the folder itself is selected in its parent.
+the project stores its saved data. The browser opens inside the folder, with the first entry
+selected if there is one. The folder is created if it does not exist yet.
 
 ## Reserialize Selected Assets
 

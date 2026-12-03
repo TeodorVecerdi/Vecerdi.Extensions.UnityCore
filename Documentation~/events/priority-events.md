@@ -147,8 +147,9 @@ The property is named after the field, with the prefix removed and the first let
 | `_damaged` | `Damaged` |
 | `damaged` | `Damaged` |
 
-Give the field a prefix or a lower-case first letter. To choose the name yourself, set
-`PropertyName`:
+Give the field a prefix or a lower-case first letter. A field whose name is already in property
+form, such as `Damaged`, gets no property, and the analyzer reports `VUC0002`. To choose the name
+yourself, set `PropertyName`:
 
 ```csharp
 [Subscribable(PropertyName = "Hit")]
