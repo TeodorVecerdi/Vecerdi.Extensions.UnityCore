@@ -5,6 +5,8 @@
     "description": "The foundation layer of the Vecerdi.* Unity packages: results instead of exceptions, a ref-counted asset manager, ordered events with generated subscriptions, and the extensions, collections and editor tooling everything else builds on. Requires UniTask, installed separately.",
     "license": "MIT",
     "unity": "7000.0",
+    "changelogUrl": "https://github.com/TeodorVecerdi/Vecerdi.Extensions.UnityCore/blob/main/CHANGELOG.md",
+    "licensesUrl": "https://github.com/TeodorVecerdi/Vecerdi.Extensions.UnityCore/blob/main/LICENSE",
     "keywords": [
         "extensions",
         "events",
