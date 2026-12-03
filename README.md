@@ -63,7 +63,7 @@ embedded under `Assets/`, typically as a git submodule. Then start from
   features (extension members, `field`) through a patched compiler setup. The steps are in
   [Installation](Documentation~/getting-started/installation.md).
 - **Bundled:** the `[Subscribable]` generator (`Analyzers/`, built from `Analyzers~/`), applied to every assembly that
-  references UnityCore. The Microsoft.Extensions abstractions it uses ship with Unity 6000.6+; no NuGet packages.
+  references UnityCore.
 - **Tutorials:** a debounced search, a ref-counted artwork cache, ability cooldowns, loot tables and more in
   [tutorials](Documentation~/tutorials/README.md).
 
