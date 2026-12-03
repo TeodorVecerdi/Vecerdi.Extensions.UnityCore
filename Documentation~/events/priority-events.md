@@ -182,10 +182,9 @@ public ISubscribable<int> HealthChanged {
 
 ### Which assemblies get the generator
 
-Unity runs the generator on the `Vecerdi.Extensions.UnityCore` assembly and on every assembly
-that references it. An assembly that references only
-`Vecerdi.Extensions.Core` does not get it: `[Subscribable]` compiles there, but no property is
-generated.
+Unity runs the generator on the `Vecerdi.Extensions.Core` assembly and on every assembly that
+references it. `PriorityEvent`, `Notifiable<T>` and `ISubscribable` are all in that assembly, so
+any assembly that can declare a `[Subscribable]` field gets the generator.
 
 ## Other delegate shapes
 
