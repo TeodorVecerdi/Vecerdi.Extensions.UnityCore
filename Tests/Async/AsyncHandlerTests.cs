@@ -97,7 +97,7 @@ public sealed class AsyncHandlerTests {
             .WhereAsync(static number => number != 2)
             .OrderByDescendingAsync(static number => number)
             .SelectAsync(static number => number * 10)
-            .ToList();
+            .ToListAsync();
         Dictionary<int, string> byNumber = await Numbers().OrderByAsync(static number => -number).ToDictionaryAsync(static number => number, static number => number.ToString());
 
         Assert.That(result, Is.EqualTo(new[] { 30, 10 }));
@@ -109,8 +109,8 @@ public sealed class AsyncHandlerTests {
         var source = Task.FromResult(new List<int> { 3, 1, 2 });
         var enumerable = Task.FromResult<IEnumerable<int>>(new[] { 1, 1, 2 });
 
-        List<int> ordered = await source.OrderByAsync(static number => number).ToList();
-        HashSet<int> unique = await enumerable.ToHashSet();
+        List<int> ordered = await source.OrderByAsync(static number => number).ToListAsync();
+        HashSet<int> unique = await enumerable.ToHashSetAsync();
         IEnumerable<int> doubled = await source.SelectAsync(static async number => {
             await UniTask.CompletedTask;
             return number * 2;

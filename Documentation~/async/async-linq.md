@@ -24,7 +24,7 @@ using Vecerdi.Extensions.UnityCore.Extensions;
 List<Item> consumables = await inventory.GetItemsAsync(cancellationToken)
     .WhereAsync(item => item.IsConsumable)
     .OrderByAsync(item => item.Name)
-    .ToList();
+    .ToListAsync();
 ```
 
 ## Methods
@@ -33,8 +33,8 @@ Every method returns a `UniTask`, including the ones that are called on a `Task`
 
 | Method | Result |
 |---|---|
-| `ToList()` | `List<T>` |
-| `ToHashSet()` | `HashSet<T>` |
+| `ToListAsync()` | `List<T>` |
+| `ToHashSetAsync()` | `HashSet<T>` |
 | `WhereAsync(predicate)` | `IEnumerable<T>` |
 | `SelectAsync(selector)` | `IEnumerable<TResult>` |
 | `SelectAsync(asyncSelector)` | `IEnumerable<TResult>` |
@@ -56,14 +56,13 @@ So a chain can start from a `Task` or a `UniTask`, and can continue after any me
 
 Points to check before you chain:
 
-- **Names.** `ToList` and `ToHashSet` have no `Async` suffix. The other methods have one.
 - **Exact source type.** The task's type has to be one of the listed types exactly. A
   `UniTask<Item[]>` or a `UniTask<IReadOnlyList<Item>>` does not match. For those, await the task
   and use LINQ on the result.
 
 `WhereAsync`, `OrderByAsync`, `OrderByDescendingAsync` and `SelectAsync` with a synchronous
 selector return the lazy sequence that LINQ returns. The predicate or selector runs when the
-sequence is enumerated, for example by the `ToList` at the end of the chain.
+sequence is enumerated, for example by the `ToListAsync` at the end of the chain.
 
 The methods throw what the LINQ method throws. `ToDictionaryAsync` throws `ArgumentException`
 when two elements have the same key.

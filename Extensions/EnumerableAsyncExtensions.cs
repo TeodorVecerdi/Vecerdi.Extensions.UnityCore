@@ -10,52 +10,52 @@ namespace Vecerdi.Extensions.UnityCore.Extensions;
 /// </summary>
 public static class EnumerableAsyncExtensions {
     /// <summary>Awaits the sequence and copies it to a list.</summary>
-    public static async UniTask<List<T>> ToList<T>(this UniTask<IEnumerable<T>> source) {
+    public static async UniTask<List<T>> ToListAsync<T>(this UniTask<IEnumerable<T>> source) {
         return (await source).ToList();
     }
 
     /// <summary>Awaits the sequence and copies it to a list.</summary>
-    public static async UniTask<List<T>> ToList<T>(this UniTask<List<T>> source) {
+    public static async UniTask<List<T>> ToListAsync<T>(this UniTask<List<T>> source) {
         return (await source).ToList();
     }
 
     /// <summary>Awaits the sequence and copies it to a list.</summary>
-    public static async UniTask<List<T>> ToList<T>(this UniTask<IOrderedEnumerable<T>> source) {
+    public static async UniTask<List<T>> ToListAsync<T>(this UniTask<IOrderedEnumerable<T>> source) {
         return (await source).ToList();
     }
 
     /// <summary>Awaits the sequence and copies it to a list.</summary>
-    public static async UniTask<List<T>> ToList<T>(this Task<IEnumerable<T>> source) {
+    public static async UniTask<List<T>> ToListAsync<T>(this Task<IEnumerable<T>> source) {
         return (await source).ToList();
     }
 
     /// <summary>Awaits the sequence and copies it to a list.</summary>
-    public static async UniTask<List<T>> ToList<T>(this Task<List<T>> source) {
+    public static async UniTask<List<T>> ToListAsync<T>(this Task<List<T>> source) {
         return (await source).ToList();
     }
 
     /// <summary>Awaits the sequence and copies it to a set.</summary>
-    public static async UniTask<HashSet<T>> ToHashSet<T>(this UniTask<IEnumerable<T>> source) {
+    public static async UniTask<HashSet<T>> ToHashSetAsync<T>(this UniTask<IEnumerable<T>> source) {
         return (await source).ToHashSet();
     }
 
     /// <summary>Awaits the sequence and copies it to a set.</summary>
-    public static async UniTask<HashSet<T>> ToHashSet<T>(this UniTask<List<T>> source) {
+    public static async UniTask<HashSet<T>> ToHashSetAsync<T>(this UniTask<List<T>> source) {
         return (await source).ToHashSet();
     }
 
     /// <summary>Awaits the sequence and copies it to a set.</summary>
-    public static async UniTask<HashSet<T>> ToHashSet<T>(this UniTask<IOrderedEnumerable<T>> source) {
+    public static async UniTask<HashSet<T>> ToHashSetAsync<T>(this UniTask<IOrderedEnumerable<T>> source) {
         return (await source).ToHashSet();
     }
 
     /// <summary>Awaits the sequence and copies it to a set.</summary>
-    public static async UniTask<HashSet<T>> ToHashSet<T>(this Task<IEnumerable<T>> source) {
+    public static async UniTask<HashSet<T>> ToHashSetAsync<T>(this Task<IEnumerable<T>> source) {
         return (await source).ToHashSet();
     }
 
     /// <summary>Awaits the sequence and copies it to a set.</summary>
-    public static async UniTask<HashSet<T>> ToHashSet<T>(this Task<List<T>> source) {
+    public static async UniTask<HashSet<T>> ToHashSetAsync<T>(this Task<List<T>> source) {
         return (await source).ToHashSet();
     }
 
