@@ -25,7 +25,7 @@ using Microsoft.Extensions.Logging;
 using Vecerdi.Extensions.UnityCore.Logging;
 
 public static class SaveFileReader {
-    private static readonly ILogger s_Logger = Loggers.For(typeof(SaveFileReader).FullName!);
+    private static readonly ILogger s_Logger = Loggers.For(typeof(SaveFileReader));
 
     public static void Skip(int slot) {
         s_Logger.LogWarning("Skipped save slot {Slot}: the file is empty", slot);
@@ -33,14 +33,15 @@ public static class SaveFileReader {
 }
 ```
 
-`For<T>()` cannot take a static class as its type argument. For a static class, pass the
-category name to `For(string)` as above.
+`For<T>()` cannot take a static class as its type argument. For a static class, pass the type to
+`For(Type)` as above. It names the category the same way.
 
 ## Members
 
 | Member | Description |
 |---|---|
 | `For<T>()` | Returns an `ILogger<T>` whose category is `CategoryName(typeof(T))` |
+| `For(Type)` | Returns the logger whose category is `CategoryName(type)`. For a type that cannot be a type argument, such as a static class |
 | `For(string)` | Returns the logger for a category name. Calls with the same name return the same logger |
 | `Initialize(ILoggerFactory?)` | Sets the factory that every logger writes to. `null` removes it |
 | `SetFallback(Func<ILoggerFactory>?)` | Sets the factory to use while no factory from `Initialize` is set. `null` removes it |

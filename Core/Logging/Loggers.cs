@@ -20,6 +20,12 @@ public static class Loggers {
     /// <summary>A logger whose category is <typeparamref name="T"/>'s full name, as <c>ILogger&lt;T&gt;</c> would name it.</summary>
     public static ILogger<T> For<T>() => new TypedLogger<T>(For(CategoryName(typeof(T))));
 
+    /// <summary>
+    /// A logger whose category is <paramref name="type"/>'s full name, as <see cref="For{T}"/> would name it. For a
+    /// type that cannot be a type argument, such as a static class: <c>Loggers.For(typeof(MyStaticClass))</c>.
+    /// </summary>
+    public static ILogger For(Type type) => For(CategoryName(type));
+
     /// <summary>A logger for an explicit category.</summary>
     public static ILogger For(string categoryName) => s_Hub.For(categoryName);
 
@@ -37,10 +43,31 @@ public static class Loggers {
 
     /// <summary>Names a category as <c>Logger&lt;T&gt;</c> does: full name, generic arity and arguments stripped, nested types joined with dots.</summary>
     public static string CategoryName(Type type) {
+        ArgumentNullException.ThrowIfNull(type);
+
         var name = type.FullName ?? type.Name;
-        var backtick = name.IndexOf('`');
-        if (backtick >= 0) {
-            name = name[..backtick];
+
+        // A constructed generic type's full name ends with its arguments in brackets.
+        var arguments = name.IndexOf('[');
+        if (arguments >= 0) {
+            name = name[..arguments];
+        }
+
+        if (name.Contains('`')) {
+            // Drop each arity marker ("`1") and keep what follows it: the name of a type nested in a generic one.
+            var builder = new StringBuilder(name.Length);
+            for (var i = 0; i < name.Length; i++) {
+                if (name[i] != '`') {
+                    builder.Append(name[i]);
+                    continue;
+                }
+
+                while (i + 1 < name.Length && char.IsDigit(name[i + 1])) {
+                    i++;
+                }
+            }
+
+            name = builder.ToString();
         }
 
         return name.Replace('+', '.');

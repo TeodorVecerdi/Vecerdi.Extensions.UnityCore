@@ -102,19 +102,17 @@ public static string Indent(this string input, int spaces)
 
 `Indent` puts `spaces` spaces in front of each line of `input` and returns the result.
 
-- White space at the start of the input is removed first. This includes blank lines at the
-  start and the indentation of the first line. Indentation that later lines already have is
-  kept, and the new spaces are added in front of it.
-- An empty line stays empty. A line that holds only spaces or tabs is not empty and is
-  indented.
+- A line keeps the indentation it already has, and the new spaces are added in front of it. Text
+  that is indented relative to its first line, such as nested JSON, keeps its shape.
+- A line that is empty, or that holds only spaces or tabs, comes out empty.
 - Lines in the result end in `\n`, also when the input used `\r\n`.
 - Line breaks at the end of the input are removed.
 - If `input` is `null` or empty, or `spaces` is zero or negative, `input` is returned as it is.
   For a `null` input that means `null`. `Indent` does not throw.
 
 ```csharp
-"   first\r\n second\r\n".Indent(2); // "  first\n   second"
-"one\n\ntwo\n".Indent(4);            // "    one\n\n    two"
+"one\n\ntwo\n".Indent(4);        // "    one\n\n    two"
+"{\n  \"a\": 1\n}\r\n".Indent(2); // "  {\n    \"a\": 1\n  }"
 ```
 
 ## See also

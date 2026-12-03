@@ -128,20 +128,25 @@ public static class StringExtensions {
         return true;
     }
 
+    /// <summary>
+    /// Puts <paramref name="spaces"/> spaces in front of every line. A line keeps the indentation it already has, so
+    /// text that is indented relative to its first line stays that way. A line that is empty or only white space
+    /// comes out empty. Line endings become <c>\n</c>, and line breaks at the end of the text are dropped.
+    /// </summary>
+    /// <returns>The indented text, or <paramref name="input"/> itself when it is null or empty or <paramref name="spaces"/> is not positive.</returns>
     public static string Indent(this string input, int spaces) {
         if (string.IsNullOrEmpty(input) || spaces <= 0)
             return input;
 
-        var inputSpan = input.AsSpan().TrimStart();
-        var stringBuilder = new StringBuilder();
+        var inputSpan = input.AsSpan();
+        var stringBuilder = new StringBuilder(input.Length + spaces * 4);
         foreach (var range in inputSpan.Split('\n')) {
-            var span = inputSpan[range].Trim("\r\n");
-            if (span.IsEmpty) {
-                stringBuilder.Append('\n');
-                continue;
+            var line = inputSpan[range].TrimEnd('\r');
+            if (!line.IsWhiteSpace()) {
+                stringBuilder.Append(' ', spaces).Append(line);
             }
 
-            stringBuilder.Append(' ', spaces).Append(span).Append('\n');
+            stringBuilder.Append('\n');
         }
 
         return stringBuilder.ToString().TrimEnd('\n');

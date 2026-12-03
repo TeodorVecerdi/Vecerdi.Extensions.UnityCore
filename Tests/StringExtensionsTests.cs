@@ -105,20 +105,38 @@ public sealed class StringExtensionsTests {
     }
 
     [Test]
-    public void Indent_WithMultilineInput_IndentsContentAndKeepsBlankLines() {
+    public void Indent_WithMultilineInput_KeepsEachLinesOwnIndentationAndBlankLines() {
         const string input = "  first line\n\nsecond line\n";
 
         var result = input.Indent(2);
 
-        Assert.That(result, Is.EqualTo("  first line\n\n  second line"));
+        Assert.That(result, Is.EqualTo("    first line\n\n  second line"));
     }
 
     [Test]
-    public void Indent_WithCrLfInput_NormalizesLinesAndTrimsLeadingWhitespaceOnce() {
+    public void Indent_WithCrLfInput_NormalizesLineEndingsAndTreatsEveryLineTheSame() {
         const string input = "   first\r\n second\r\n";
 
         var result = input.Indent(2);
 
-        Assert.That(result, Is.EqualTo("  first\n   second"));
+        Assert.That(result, Is.EqualTo("     first\n   second"));
+    }
+
+    [Test]
+    public void Indent_WithNestedText_KeepsItsShape() {
+        const string input = "{\n  \"name\": \"a\",\n  \"tags\": [\n    \"b\"\n  ]\n}";
+
+        var result = input.Indent(4);
+
+        Assert.That(result, Is.EqualTo("    {\n      \"name\": \"a\",\n      \"tags\": [\n        \"b\"\n      ]\n    }"));
+    }
+
+    [Test]
+    public void Indent_WithAWhiteSpaceOnlyLine_LeavesTheLineEmpty() {
+        const string input = "first\n   \nsecond";
+
+        var result = input.Indent(2);
+
+        Assert.That(result, Is.EqualTo("  first\n\n  second"));
     }
 }
