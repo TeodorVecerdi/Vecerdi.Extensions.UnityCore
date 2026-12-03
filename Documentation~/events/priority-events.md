@@ -180,6 +180,8 @@ public ISubscribable<int> HealthChanged {
 | `VUC0003` | Another field of the class already generates a property with that name. No property is generated |
 | `VUC0005` | The field is neither a priority event nor an `IReadOnlyNotifiable<T>` |
 
+[Analyzers](../editor/analyzers.md) lists everything else the bundled analyzer does.
+
 ### Which assemblies get the generator
 
 Unity runs the generator on the `Vecerdi.Extensions.Core` assembly and on every assembly that

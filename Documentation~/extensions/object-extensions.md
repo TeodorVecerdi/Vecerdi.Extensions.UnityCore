@@ -57,6 +57,9 @@ m_Target.OrNull()?.Heal(10.0f);                    // does nothing if the target
 var camera = m_OverrideCamera.OrNull() ?? Camera.main;
 ```
 
+If the project uses Microsoft.Unity.Analyzers, its warnings about `?.`, `??` and `is null` on a
+Unity object are suppressed on the result of `OrNull()`. See [Analyzers](../editor/analyzers.md).
+
 `OrNull` accepts any reference type, so it also works on a variable typed as an interface or as
 `object` that may hold a Unity object. A value that is not a `UnityEngine.Object` is returned
 as it is.
