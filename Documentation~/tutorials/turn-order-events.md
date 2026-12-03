@@ -180,8 +180,8 @@ public sealed class TurnBannerUi : MonoBehaviour {
 ```
 
 All three subscribe to the same event, but `BeginTurn` always runs them status → AI → UI, because
-the `PriorityEvent` sorts by priority before invoking — not by which component happened to enable
-first.
+the `PriorityEvent` keeps its handlers in priority order — not in the order the components
+happened to enable.
 
 <!-- CAPTURE: The Unity Console after one BeginTurn call, showing the three log lines in order:
      status effects, then enemy move, then (if you log the banner too) the UI update — evidence

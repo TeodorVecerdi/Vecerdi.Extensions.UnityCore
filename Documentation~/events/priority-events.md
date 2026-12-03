@@ -53,10 +53,12 @@ m_ProgressBar.Seeked -= OnSeeked;
 ```
 
 Priority defaults to `0` when omitted. **Lower priority numbers run first.** Handlers sharing a
-priority invoke in the order they subscribed, as verified by the test suite — though this falls
-out of the current sort implementation rather than being a documented stability guarantee, so
-don't rely on it for handlers whose relative order matters more than "before/after this other
-priority tier."
+priority run in the order they subscribed. Both are guaranteed: each subscription is inserted
+after the existing handlers of the same priority, so the list is always in invocation order and
+nothing is sorted when the event is raised.
+
+Subscribing the same delegate twice calls it twice per invocation, and `Unsubscribe` removes
+every subscription of that delegate.
 
 ## The ISubscribable / IInvokable split
 
@@ -89,29 +91,39 @@ list mutation until the invocation finishes:
   unsubscribed handler run for the *rest* of the current invocation if it hasn't been reached
   yet — removal only takes effect afterward.
 
-Both are implemented the same way: they hook the protected `InvokeFinished` event (raised once,
-in a `finally` block, right after `IsInvoking` is cleared — so it still fires if a handler threw)
-and apply the queued add/remove when it fires. Handler exceptions themselves are not caught:
-a throwing handler skips every handler after it, and the exception propagates to whoever called
-`InvokeEvent`. `InvokeFinished` and the rest of the deferral
-machinery live on `PriorityEventBase<TDelegate>`, the shared abstract base the three
-`PriorityEvent` variants derive from; you'd only touch it directly if you were authoring a new
-event shape for a delegate arity the package doesn't already cover.
+Both go into one queue, which is applied in the order the calls were made when the invocation
+returns — in a `finally` block, so also when a handler threw. A handler that subscribes a
+delegate and then unsubscribes it therefore leaves it unsubscribed.
+
+A handler may raise the event it is handling. The nested invocation runs over the same handler
+list, and the queue is applied only when the outermost invocation returns.
+
+Handler exceptions themselves are not caught: a throwing handler skips every handler after it,
+and the exception propagates to whoever called `InvokeEvent`.
+
+The handler list and the queue live on `PriorityEventBase<TDelegate>`, the shared abstract base
+the three `PriorityEvent` variants derive from. You'd only touch it directly to author an event
+shape for a delegate arity the package doesn't already cover: derive from it and put the loop
+over `Handlers` between `EnterInvocation()` and `ExitInvocation()`, the latter in a `finally`
+block, the way the three variants do.
 
 ## Thread safety
 
-`InvokeEvent` takes a lock on the internal handler list for the duration of sorting and
-iterating. That serializes concurrent *invocations* — two threads calling `InvokeEvent` at the
-same time won't interleave their iteration of the same list — and it's reentrant-safe for the
-subscribe/unsubscribe-from-within-a-handler case described above, since that happens on the
-thread already holding the lock.
+`Subscribe`, `Unsubscribe` and `InvokeEvent` can be called from any thread. The handler list
+changes only under an internal lock, and never while an invocation is running on any thread: a
+`Subscribe` or `Unsubscribe` made meanwhile is queued, exactly as it is from inside a handler,
+and applied when the last running invocation returns. A `Subscribe` from another thread can
+therefore return before the handler is registered.
 
-What it does **not** do is protect `Subscribe`/`Unsubscribe` from a *different* thread than the
-one currently invoking: those methods never take the lock themselves. Calling `Subscribe` from
-a background thread while another thread is mid-`InvokeEvent` races with the handler list and
-with the `IsInvoking` check. Treat priority events the same as the rest of the package's
-non-thread-safe types — own them from a single thread (typically the main/Unity thread) — and
-don't read the lock as a general-purpose synchronization guarantee.
+The lock is **not** held while handlers run. A handler can take its own locks or call back into
+the event without risking a deadlock, but invocations are not serialized: two threads calling
+`InvokeEvent` at the same time run the handlers concurrently. An event that is raised from more
+than one thread needs handlers that tolerate that, or a lock of its owner's around the
+`InvokeEvent` calls. And while invocations on different threads keep overlapping, queued changes
+keep waiting.
+
+None of this comes up for an event that is only raised from one thread, typically the
+main/Unity thread.
 
 ## The [Subscribable] generator
 
