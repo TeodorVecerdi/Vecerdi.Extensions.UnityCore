@@ -1,105 +1,163 @@
 ---
 title: Keys and loaders
-description: IAssetKey and IAssetLoader — the cache-identity contract, the built-in keys and loaders, and writing your own.
+description: IAssetKey<T> and IAssetLoader<T, TKey>, the built-in texture and sprite keys and loaders, dependencies, and writing a loader.
 order: 3
 tags: [asset-management]
 sources:
   - AssetManagement/Keys/
   - AssetManagement/Loaders/
-  - AssetManagement/Loading/IAssetLoader.cs
-  - AssetManagement/Loading/LoadResult.cs
+  - AssetManagement/Loading/
   - AssetManagement/PathUtilities.cs
+  - AssetManagement/AssetManager.cs
   - AssetManagement/Extensions/AssetLoaderAssetManagerExtensions.cs
+  - Documentation~/assets/FileAudioClipLoader.cs
 ---
 
 # Keys and loaders
 
-The asset manager doesn't know how to load anything. A key (`IAssetKey<T>`) *describes* an asset
-— what to load and with which parameters — and a loader (`IAssetLoader<T, TKey>`) knows how to
-resolve keys of one concrete type into a loaded `T`. The manager's job is only to match a key to
-its registered loader, dedupe by the key's `Id`, and ref-count the result. The package ships keys
-and loaders for textures and sprites; anything else is a small interface away.
+A key describes an asset: what to load, and with which settings. A loader creates the asset for
+one type of key. The [asset manager](asset-manager.md) finds the loader for a key, loads each
+key `Id` once, and counts the references to the result. Write a key and a loader when you want
+the manager to handle an asset type the package has no loader for.
 
-## The Id contract
-
-`IAssetKey<T>` has a single member:
+`IAssetKey<T>`, `IAssetLoader<T, TKey>`, `LoadResult<T>` and the built-in keys are in the
+`Vecerdi.Extensions.UnityCore.AssetManagement` namespace. The built-in loaders are in
+`Vecerdi.Extensions.UnityCore.AssetManagement.Loaders`.
 
 ```csharp
-public interface IAssetKey<T> where T : Object {
-    string Id { get; } // unique, stable ID used for caching/ref-counting
-}
+using UnityEngine;
+using Vecerdi.Extensions.UnityCore.AssetManagement;
+using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
+
+var assetManager = new AssetManager();
+assetManager.RegisterDefaultLoaders(); // the built-in loaders
+
+var key = new FileTexture2DKey(filePath, filterMode: FilterMode.Point);
+using var handle = await assetManager.AcquireAsync(key, cancellationToken);
 ```
 
-`Id` is the cache identity — the only thing the manager compares. Two keys with the same `Id`
-*are* the same asset: they share one load, one instance, one reference count. That gives the
-contract its two rules:
+## Keys
 
-- **Stable.** The same logical request must always produce the same `Id`. Don't include anything
-  volatile (timestamps, object hash codes) — you'd defeat deduplication.
-- **Parameter-encoding.** Every parameter that changes the loaded result must appear in the `Id`.
-  If two differently-parameterized keys collide on `Id`, the second caller silently receives the
-  first caller's asset.
+`IAssetKey<T>` has one member, where `T` is the asset type and derives from `UnityEngine.Object`:
 
-`FileTexture2DKey` is the worked example. Its `Id` is a URI-style string encoding the normalized
-path and every texture setting:
+| Member | Description |
+|---|---|
+| `Id` | A string that identifies the asset. It must not be `null` |
 
+The manager compares keys only by `Id`. Two keys with the same `Id` are the same asset: one load,
+one object, one reference count. An `Id` has to follow two rules:
+
+- **The same request gives the same `Id`.** Do not include anything that changes between calls,
+  such as a timestamp or a hash code.
+- **Every setting that changes the result is in the `Id`.** If two keys with different settings
+  have the same `Id`, the second caller gets the asset that was loaded for the first.
+
+An `Id` belongs to one asset type. Acquiring an `Id` that is in use for another asset type throws
+`InvalidOperationException`, so start each `Id` with a prefix for its kind of asset.
+
+A key also carries whatever its loader needs to do the load. A record is enough for a key that
+needs nothing but the `Id`:
+
+```csharp
+public sealed record ItemModelKey(string Id) : IAssetKey<GameObject>;
 ```
-tex2d://d:/media/posters/inception.jpg?nr=1&mip=1&l=0&wrap=0&filter=1&aniso=1
-```
-
-The path is normalized first — made absolute, backslashes flattened to `/`, and lowercased on
-Windows — so `posters\a.jpg` and `D:\Media\Posters\A.JPG` resolve to the same asset when they
-name the same file. The query string encodes readability, mip chain, linear color space, wrap
-mode, filter mode, and aniso level: request the same file with a different filter mode and you
-correctly get a distinct asset. Keys expose their parameters as public readonly fields alongside
-`Id`, which is what the loader reads at load time.
 
 ## Built-in keys and loaders
 
-Three key/loader pairs are registered by [`AddAssetManager`](asset-manager.md), or by
-`RegisterDefaultLoaders()` on an `AssetManager` you construct yourself:
+`RegisterDefaultLoaders()` (in `Vecerdi.Extensions.UnityCore.AssetManagement.Extensions`)
+registers three loaders. [`AddAssetManager`](asset-manager.md#with-microsoftextensionsdependencyinjection)
+calls it for you.
 
-| Key | Loads | Loader |
+| Key | Asset | Loader |
 |---|---|---|
-| `FileTexture2DKey` | `Texture2D` from a file on disk | `FileTexture2DLoader` |
-| `SpriteFromTexture2DKey` | `Sprite` from a texture *key* | `SpriteFromTexture2DKeyLoader` |
-| `SpriteFromTextureHandleKey` | `Sprite` from a texture *asset handle* you already hold | `SpriteFromTextureHandleLoader` |
+| `FileTexture2DKey` | A `Texture2D` read from an image file | `FileTexture2DLoader` |
+| `SpriteFromTexture2DKey` | A `Sprite` made from the texture that a texture key identifies | `SpriteFromTexture2DKeyLoader` |
+| `SpriteFromTextureHandleKey` | A `Sprite` made from a texture you already have a handle to | `SpriteFromTextureHandleLoader` |
 
-`FileTexture2DLoader` loads through `UnityWebRequestTexture` with a `file://` URI, applying the
-key's readability, mip-chain, and linear settings at download time and the wrap mode, filter
-mode, and aniso level to the resulting texture, which is named after the file. A missing file
-throws `FileNotFoundException`; a failed request throws `InvalidOperationException` — either way
-the acquire faults rather than returning a broken asset handle.
+The [texture and sprite extension methods](textures-and-sprites.md) create these keys for you.
+Each key exposes its constructor arguments as public read-only fields.
 
-The two sprite loaders differ in where the texture comes from. `SpriteFromTexture2DKeyLoader`
-acquires the texture itself, by passing the key's nested `IAssetKey<Texture2D>` back into the
-manager — a nested acquire, deduped like any other. `SpriteFromTextureHandleLoader` skips the
-load entirely: the key carries an `AssetHandle<Texture2D>` the caller already holds, and the
-loader `Clone()`s it to take its own reference. Both then hop to the main thread, call
-`Sprite.Create`, and return the sprite with the texture's asset handle registered as a
-*dependency* — which is what keeps the texture alive exactly as long as the sprite.
+### FileTexture2DKey
+
+```csharp
+new FileTexture2DKey(filePath, nonReadable: true, mipChain: true, linear: false,
+    wrapMode: TextureWrapMode.Repeat, filterMode: FilterMode.Bilinear, anisoLevel: 1)
+```
+
+Only `filePath` is required. The values shown are the defaults, and
+[Loading a texture](textures-and-sprites.md#loading-a-texture) describes them.
+
+The `Id` contains the file path and every setting:
+
+```
+tex2d://d:/game/icons/sword.png?nr=1&mip=1&l=0&wrap=0&filter=1&aniso=1
+```
+
+For the `Id`, the path is made absolute, backslashes become `/`, and on Windows the path is
+lowercased. On Windows, `Icons\Sword.png` and `icons/sword.png` therefore give the same `Id`. The
+constructor throws `ArgumentException` if the path is `null`, empty or white space.
+
+The same file with different settings is a different asset, and is loaded separately.
+
+`FileTexture2DLoader` reads the file with `UnityWebRequestTexture` and names the texture after
+the file. It throws `FileNotFoundException` if the file does not exist, and
+`InvalidOperationException` if the file cannot be loaded as a texture.
+
+> [!NOTE]
+> Only the `Id` uses the absolute form of the path. The loader builds its `file://` address from
+> the path exactly as you passed it, so pass an absolute path.
+
+### SpriteFromTexture2DKey and SpriteFromTextureHandleKey
+
+Both keys take the arguments of `Sprite.Create` after the texture:
+
+```csharp
+new SpriteFromTexture2DKey(textureKey, rect, pivot, pixelsPerUnit: 100.0f, extrude: 0,
+    meshType: SpriteMeshType.FullRect, border: default)
+
+new SpriteFromTextureHandleKey(textureHandle, rect, pivot, pixelsPerUnit: 100.0f, extrude: 0,
+    meshType: SpriteMeshType.FullRect, border: default)
+```
+
+`rect` and `pivot` are required. The keys differ in where the texture comes from:
+
+- `SpriteFromTexture2DKey` takes an `IAssetKey<Texture2D>`. Its loader acquires the texture from
+  the manager, which loads it if needed.
+- `SpriteFromTextureHandleKey` takes an `AssetHandle<Texture2D>`. Its loader clones the handle.
+  Your own handle is untouched, and you still dispose it.
+
+The `Id` of both is `sprite://`, followed by the texture's `Id` and every sprite setting. The two
+kinds of key give the same `Id` for the same texture and settings, so they share one sprite.
+
+Both loaders create the sprite on the main thread, name it after the texture with `_sprite`
+added, and make the texture a [dependency](#dependencies) of the sprite. The texture stays loaded
+for as long as the sprite does.
 
 ## Dependencies
 
-A loader returns a `LoadResult<T>`: the asset plus an optional list of asset handles the asset
-depends on. The manager stores those with the entry and disposes them (in reverse order) when
-the entry itself is [disposed](asset-manager.md) — dependency lifetime management comes for
-free. `LoadResult<T>.From(asset, handles)` is the convenient params form:
+A loader returns a `LoadResult<T>`: the asset, and optionally the handles of other assets it
+needs. Those handles are the asset's dependencies. The manager keeps them while the asset is
+loaded and disposes them, in reverse order, after it destroys the asset.
+
+| Member | Description |
+|---|---|
+| `new LoadResult<T>(asset, dependencies)` | Creates a result. `dependencies` is an optional `IReadOnlyList<IAssetHandle>`. Throws `ArgumentNullException` if `asset` is `null` |
+| `LoadResult<T>.From(asset, params IAssetHandle[])` | Creates a result from handles passed as arguments |
+| `Asset`, `Dependencies` | The values passed in |
+
+A handle passed as a dependency belongs to the manager from then on. Pass a handle the loader
+acquired or cloned itself, and do not dispose it after returning.
+
+## Writing a loader
+
+A loader implements `IAssetLoader<T, TKey>`, which has one method:
 
 ```csharp
-return LoadResult<T>.From(sprite, textureHandle); // sprite owns one texture reference
+UniTask<LoadResult<T>> LoadAsync(IAssetManager assetManager, TKey key, CancellationToken cancellationToken);
 ```
 
-A loader that acquires dependencies must clean up after itself on failure: if it throws after
-taking a handle, no `LoadResult` ever reaches the manager, so nothing will dispose that handle
-for it. The built-in sprite loaders wrap creation in try/catch, dispose the texture's asset
-handle, and rethrow.
-
-## Writing a custom loader
-
-Implement `IAssetLoader<T, TKey>` for your key type and register it in `AddAssetManager`'s
-`configure` callback (or call `RegisterLoader` on an `AssetManager` you constructed). A complete pair for audio clips (compile-verified copyable file:
-[`assets/FileAudioClipLoader.cs`](../assets/FileAudioClipLoader.cs)):
+The following key and loader load an audio clip from a file. The same code is in
+[`FileAudioClipLoader.cs`](../assets/FileAudioClipLoader.cs), ready to copy.
 
 ```csharp
 using System;
@@ -133,31 +191,68 @@ public sealed class FileAudioClipLoader : IAssetLoader<AudioClip, FileAudioClipK
 }
 ```
 
+Register the loader once, then acquire with the key:
+
 ```csharp
-services.AddAssetManager(configure: assetManager => {
-    assetManager.RegisterLoader(new FileAudioClipLoader());
-});
+assetManager.RegisterLoader(new FileAudioClipLoader());
+
+// m_Music is an AssetHandle<AudioClip> field. Dispose it when the clip is no longer needed.
+m_Music = await assetManager.AcquireAsync(new FileAudioClipKey(filePath, AudioType.WAV), cancellationToken);
+m_AudioSource.clip = m_Music.Asset;
+m_AudioSource.Play();
 ```
 
-The rules a loader lives by:
+With `AddAssetManager`, register it in the `configure` callback:
 
-- **Report failure by throwing.** The manager faults the shared load, every waiting acquire
-  observes the exception, and the entry is cleaned up. Never return a broken or null asset.
-- **Switch to the main thread before Unity APIs that require it.** `AcquireAsync` doesn't
-  guarantee which thread invokes the loader; call
-  `await UniTask.SwitchToMainThread(cancellationToken)` before `Sprite.Create` and friends, as the
-  sprite loaders do. (`UnityWebRequest`-based loading is main-thread-safe via its awaiter.)
-- **Honor the cancellation token** by passing it through to every awaited operation.
-- **Dispose acquired dependencies on failure** before rethrowing, as described above.
+```csharp
+services.AddAssetManager(configure: assetManager => assetManager.RegisterLoader(new FileAudioClipLoader()));
+```
 
-Loader lookup is exact: one loader per `(T, concrete key type)` pair, matched on the key's
-runtime type — a loader registered for a key base type won't be found for a derived key.
-Registering a second loader for the same pair replaces the first, which is how you'd override a
-built-in.
+A loader has to follow these rules:
+
+- **Throw when the load fails.** Every caller waiting for the asset gets the exception, and the
+  next acquire of the `Id` calls the loader again. Do not return a `null` or destroyed asset.
+- **Switch to the main thread before calling Unity APIs that need it.** The loader runs on the
+  thread of the `AcquireAsync` call that started the load. Call
+  `await UniTask.SwitchToMainThread(cancellationToken)` first, as the sprite loaders do.
+- **Pass the cancellation token to everything you await.** The token belongs to the manager. It
+  is cancelled when no caller holds a reference to the asset and the keep-alive time has passed,
+  or when the manager is disposed. A token that a caller passes to `AcquireAsync` does not reach
+  the loader.
+- **Dispose what you acquired if you then fail.** The manager only receives dependencies through
+  a returned `LoadResult<T>`. If the loader acquires a handle and then throws, it has to dispose
+  that handle itself.
+
+The last rule looks like this in a loader that acquires another asset. `ItemMaterialKey` is a
+key with a `TexturePath` field and a `Shader` field:
+
+```csharp
+public async UniTask<LoadResult<Material>> LoadAsync(IAssetManager assetManager, ItemMaterialKey key, CancellationToken cancellationToken) {
+    var texture = await assetManager.AcquireAsync(new FileTexture2DKey(key.TexturePath), cancellationToken);
+    try {
+        await UniTask.SwitchToMainThread(cancellationToken);
+        var material = new Material(key.Shader) { mainTexture = texture.Asset };
+        return LoadResult<Material>.From(material, texture);
+    } catch {
+        texture.Dispose();
+        throw;
+    }
+}
+```
+
+### How the manager finds a loader
+
+The manager keeps one loader for each pair of asset type and key type. `AcquireAsync` looks up
+the pair made of `T` and the runtime type of the key, and the match is exact. A loader registered
+for a base key type is not used for a derived key.
+
+`RegisterLoader` replaces any loader already registered for the same pair. Register a loader for
+a built-in pair after `RegisterDefaultLoaders()` to replace the built-in one.
 
 ## See also
 
-- [The asset manager](asset-manager.md) — registration, deduplication, and entry lifetime.
-- [Handles](handles.md) — `Clone()` and dependency ownership.
-- [Textures and sprites](textures-and-sprites.md) — the convenience wrappers over the built-in
-  keys.
+- [The asset manager](asset-manager.md): acquiring, reference counts, and when assets are
+  destroyed.
+- [Handles](handles.md): cloning a handle, and who disposes it.
+- [Textures and sprites](textures-and-sprites.md): extension methods that create the built-in
+  keys for you.
