@@ -23,7 +23,7 @@ namespace Vecerdi.Extensions.UnityCore.Editor;
 public static class UIToolkitDrawerCompat {
     private const string DecoratorContainerClass = "unity-decorator-drawers-container";
 
-    public static void ApplyTo<TValueType>(BaseField<TValueType> field) {
+    public static void ApplyTo(VisualElement field) {
         // Scheduled, because the PropertyField adds its decorators after the drawer has built the field.
         field.RegisterCallback<AttachToPanelEvent>(_ => field.schedule.Execute(() => RemoveDuplicateOdinDecorators(field)));
     }

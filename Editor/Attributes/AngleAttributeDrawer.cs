@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Vecerdi.Extensions.UnityCore.Attributes;
+using Vecerdi.Extensions.UnityCore.Editor.Drawers;
 
 namespace Vecerdi.Extensions.UnityCore.Editor.Attributes;
 
@@ -25,8 +26,22 @@ public sealed class AngleAttributeDrawer : PropertyDrawer {
     private static bool s_WarnedAboutMissingStyleSheet;
 
     public override VisualElement CreatePropertyGUI(SerializedProperty property) {
-        var field = new FloatField(property.displayName) { tooltip = property.tooltip, bindingPath = property.propertyPath };
+        var label = preferredLabel ?? property.displayName;
+
+        // The attribute sits on the field, so on an OptionalValue<float> this drawer is asked to draw the whole
+        // optional: the knob then draws its value.
+        if (OptionalValueDrawer.IsOptionalValue(property)) {
+            return OptionalValueDrawer.Create(property, label, static (value, valueLabel) => CreateAngleField(value, valueLabel));
+        }
+
+        var field = CreateAngleField(property, label);
         field.AddToClassList(FloatField.alignedFieldUssClassName);
+        UIToolkitDrawerCompat.ApplyTo(field);
+        return field;
+    }
+
+    private static FloatField CreateAngleField(SerializedProperty property, string label) {
+        var field = new FloatField(label) { tooltip = property.tooltip, bindingPath = property.propertyPath };
         field.AddToClassList(FieldClass);
 
         if (s_StyleSheet.Value is { } styleSheet) {
@@ -52,9 +67,7 @@ public sealed class AngleAttributeDrawer : PropertyDrawer {
         var knob = new VisualElement();
         knob.AddToClassList(KnobClass);
         knob.Add(dial);
-        field.Insert(1, knob); // Between the label and the text input
-
-        UIToolkitDrawerCompat.ApplyTo(field);
+        field.Insert(field.IndexOf(field.Q(className: FloatField.inputUssClassName)), knob); // Before the text input, after the label if there is one
 
         field.RegisterValueChangedCallback(evt => dial.style.rotate = new Rotate(evt.newValue));
         field.RegisterCallback<AttachToPanelEvent>(_ => field.schedule.Execute(() => dial.style.rotate = new Rotate(field.value)));

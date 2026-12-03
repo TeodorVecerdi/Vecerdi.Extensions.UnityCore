@@ -1,16 +1,11 @@
-using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore;
 
-[Serializable, InlineProperty]
+[Serializable]
 public struct OptionalValue<T>(T value, bool enabled = false) {
-    [SerializeField, HorizontalGroup]
-    [EnableIf(nameof(m_Enabled)), HideLabel]
-    private T m_Value = value;
-
-    [SerializeField, HorizontalGroup(16), HideLabel, PropertyOrder(-1), PropertySpace(2)]
-    private bool m_Enabled = enabled;
+    [SerializeField] private T m_Value = value;
+    [SerializeField] private bool m_Enabled = enabled;
 
     /// <summary>
     /// Gets or sets the value of the optional.
