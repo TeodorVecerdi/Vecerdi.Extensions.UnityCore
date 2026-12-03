@@ -44,12 +44,12 @@
     background-color: rgb(179, 179, 179);
 }
 
-.angle-field__knob:hover .angle-field__ring,
+.angle-field__knob:enabled:hover .angle-field__ring,
 .angle-field__knob--active .angle-field__ring {
     border-color: rgb(125, 171, 240);
 }
 
-.angle-field__knob:hover .angle-field__indicator,
+.angle-field__knob:enabled:hover .angle-field__indicator,
 .angle-field__knob--active .angle-field__indicator {
     background-color: rgb(125, 171, 240);
 }
