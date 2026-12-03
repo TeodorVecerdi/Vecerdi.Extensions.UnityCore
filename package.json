@@ -1,0 +1,26 @@
+{
+    "name": "ai.vecerdi.extensions.unity-core",
+    "version": "0.1.0",
+    "displayName": "Vecerdi Unity Core",
+    "description": "The foundation layer of the Vecerdi.* Unity packages: results instead of exceptions, a ref-counted asset manager, ordered events with generated subscriptions, and the extensions, collections and editor tooling everything else builds on. Requires UniTask, installed separately.",
+    "license": "MIT",
+    "unity": "7000.0",
+    "keywords": [
+        "extensions",
+        "events",
+        "asset management",
+        "errors",
+        "source generator"
+    ],
+    "author": {
+        "name": "Teodor Vecerdi",
+        "email": "teodor@vecerdi.ai",
+        "url": "https://github.com/TeodorVecerdi"
+    },
+    "dependencies": {},
+    "repository": {
+        "url": "https://github.com/TeodorVecerdi/Vecerdi.Extensions.UnityCore.git",
+        "type": "git"
+    },
+    "documentationUrl": "https://github.com/TeodorVecerdi/Vecerdi.Extensions.UnityCore#readme"
+}
