@@ -8,9 +8,9 @@ public static class MathFExtensions {
         /// <param name="value">The value to be clamped.</param>
         /// <returns>The clamped value within the range [0, 1].</returns>
         public static float Clamp01(float value) {
-            if (value < 0.0)
+            if (value < 0.0f)
                 return 0.0f;
-            return value > 1.0 ? 1.0f : value;
+            return value > 1.0f ? 1.0f : value;
         }
     }
 }

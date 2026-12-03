@@ -107,8 +107,8 @@ public static string Indent(this string input, int spaces)
 - A line that is empty, or that holds only spaces or tabs, comes out empty.
 - Lines in the result end in `\n`, also when the input used `\r\n`.
 - Line breaks at the end of the input are removed.
-- If `input` is `null` or empty, or `spaces` is zero or negative, `input` is returned as it is.
-  For a `null` input that means `null`. `Indent` does not throw.
+- If `input` is empty, or `spaces` is zero or negative, `input` is returned as it is.
+- A `null` input throws `ArgumentNullException`.
 
 ```csharp
 "one\n\ntwo\n".Indent(4);        // "    one\n\n    two"

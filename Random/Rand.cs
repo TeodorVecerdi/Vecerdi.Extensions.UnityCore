@@ -26,7 +26,7 @@ public static partial class Rand {
         set {
             if (s_StateStack.Count > 0)
                 throw new InvalidOperationException($"Cannot change RandomProvider while {s_StateStack.Count} pushed state(s) are outstanding; pop them (or exit the StateScope) first.");
-            s_RandomProvider = value;
+            s_RandomProvider = value ?? throw new ArgumentNullException(nameof(value));
         }
     }
 

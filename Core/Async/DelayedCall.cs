@@ -13,6 +13,9 @@ public sealed class DelayedCall {
     public void Reschedule(TimeSpan delay, Action action) {
         if (SynchronizationContext.Current is null)
             throw new InvalidOperationException("DelayedCall needs a SynchronizationContext: the delayed call would otherwise run on the thread pool.");
+        ArgumentNullException.ThrowIfNull(action);
+        if (delay < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(delay), delay, "The delay cannot be negative.");
         ScheduleAsync(delay, action);
     }
 
