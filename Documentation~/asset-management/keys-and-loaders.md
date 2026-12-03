@@ -103,9 +103,8 @@ The same file with different settings is a different asset, and is loaded separa
 the file. It throws `FileNotFoundException` if the file does not exist, and
 `InvalidOperationException` if the file cannot be loaded as a texture.
 
-> [!NOTE]
-> Only the `Id` uses the absolute form of the path. The loader builds its `file://` address from
-> the path exactly as you passed it, so pass an absolute path.
+A relative path is resolved against the current directory, both for the `Id` and when the file
+is loaded.
 
 ### SpriteFromTexture2DKey and SpriteFromTextureHandleKey
 
@@ -177,11 +176,11 @@ public sealed class FileAudioClipKey(string filePath, AudioType audioType) : IAs
 
 public sealed class FileAudioClipLoader : IAssetLoader<AudioClip, FileAudioClipKey> {
     public async UniTask<LoadResult<AudioClip>> LoadAsync(IAssetManager assetManager, FileAudioClipKey key, CancellationToken cancellationToken) {
-        using var request = await UnityWebRequestMultimedia.GetAudioClip(new Uri($"file://{key.FilePath}"), key.AudioType)
-            .SendWebRequest()
-            .ToUniTask(cancellationToken: cancellationToken);
-        if (request.result is not UnityWebRequest.Result.Success) {
-            throw new InvalidOperationException($"Failed to load audio clip from '{key.FilePath}': {request.error}");
+        using var request = UnityWebRequestMultimedia.GetAudioClip(new Uri(Path.GetFullPath(key.FilePath)), key.AudioType);
+        try {
+            await request.SendWebRequest().ToUniTask(cancellationToken: cancellationToken);
+        } catch (UnityWebRequestException ex) {
+            throw new InvalidOperationException($"Failed to load audio clip from '{key.FilePath}': {ex.Error}", ex);
         }
 
         var clip = DownloadHandlerAudioClip.GetContent(request);

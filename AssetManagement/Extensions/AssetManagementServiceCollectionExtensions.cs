@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
@@ -11,9 +12,10 @@ public static class AssetManagementServiceCollectionExtensions {
     /// with the built-in loaders. <paramref name="configureOptions"/> sets <see cref="AssetManagerOptions"/>, e.g. by
     /// binding a configuration section; <paramref name="configure"/> registers further loaders. An
     /// <c>ILogger&lt;AssetManager&gt;</c> is used if the container has logging, and the container disposes the manager.
+    /// Does nothing for a service that is already registered, so a second call adds no second manager.
     /// </summary>
     public static IServiceCollection AddAssetManager(this IServiceCollection services, Action<AssetManagerOptions>? configureOptions = null, Action<IAssetManager>? configure = null) {
-        services.AddSingleton<IAssetManager>(sp => {
+        services.TryAddSingleton<IAssetManager>(sp => {
             var options = new AssetManagerOptions();
             configureOptions?.Invoke(options);
 
@@ -24,7 +26,7 @@ public static class AssetManagementServiceCollectionExtensions {
             return assetManager;
         });
 
-        services.AddSingleton<IAssetManagerDiagnostics>(sp => {
+        services.TryAddSingleton<IAssetManagerDiagnostics>(sp => {
             var assetManager = sp.GetRequiredService<IAssetManager>();
             if (assetManager is IAssetManagerDiagnostics diagnostics)
                 return diagnostics;

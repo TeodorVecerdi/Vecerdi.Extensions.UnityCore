@@ -23,11 +23,11 @@ public sealed class FileAudioClipKey(string filePath, AudioType audioType) : IAs
 
 public sealed class FileAudioClipLoader : IAssetLoader<AudioClip, FileAudioClipKey> {
     public async UniTask<LoadResult<AudioClip>> LoadAsync(IAssetManager assetManager, FileAudioClipKey key, CancellationToken cancellationToken) {
-        using var request = await UnityWebRequestMultimedia.GetAudioClip(new Uri($"file://{key.FilePath}"), key.AudioType)
-            .SendWebRequest()
-            .ToUniTask(cancellationToken: cancellationToken);
-        if (request.result is not UnityWebRequest.Result.Success) {
-            throw new InvalidOperationException($"Failed to load audio clip from '{key.FilePath}': {request.error}");
+        using var request = UnityWebRequestMultimedia.GetAudioClip(new Uri(Path.GetFullPath(key.FilePath)), key.AudioType);
+        try {
+            await request.SendWebRequest().ToUniTask(cancellationToken: cancellationToken);
+        } catch (UnityWebRequestException ex) {
+            throw new InvalidOperationException($"Failed to load audio clip from '{key.FilePath}': {ex.Error}", ex);
         }
 
         var clip = DownloadHandlerAudioClip.GetContent(request);
