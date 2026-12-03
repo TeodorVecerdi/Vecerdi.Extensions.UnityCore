@@ -48,12 +48,12 @@ Everything on this page is public and can be used from your code, with two excep
 exist for the package's own code:
 
 - `StackTraceHiddenAttribute` (in `System.Diagnostics`) is internal.
-- The `JetBrains.Annotations` attributes in `JetBrainsAnnotations.cs` are a copy for the
-  engine-free assembly. `CanBeNullAttribute` and `ContractAnnotationAttribute` are internal.
-  The others are declared public, but they are not meant for your code. Unity ships attributes
-  with the same names in `UnityEngine.CoreModule`, and an assembly that references both cannot
-  use a name that exists in both, such as `[Pure]` or `[InstantHandle]`: the compiler reports
-  CS0433.
+- `JetBrainsAnnotations.cs` has a copy of the `JetBrains.Annotations` attributes that Unity does
+  not ship, such as `[StructuredMessageTemplate]` and `[ValueRange]`. These are public. Unity
+  ships the common ones (`[Pure]`, `[CanBeNull]`, `[UsedImplicitly]` and others) in
+  `UnityEngine.CoreModule`, and the copy leaves those out so that the two do not clash. The three
+  that the engine-free assembly needs for itself, `CanBeNullAttribute`,
+  `ContractAnnotationAttribute` and `NoEnumerationAttribute`, are internal.
 
 ## When a polyfill is compiled
 
