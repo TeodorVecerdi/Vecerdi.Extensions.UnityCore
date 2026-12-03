@@ -85,17 +85,21 @@ public sealed class SingleValueCache<TValue> {
 
         Removed removed = default;
         TValue value;
-        lock (m_Lock) {
-            if (IsFresh(ref removed)) {
-                return m_Value;
-            }
+        try {
+            lock (m_Lock) {
+                if (IsFresh(ref removed)) {
+                    return m_Value;
+                }
 
-            value = valueFactory();
-            Store(value, ref removed);
-            m_Version++;
+                value = valueFactory();
+                Store(value, ref removed);
+                m_Version++;
+            }
+        } finally {
+            // Also when the factory throws: an expired value has been removed by then, and is owed the callback.
+            Notify(removed);
         }
 
-        Notify(removed);
         return value;
     }
 

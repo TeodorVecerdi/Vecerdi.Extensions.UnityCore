@@ -40,7 +40,9 @@ public readonly struct ErrorOr<T> {
     /// Constructs a new instance with the given error.
     /// </summary>
     /// <param name="error">The error to construct the ErrorOr with.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="error"/> is <see langword="null"/>.</exception>
     public ErrorOr(Error error) {
+        ArgumentNullException.ThrowIfNull(error);
         m_Value = default;
         m_Error = error;
     }

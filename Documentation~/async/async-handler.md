@@ -83,7 +83,8 @@ finish. The previous run ends when the code it is awaiting observes the cancella
 | `Dispose()` | Releases the scope's token sources. If this scope is the handler's current scope, the handler has no current scope afterwards |
 
 Dispose every scope, most easily with `using var`. A scope that is never disposed stays the
-handler's current scope, and `IsActive` stays `true`.
+handler's current scope, and `IsActive` stays `true`, until a newer scope replaces it or the
+handler is cancelled.
 
 Scopes can be disposed in any order. Disposing a scope that a newer scope has replaced releases
 its own resources and leaves the newer scope in place.
@@ -97,12 +98,13 @@ its own resources and leaves the newer scope in place.
 
 | Member | Description |
 |---|---|
-| `IsActive` | `true` while the handler has a current scope: from `Create` until that scope is disposed |
-| `Cancel()` | Cancels the current scope's token. Does nothing if there is no current scope |
+| `IsActive` | `true` while the handler has a current scope: from `Create` until that scope is disposed or the handler is cancelled |
+| `Cancel()` | Cancels the current scope's token, after which the handler has no current scope. Does nothing if there is none |
 
-`Cancel` does not dispose the scope, so `IsActive` stays `true` after `Cancel` until the
-cancelled run disposes its scope. Call `Cancel` when the work should stop and no new run will
-start, for example in `OnDisable`.
+`Cancel` is for code that has the handler but not the scope. `IsActive` is `false` as soon as it
+returns. The cancelled run still owns its scope: it sees the cancelled token, and disposes the
+scope as usual. Call `Cancel` when the work should stop and no new run will start, for example in
+`OnDisable`.
 
 ## Threads
 

@@ -7,8 +7,9 @@ namespace Vecerdi.Extensions.UnityCore.AssetManagement.Loaders;
 public sealed class FileTexture2DLoader : IAssetLoader<Texture2D, FileTexture2DKey> {
     public async UniTask<LoadResult<Texture2D>> LoadAsync(IAssetManager assetManager, FileTexture2DKey key, CancellationToken cancellationToken) {
         // No File.Exists up front: it costs as much as starting the request (~30 µs on the main thread), and a missing
-        // file already fails fast, as a 404.
-        using var request = UnityWebRequestTexture.GetTexture(new Uri($"file://{key.FilePath}"), new DownloadedTextureParams { readable = !key.NonReadable, mipmapChain = key.MipChain, linearColorSpace = key.Linear });
+        // file already fails fast, as a 404. The URI is made from the full path, so a relative path works and a '#' or
+        // '?' in a file name is not read as part of the URI.
+        using var request = UnityWebRequestTexture.GetTexture(new Uri(Path.GetFullPath(key.FilePath)), new DownloadedTextureParams { readable = !key.NonReadable, mipmapChain = key.MipChain, linearColorSpace = key.Linear });
         try {
             await request.SendWebRequest().ToUniTask(cancellationToken: cancellationToken);
         } catch (UnityWebRequestException ex) when (ex.ResponseCode == 404) {

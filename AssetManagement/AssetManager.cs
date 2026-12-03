@@ -12,6 +12,7 @@ namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 /// </summary>
 public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDisposable, IAsyncDisposable {
     private readonly object m_Gate = new();
+    private bool m_Disposed;
     private readonly Dictionary<string, AssetEntry> m_Entries;
     private readonly Dictionary<(Type, Type), ILoaderAdapter> m_Loaders = new();
     private readonly ILogger<AssetManager> m_Logger;
@@ -53,6 +54,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
         ILoaderAdapter? adapter = null;
 
         lock (m_Gate) {
+            ObjectDisposedException.ThrowIf(m_Disposed, this);
             if (m_Entries.TryGetValue(id, out entry!)) {
                 if (entry.AssetType != typeof(T)) {
                     throw new InvalidOperationException($"Asset id '{id}' is already registered as {entry.AssetType.Name}, not {typeof(T).Name}.");
@@ -392,6 +394,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
     public void Dispose() {
         List<AssetEntry> snapshot;
         lock (m_Gate) {
+            m_Disposed = true;
             snapshot = new List<AssetEntry>(m_Entries.Values);
             m_Entries.Clear();
             foreach (var entry in snapshot) {

@@ -47,6 +47,29 @@ public sealed class AssetManagerConstructionTests {
         acquire.GetAwaiter().GetResult().Dispose();
     }
 
+    [Test]
+    public void AddAssetManager_CalledTwice_RegistersOneManager() {
+        var services = new ServiceCollection();
+
+        services.AddAssetManager();
+        services.AddAssetManager();
+
+        Assert.That(services.Count(descriptor => descriptor.ServiceType == typeof(IAssetManager)), Is.EqualTo(1));
+        Assert.That(services.Count(descriptor => descriptor.ServiceType == typeof(IAssetManagerDiagnostics)), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void AcquireAsync_AfterDispose_ThrowsObjectDisposedException() {
+        var manager = new AssetManager();
+        manager.RegisterLoader(new TextureLoader());
+        manager.Dispose();
+
+        var acquire = manager.AcquireAsync(new TextureKey("late"), CancellationToken.None);
+
+        Assert.That(acquire.Status, Is.EqualTo(UniTaskStatus.Faulted));
+        Assert.Throws<ObjectDisposedException>(() => acquire.GetAwaiter().GetResult());
+    }
+
     /// <summary>Runs the factory registered for <typeparamref name="T"/>, so the test needs no container.</summary>
     private static T CreateSingleton<T>(IServiceCollection services, IServiceProvider provider) where T : class {
         var descriptor = services.Single(candidate => candidate.ServiceType == typeof(T));

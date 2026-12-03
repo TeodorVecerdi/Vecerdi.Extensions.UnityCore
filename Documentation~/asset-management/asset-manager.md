@@ -101,6 +101,8 @@ It registers `IAssetManager` and `IAssetManagerDiagnostics` as singletons that r
 The manager logs through `ILogger<AssetManager>` if the container can resolve one, and does not
 log otherwise. The container disposes the manager when the container itself is disposed.
 
+Calling `AddAssetManager` again registers nothing: the first registration stays.
+
 `AddAssetManager` uses only `Microsoft.Extensions.DependencyInjection.Abstractions` and
 `Microsoft.Extensions.Logging.Abstractions`, which ship with Unity. The package does not include
 a container.
@@ -222,8 +224,8 @@ immediately.
 > [!WARNING]
 > Handles that are still alive when the manager is disposed refer to destroyed assets. Their
 > `Asset` property returns `null`, and `Clone()` throws
-> `ObjectDisposedException`. Disposing such a handle is still safe. Do not acquire from a manager
-> after disposing it.
+> `ObjectDisposedException`. Disposing such a handle is still safe. `AcquireAsync` on a disposed
+> manager throws `ObjectDisposedException`.
 
 ## See also
 

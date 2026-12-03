@@ -166,6 +166,28 @@ public sealed class LoggerHubTests {
         Assert.That(Loggers.CategoryName(typeof(RecordingFactory)), Is.EqualTo("Vecerdi.Extensions.UnityCore.Tests.Logging.LoggerHubTests.RecordingFactory"));
     }
 
+    [Test]
+    public void CategoryName_OfATypeNestedInAGenericType_KeepsTheNestedName() {
+        const string expected = "Vecerdi.Extensions.UnityCore.Tests.Logging.LoggerHubTests.Outer.Inner";
+
+        Assert.That(Loggers.CategoryName(typeof(Outer<>.Inner)), Is.EqualTo(expected));
+        Assert.That(Loggers.CategoryName(typeof(Outer<int>.Inner)), Is.EqualTo(expected));
+        Assert.That(Loggers.CategoryName(typeof(Dictionary<string, int>)), Is.EqualTo("System.Collections.Generic.Dictionary"));
+    }
+
+    [Test]
+    public void For_WithAType_NamesTheCategoryAsForOfTDoes() {
+        Assert.That(Loggers.CategoryName(typeof(StaticHelper)), Is.EqualTo("Vecerdi.Extensions.UnityCore.Tests.Logging.LoggerHubTests.StaticHelper"));
+        Assert.That(Loggers.For(typeof(StaticHelper)), Is.SameAs(Loggers.For("Vecerdi.Extensions.UnityCore.Tests.Logging.LoggerHubTests.StaticHelper")));
+        Assert.Throws<ArgumentNullException>(() => Loggers.For((Type)null!));
+    }
+
+    private static class StaticHelper { }
+
+    private sealed class Outer<T> {
+        public sealed class Inner { }
+    }
+
     private sealed class RecordingFactory : ILoggerFactory {
         private bool m_Disposed;
 

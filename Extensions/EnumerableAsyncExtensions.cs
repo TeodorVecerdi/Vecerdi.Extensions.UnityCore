@@ -31,6 +31,10 @@ public static class EnumerableAsyncExtensions {
         return (await source).Select(selector);
     }
 
+    public static async UniTask<IEnumerable<TResult>> SelectAsync<TSource, TResult>(this UniTask<List<TSource>> source, Func<TSource, UniTask<TResult>> selector) {
+        return await (await source).Select(selector);
+    }
+
     public static async UniTask<IEnumerable<TResult>> SelectAsync<TSource, TResult>(this UniTask<List<TSource>> source, Func<TSource, TResult> selector) {
         return (await source).Select(selector);
     }

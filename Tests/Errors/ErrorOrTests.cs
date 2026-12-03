@@ -43,6 +43,15 @@ public class ErrorOrTests {
     }
 
     [Test]
+    public void Constructor_WithNullError_ThrowsArgumentNullException() {
+        Assert.Throws<ArgumentNullException>(() => _ = new ErrorOr<int>((Error)null!));
+        Assert.Throws<ArgumentNullException>(() => {
+            ErrorOr<int> converted = (Error)null!;
+            _ = converted;
+        });
+    }
+
+    [Test]
     public void Value_WhenHasError_ThrowsInvalidOperationException() {
         // Arrange
         ErrorOr<int> result = new(m_TestError);

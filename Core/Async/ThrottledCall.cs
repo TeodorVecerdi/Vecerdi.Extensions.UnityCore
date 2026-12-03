@@ -44,25 +44,29 @@ public sealed class ThrottledCall {
     }
 
     private async void ScheduleAsync(TimeSpan delay, Action action) {
+        using var scope = m_AsyncHandler.Create();
         try {
-            using var scope = m_AsyncHandler.Create();
-            try {
-                await Task.Delay(delay, cancellationToken: scope.Token).ConfigureAwait(true);
-            } catch (OperationCanceledException) {
-                return; // ignored
-            }
+            await Task.Delay(delay, cancellationToken: scope.Token).ConfigureAwait(true);
+        } catch (OperationCanceledException) {
+            return; // Whoever cancelled has already cleared m_IsScheduled.
+        } catch (Exception e) {
+            // The wait itself failed (an interval Task.Delay does not accept, for example). Nothing is scheduled any
+            // more, so the next Invoke must be free to schedule again.
+            m_IsScheduled = false;
+            Logger.LogError(e, "A ThrottledCall could not wait for its interval");
+            return;
+        }
 
-            if (scope.Token.IsCancellationRequested)
-                return;
+        if (scope.Token.IsCancellationRequested)
+            return;
 
-            try {
-                action();
-            } finally {
-                m_LastInvokeTimestamp = Stopwatch.GetTimestamp();
-                m_IsScheduled = false;
-            }
+        try {
+            action();
         } catch (Exception e) {
             Logger.LogError(e, "The action of a ThrottledCall threw");
+        } finally {
+            m_LastInvokeTimestamp = Stopwatch.GetTimestamp();
+            m_IsScheduled = false;
         }
     }
 }

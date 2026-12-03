@@ -37,7 +37,7 @@ Every method returns a `UniTask`, including the ones that are called on a `Task`
 | `ToHashSet()` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `HashSet<T>` |
 | `WhereAsync(predicate)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IEnumerable<T>` |
 | `SelectAsync(selector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IEnumerable<TResult>` |
-| `SelectAsync(asyncSelector)` | `UniTask<IEnumerable<T>>` | `IEnumerable<TResult>` |
+| `SelectAsync(asyncSelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IEnumerable<TResult>` |
 | `OrderByAsync(keySelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IOrderedEnumerable<T>` |
 | `OrderByDescendingAsync(keySelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IOrderedEnumerable<T>` |
 | `ToDictionaryAsync(keySelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>`, `Task<IEnumerable<T>>`, `Task<List<T>>` | `Dictionary<TKey, T>` |
@@ -52,8 +52,7 @@ Points to check before you chain:
 - **`Task` sources.** Only `ToList` and `ToDictionaryAsync` accept a `Task`.
 - **After ordering.** `OrderByAsync` and `OrderByDescendingAsync` return a
   `UniTask<IOrderedEnumerable<T>>`. Only `ToList` accepts that type.
-- **After `ToList`.** A `UniTask<List<T>>` is accepted by every method except `ToList` and the
-  `SelectAsync` overload with an async selector.
+- **After `ToList`.** A `UniTask<List<T>>` is accepted by every method except `ToList`.
 
 `WhereAsync`, `OrderByAsync`, `OrderByDescendingAsync` and `SelectAsync` with a synchronous
 selector return the lazy sequence that LINQ returns. The predicate or selector runs when the
@@ -64,7 +63,7 @@ when two elements have the same key.
 
 ## SelectAsync with an async selector
 
-One `SelectAsync` overload takes a selector that returns a `UniTask<TResult>`. It calls the
+`SelectAsync` also takes a selector that returns a `UniTask<TResult>`. It calls the
 selector for every element, awaits all the returned tasks together, and returns the results in
 the order of the source. The selector's tasks run concurrently.
 
@@ -76,11 +75,6 @@ IEnumerable<Sprite> icons = await inventory.GetItemsAsync(cancellationToken)
 
 Use it when the operations are independent. If they have to run one after another, await the
 sequence and loop over it.
-
-> [!WARNING]
-> This overload exists only for `UniTask<IEnumerable<T>>`. On a `UniTask<List<T>>`, the same call
-> compiles against the synchronous overload and returns an `IEnumerable<UniTask<TResult>>`: the
-> tasks are not awaited, and each one starts only when the sequence is enumerated.
 
 ## Null checks
 

@@ -99,6 +99,9 @@ the value's compile-time type is that interface, write `new ErrorOr<T>(value)`.
 > error and its `Value` is `default(T)`, which is `null` for a reference type. Do not leave a
 > result field or array element unassigned and read it later as if a method had returned it.
 
+Creating an `ErrorOr<T>` from a `null` `Error`, with the constructor or the conversion, throws
+`ArgumentNullException`.
+
 ## Reading a result
 
 The usual pattern is the one in `LoadDisplayNameAsync` above: call `TryGetError`, return the
@@ -156,7 +159,8 @@ line. Each method awaits the task and then does what the table above says.
 | `Map(Func<T, UniTask<TResult>>)` | `UniTask<ErrorOr<T>>` | `UniTask<ErrorOr<TResult>>`. The function's task is awaited |
 | `Discard()` | `UniTask<ErrorOr<T>>` | `UniTask<ErrorOrVoid>` |
 | `Unwrap()` | `UniTask<ErrorOr<T>>`, `UniTask<ErrorOrVoid>` | `UniTask<T>`, `UniTask` |
-| `WrapExceptions()` | `UniTask`, `UniTask<T>`, `UniTask<ErrorOrVoid>` | `UniTask<ErrorOrVoid>`, `UniTask<ErrorOr<T>>`, `UniTask<ErrorOrVoid>` |
+| `WrapExceptions()` | `UniTask`, `UniTask<ErrorOrVoid>` | `UniTask<ErrorOrVoid>` |
+| `WrapExceptions()` | `UniTask<T>`, `UniTask<ErrorOr<T>>` | `UniTask<ErrorOr<T>>` |
 
 With these, `LoadDisplayNameAsync` can be written without the check:
 
@@ -182,20 +186,20 @@ public UniTask<ErrorOr<string>> ReadTextAsync(string path, CancellationToken can
 }
 ```
 
-The error is the one `Error.Unexpected` creates. Its `Description` is the exception's message,
-its `Exception` is the exception, its `Level` is `ErrorLevel.Unexpected` and its `Code` is
-`CommonErrorCodes.Unexpected`.
+The error depends on the exception:
 
-> [!WARNING]
-> `WrapExceptions` catches every exception type, and that includes `OperationCanceledException`.
-> A cancelled task comes back as an `Unexpected` error, with the `OperationCanceledException` in
-> `Exception`. It does not use `Error.Cancelled`.
+- An `OperationCanceledException` becomes the error `Error.Cancelled` creates, with the code
+  `CommonErrorCodes.Cancelled`. A cancelled task is therefore reported as a result too. To let
+  cancellation propagate as an exception, check for that code and throw.
+- Any other exception becomes the error `Error.Unexpected` creates, with the code
+  `CommonErrorCodes.Unexpected` and the level `ErrorLevel.Unexpected`.
 
-> [!NOTE]
-> There is no overload for a task that already produces an `ErrorOr<T>`. Calling
-> `WrapExceptions` on a `UniTask<ErrorOr<T>>` picks the `UniTask<T>` overload and returns a
-> `UniTask<ErrorOr<ErrorOr<T>>>`. For such a method, catch the exception inside it and return an
-> error. A `UniTask<ErrorOrVoid>` has its own overload and keeps its type.
+In both cases the error's `Description` is the exception's message and its `Exception` is the
+exception.
+
+On a task that already produces a result, `WrapExceptions` keeps the result's type. A
+`UniTask<ErrorOr<T>>` gives a `UniTask<ErrorOr<T>>`: the task's own result is passed through,
+and an exception becomes its error.
 
 `Unwrap` goes the other way. It returns the value, and throws `InvalidOperationException` when
 the result holds an error. The error's `Exception`, if any, is the `InnerException`. The

@@ -91,14 +91,18 @@ public sealed class InMemoryCache<TKey, TValue> where TKey : notnull {
 
         List<KeyValuePair<TKey, TValue>>? removed = null;
         TValue? value;
-        lock (m_Lock) {
-            if (!TryGetFresh(key, out value, ref removed)) {
-                value = valueFactory(key);
-                Store(key, value, ref removed);
+        try {
+            lock (m_Lock) {
+                if (!TryGetFresh(key, out value, ref removed)) {
+                    value = valueFactory(key);
+                    Store(key, value, ref removed);
+                }
             }
+        } finally {
+            // Also when the factory throws: an expired entry has been removed by then, and its value is owed the callback.
+            Notify(removed);
         }
 
-        Notify(removed);
         return value;
     }
 
