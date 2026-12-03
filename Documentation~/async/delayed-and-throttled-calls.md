@@ -1,6 +1,6 @@
 ---
 title: Delayed and throttled calls
-description: DelayedCall and ThrottledCall — debouncing and rate-limiting an action with a single field and a single method call.
+description: DelayedCall runs an action after a delay that restarts on every call. ThrottledCall runs an action at most once per interval.
 order: 2
 tags: [async, cancellation]
 sources:
@@ -10,102 +10,117 @@ sources:
 
 # Delayed and throttled calls
 
-`DelayedCall` and `ThrottledCall` package the two most common time-based call patterns —
-debouncing and throttling — behind one field and one method. Both live in
-`Vecerdi.Extensions.UnityCore.Async` and are small classes wrapping a private
-[`AsyncHandler`](async-handler.md): the delay runs as a `Task.Delay` guarded by a handler
-scope, so rescheduling or cancelling is the same latest-wins cancellation you get from using
-`AsyncHandler` directly, without writing any of the plumbing. They need nothing from the engine
-(the assembly is `Vecerdi.Extensions.Core`), so engine-free code can use them too.
+`DelayedCall` and `ThrottledCall` control how often an action runs when its trigger fires many
+times in a row.
 
-Create one per call you want to control and keep it in a field:
+- A `DelayedCall` runs the action once, after the triggers have stopped for a given delay
+  (debouncing). Use it for work that should follow the last event of a burst, such as saving a
+  setting after the user stops dragging a slider.
+- A `ThrottledCall` runs the action at once, then at most once per interval while the triggers
+  continue (throttling). Use it for work that should keep up with a stream of events at a limited
+  rate, such as applying the slider's value while it is dragged.
+
+Both are in the `Vecerdi.Extensions.UnityCore.Async` namespace, in the `Vecerdi.Extensions.Core`
+assembly. Create one object per action and keep it in a field:
 
 ```csharp
+using System;
+using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Async;
 
-private readonly DelayedCall m_HideSpinnerDelayedCall = new();
-private readonly ThrottledCall m_SeekThrottledCall = new();
-```
+public sealed class VolumeSetting : MonoBehaviour {
+    private readonly ThrottledCall m_ApplyCall = new();
+    private readonly DelayedCall m_SaveCall = new();
+    private float m_Volume = 1.0f;
 
-> [!IMPORTANT]
-> Call `Reschedule` and `Invoke` from a thread that has a `SynchronizationContext`, which in Unity
-> means the main thread. The deferred action runs on that same context, so it never lands on a
-> thread-pool thread; without one there is nowhere to come back to, and both methods throw
-> `InvalidOperationException` instead of running the action elsewhere.
+    // Called by the slider on every change.
+    public void OnSliderChanged(float value) {
+        m_Volume = value;
+        m_ApplyCall.Invoke(TimeSpan.FromSeconds(0.1), Apply);
+        m_SaveCall.Reschedule(TimeSpan.FromSeconds(0.5), Save);
+    }
 
-The delay is real wall-clock time, unaffected by `Time.timeScale` or frame pacing. If the action
-throws when it runs after a delay, the exception is logged (through `Loggers`) and the call object
-stays usable.
+    private void OnDisable() {
+        m_ApplyCall.Cancel();
+        m_SaveCall.Cancel();
+    }
 
-## DelayedCall: debouncing
+    private void Apply() {
+        AudioListener.volume = m_Volume;
+    }
 
-`Reschedule(TimeSpan, Action)` cancels whatever call is currently pending and schedules the
-action anew after the delay. Call it on every trigger and the action only runs once the triggers
-stop arriving for the full delay — the classic debounce. `Cancel()` drops the pending call
-without scheduling a replacement.
-
-| Member | Description |
-|---|---|
-| `Reschedule(TimeSpan delay, Action action)` | Cancels the pending call, if any, and schedules `action` after `delay` |
-| `Cancel()` | Cancels the pending call without scheduling anything |
-
-A loading-spinner controller can use one to keep the spinner from flickering: showing it is
-immediate, but hiding it is debounced by 300 ms so that back-to-back "task finished, task
-started" transitions never blink it off and on:
-
-```csharp
-if (anyProcessNotification) {
-    // Show spinner immediately and cancel any pending hide
-    m_HideSpinnerDelayedCall.Cancel();
-    m_NotificationSpinner.SetActive(true);
-} else {
-    // Debounce hiding the spinner to prevent flickering
-    m_HideSpinnerDelayedCall.Reschedule(TimeSpan.FromMilliseconds(300), () => {
-        m_NotificationSpinner.SetActive(false);
-    });
+    private void Save() {
+        PlayerPrefs.SetFloat("volume", m_Volume);
+    }
 }
 ```
 
-The same shape fits debounced saves, "user stopped typing" triggers, and any other action that
-should follow the *last* event of a burst rather than every event.
+While the slider is dragged, `Apply` runs at most every 0.1 seconds. `Save` runs once, half a
+second after the last change.
 
-## ThrottledCall: rate limiting
+## Rules for both
 
-`Invoke(TimeSpan interval, Action action)` guarantees the action runs at most once per interval,
-with both a leading and a trailing edge:
+- **Thread.** `Reschedule` and `Invoke` throw `InvalidOperationException` when the calling thread
+  has no `SynchronizationContext`. In Unity, call them from the main thread. A deferred action
+  runs on the context that was current when it was scheduled.
+- **Time.** The delay is real time. `Time.timeScale` does not affect it.
+- **Lifetime.** A pending action is not tied to any object. It still runs after the component
+  that scheduled it is disabled or destroyed, unless you call `Cancel()`.
+- **Exceptions.** If a deferred action throws, the exception is logged as an error (see
+  [logging](../utilities/logging.md)) and the object can be used again.
+- **Thread safety.** Neither type is thread-safe. Use each object from one thread.
 
-- If the interval has elapsed since the last run (or nothing has run yet), the action fires
-  **immediately** and the clock resets — the leading edge.
-- Otherwise, if nothing is scheduled yet, a single **trailing** call is scheduled for the moment
-  the interval completes.
-- While a trailing call is pending, further `Invoke` calls are absorbed: they neither reschedule
-  it nor replace its action.
+## DelayedCall
 
 | Member | Description |
 |---|---|
-| `Invoke(TimeSpan interval, Action action)` | Runs `action` now if the interval has elapsed, otherwise schedules one trailing run |
-| `Cancel()` | Cancels a pending trailing call |
+| `Reschedule(TimeSpan delay, Action action)` | Cancels the pending action, if there is one, and schedules `action` to run after `delay` |
+| `Cancel()` | Cancels the pending action. Does nothing if there is none |
 
-Because only the delegate from the *scheduling* call runs on the trailing edge, don't capture
-per-event values in the closure — stash the latest value in a field and read it when the action
-fires. A replay scrubber throttles seek events during a drag exactly this way:
+At most one action is pending at a time. Each call to `Reschedule` replaces both the delay and
+the action, so the action that runs is the one from the last call.
 
-```csharp
-// Store the latest position; the throttled action reads it at fire time.
-m_PendingSeekPosition = normalizedTime;
-m_SeekThrottledCall.Invoke(TimeSpan.FromSeconds(0.15f), () => m_Seeked.InvokeEvent(m_PendingSeekPosition));
-```
+## ThrottledCall
 
-Dragging fires `Invoke` every frame, the seek event fires at most every 150 ms, and the trailing
-call ensures the final drag position is never dropped.
+| Member | Description |
+|---|---|
+| `Invoke(TimeSpan interval, Action action)` | Runs `action` now if `interval` has passed since the last run. Otherwise schedules one run for when the interval ends |
+| `Cancel()` | Cancels the scheduled run. Does nothing if there is none |
 
-## When to reach for AsyncHandler instead
+`Invoke` does one of three things:
 
-Both run a fire-and-forget `Action`. The moment the deferred work
-is itself async, needs a `CancellationToken`, or must be linked to a lifetime token like
-`destroyCancellationToken`, use an [`AsyncHandler`](async-handler.md) field directly — these two
-types are convenience wrappers over it, not replacements for it.
+- **Runs the action now.** This happens on the first call, and whenever at least `interval` has
+  passed since the action last ran. The action runs before `Invoke` returns. A run that is still
+  scheduled is cancelled.
+- **Schedules a run.** If less than `interval` has passed and nothing is scheduled, the action is
+  scheduled to run when the interval ends.
+- **Nothing.** If less than `interval` has passed and a run is already scheduled, the call is
+  ignored. The scheduled run keeps the action it was scheduled with.
+
+The scheduled run means that the last event of a burst is not lost: the action runs once more
+after the burst ends.
+
+> [!WARNING]
+> A scheduled run uses the delegate from the call that scheduled it. Delegates passed by later
+> calls are dropped. If the action depends on the latest value, store the value in a field and
+> read the field in the action, as `m_Volume` is read in the example. Do not capture the value in
+> a lambda.
+
+An exception thrown by an action that runs immediately is not caught. It propagates out of
+`Invoke`, and that run does not count as the last run. Only a scheduled run has its exception
+logged.
+
+`Cancel()` does not reset the time of the last run. An `Invoke` soon after `Cancel()` still waits
+for the rest of the interval.
+
+## Limits
+
+Both types take an `Action` and offer no `CancellationToken`. For asynchronous work, or work that
+has to stop with a token such as `destroyCancellationToken`, use an
+[`AsyncHandler`](async-handler.md).
 
 ## See also
 
-- [AsyncHandler](async-handler.md) — the cancellation manager both are built on.
+- [AsyncHandler](async-handler.md): cancelling the previous run of an async operation when a new
+  run starts.
+- [Logging](../utilities/logging.md): where the logged exceptions go.

@@ -1,6 +1,6 @@
 ---
 title: AsyncHandler
-description: A latest-wins cancellation manager — starting new async work cancels whatever it was tracking before.
+description: AsyncHandler, which cancels the previous run of an async operation when the operation is started again.
 order: 1
 tags: [async, cancellation]
 sources:
@@ -9,100 +9,108 @@ sources:
 
 # AsyncHandler
 
-`AsyncHandler` solves a narrow, recurring problem: a controller kicks off async work — a search,
-a page load, an animation — and the same trigger can fire again before the first run finishes.
-Without cancellation, both runs race to write their results and the older one can win. `AsyncHandler`
-keeps track of *one* in-flight run at a time; asking it for a new one cancels whatever it was
-already tracking. It lives in `Vecerdi.Extensions.UnityCore.Async`.
+An `AsyncHandler` gives each run of an async operation its own `CancellationToken`, and cancels
+the token of the previous run when a new run starts. Use it for an operation that can be
+triggered again before it has finished, such as a search that runs on every keystroke, when only
+the latest run should complete.
+
+It is in the `Vecerdi.Extensions.UnityCore.Async` namespace, in the `Vecerdi.Extensions.Core`
+assembly.
 
 ```csharp
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Async;
 
-private readonly AsyncHandler m_SearchHandler = new();
-```
+public sealed class SearchBox : MonoBehaviour {
+    private readonly AsyncHandler m_SearchHandler = new();
 
-## Starting a scope
-
-`Create()` returns a `Scope` — a disposable that owns a `CancellationTokenSource` for this run.
-Calling `Create()` again before the previous scope is disposed cancels that previous scope's
-token immediately, then starts tracking the new one:
-
-```csharp
-private async UniTaskVoid PerformSearchAsync(string query) {
-    using var scope = m_SearchHandler.Create(destroyCancellationToken);
-    var cancellationToken = scope.Token;
-    try {
-        await UniTask.Delay(100, cancellationToken: cancellationToken);
-        // ...
-    } catch (OperationCanceledException) {
-        // Search was cancelled, ignore
+    public void OnQueryChanged(string query) {
+        SearchAsync(query, destroyCancellationToken).Forget();
     }
+
+    private void OnDisable() {
+        m_SearchHandler.Cancel();
+    }
+
+    private async UniTaskVoid SearchAsync(string query, CancellationToken cancellationToken) {
+        using var scope = m_SearchHandler.Create(cancellationToken);
+        try {
+            var results = await FindItemsAsync(query, scope.Token);
+            ShowResults(results);
+        } catch (OperationCanceledException) {
+            // A newer search started, or the component was disabled or destroyed.
+        }
+    }
+
+    private UniTask<string[]> FindItemsAsync(string query, CancellationToken cancellationToken) { /* ... */ }
+    private void ShowResults(string[] results) { /* ... */ }
 }
 ```
 
-This is the common shape for a search-as-you-type field: every keystroke that changes the search
-text calls `PerformSearchAsync` again, and the `using var scope = m_SearchHandler.Create(...)`
-at the top means the previous keystroke's in-flight search is cancelled the instant a new one
-starts — there is never more than one search running, and results can't arrive out of order.
+Each call to `SearchAsync` creates a scope. Creating it cancels the scope of the previous call if
+that call is still running, so the previous `FindItemsAsync` is cancelled and its results are
+never shown.
 
-`Create` has three overloads:
+Keep one handler per operation, in a field. Two operations that share a handler cancel each
+other.
 
-| Member | Description |
-|---|---|
-| `Create()` | New scope with its own `CancellationTokenSource`; cancels the previous scope if one is still current |
-| `Create(CancellationToken token)` | Same, but `Scope.Token` is linked to `token` as well — cancelling either cancels the scope |
-| `Create(CancellationToken token1, CancellationToken token2)` | Same, linked to two external tokens |
+## Creating a scope
 
-The single-token overload is the common case: pass a component's `destroyCancellationToken` (or
-a `NavigationContext`'s token) so the scope is also cancelled when the underlying object goes
-away, not just when a newer scope supersedes it.
-
-## Scope
-
-`Scope` is what `Create` hands back:
+`Create` returns an `AsyncHandler.Scope`. The scope holds the token for one run.
 
 | Member | Description |
 |---|---|
-| `Token` | The `CancellationToken` to pass into the async work this scope guards |
-| `Cancel()` | Cancels this scope's token without waiting for a new scope to replace it |
-| `Dispose()` | Releases the scope's `CancellationTokenSource`(s) |
+| `Create()` | Cancels the current scope, if there is one, and returns a new scope |
+| `Create(CancellationToken token)` | The same. The new scope's token is also cancelled when `token` is cancelled |
+| `Create(CancellationToken token1, CancellationToken token2)` | The same, with two outside tokens |
 
-Always pair `Create` with a `using` (or `using var`) so the scope is disposed when the guarded
-method returns — on success, on cancellation, or on exception. Disposal has one subtlety worth
-knowing: it only clears the handler's tracked `CancellationTokenSource` if this scope is *still*
-the current one. If a newer `Create()` call already superseded it, disposing the older scope
-after the fact is a no-op on the handler's state (it still releases the scope's own resources).
-You never need to reason about this ordering yourself — it just means scopes can be disposed in
-any order without one clobbering a newer scope's bookkeeping.
+Pass the token your method received to `Create`, as the example does. The work then stops both
+when a newer run starts and when the caller cancels. Inside the method, pass `scope.Token` to
+everything you await.
 
-## IsActive and Cancel
+`Create` cancels the previous token and returns at once. It does not wait for the previous run to
+finish. The previous run ends when the code it is awaiting observes the cancellation.
 
-`AsyncHandler.IsActive` reports whether a scope is currently current (created and not yet
-disposed). `AsyncHandler.Cancel()` cancels that scope's token without creating a replacement —
-use it to stop in-flight work on teardown, such as cancelling a search handler from `OnDisable`:
+## Scope members
 
-```csharp
-private void OnDisable() {
-    m_SearchField.onValueChanged.RemoveListener(OnSearchTextChanged);
-    m_SearchField.onSubmit.RemoveListener(OnSearchFieldSubmit);
-    m_SearchHandler.Cancel();
-}
-```
+| Member | Description |
+|---|---|
+| `Token` | The token to pass to the work of this run |
+| `Cancel()` | Cancels this scope's token |
+| `Dispose()` | Releases the scope's token sources. If this scope is the handler's current scope, the handler has no current scope afterwards |
 
-## The controller-field pattern
+Dispose every scope, most easily with `using var`. A scope that is never disposed stays the
+handler's current scope, and `IsActive` stays `true`.
 
-The idiom is always the same shape: an `AsyncHandler` as a private field on a controller, one
-`Create()` call per re-triggerable operation, and a `Cancel()` call in a teardown method for good
-measure. This covers search-as-you-type, navigation-triggered loads, and any other
-"the latest request wins" flow without hand-rolled `CancellationTokenSource` bookkeeping at each
-call site.
+Scopes can be disposed in any order. Disposing a scope that a newer scope has replaced releases
+its own resources and leaves the newer scope in place.
 
 > [!WARNING]
-> `AsyncHandler` is not thread-safe. It assumes `Create`, `Cancel`, and `Scope.Dispose` all run on
-> the same thread (Unity's main thread, in practice) — there is no locking around the tracked
-> `CancellationTokenSource` field.
+> Do not use a scope after it is disposed. `Token` and `Cancel()` throw
+> `ObjectDisposedException`. If the token has to outlive the method, copy `scope.Token` to a
+> local before the scope is disposed.
+
+## Handler members
+
+| Member | Description |
+|---|---|
+| `IsActive` | `true` while the handler has a current scope: from `Create` until that scope is disposed |
+| `Cancel()` | Cancels the current scope's token. Does nothing if there is no current scope |
+
+`Cancel` does not dispose the scope, so `IsActive` stays `true` after `Cancel` until the
+cancelled run disposes its scope. Call `Cancel` when the work should stop and no new run will
+start, for example in `OnDisable`.
+
+## Threads
+
+`AsyncHandler` is not thread-safe. Call `Create`, `Cancel` and `Scope.Dispose` for one handler
+from the same thread, which in Unity is normally the main thread.
 
 ## See also
 
-- [Delayed and throttled calls](delayed-and-throttled-calls.md) — `DelayedCall` and `ThrottledCall`,
-  both built directly on `AsyncHandler`.
+- [Delayed and throttled calls](delayed-and-throttled-calls.md): `DelayedCall` and
+  `ThrottledCall`, for running an action after a delay or at most once per interval.
+- [Async LINQ helpers](async-linq.md): LINQ-style methods for sequences returned by a `UniTask`.
