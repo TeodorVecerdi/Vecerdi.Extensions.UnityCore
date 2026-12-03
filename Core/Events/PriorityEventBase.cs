@@ -2,62 +2,85 @@ namespace Vecerdi.Extensions.UnityCore.Events;
 
 public abstract class PriorityEventBase<TDelegate> where TDelegate : Delegate {
     protected readonly List<Handler> Handlers = [];
-    protected bool IsInvoking;
-    protected event Action? InvokeFinished;
-
-    private bool m_IsOrderDirty;
+    private readonly object m_Lock = new();
+    private readonly List<(TDelegate Handler, int Priority, bool Adding)> m_PendingHandlers = [];
+    private int m_InvokeDepth;
 
     public void Subscribe(TDelegate handler, int priority = 0) {
-        if (IsInvoking) {
-            InvokeFinished += SubscribeOnFinished;
-
-            void SubscribeOnFinished() {
-                SubscribeInternal(handler, priority);
-                InvokeFinished -= SubscribeOnFinished;
+        lock (m_Lock) {
+            if (m_InvokeDepth > 0) {
+                m_PendingHandlers.Add((handler, priority, true));
+                return;
             }
 
-            return;
+            SubscribeInternal(handler, priority);
         }
-
-        SubscribeInternal(handler, priority);
-    }
-
-    private void SubscribeInternal(TDelegate handler, int priority) {
-        m_IsOrderDirty = m_IsOrderDirty || Handlers.Count > 0 && Handlers[^1].Priority > priority;
-        Handlers.Add(new Handler(handler, priority));
     }
 
     public void Unsubscribe(TDelegate handler) {
-        if (IsInvoking) {
-            InvokeFinished += UnsubscribeOnFinish;
-
-            void UnsubscribeOnFinish() {
-                UnsubscribeInternal(handler);
-                InvokeFinished -= UnsubscribeOnFinish;
+        lock (m_Lock) {
+            if (m_InvokeDepth > 0) {
+                m_PendingHandlers.Add((handler, 0, false));
+                return;
             }
 
+            UnsubscribeInternal(handler);
+        }
+    }
+
+    protected void EnterInvocation() {
+        lock (m_Lock) {
+            m_InvokeDepth++;
+        }
+    }
+
+    protected void ExitInvocation() {
+        lock (m_Lock) {
+            if (--m_InvokeDepth == 0)
+                FlushPending();
+        }
+    }
+
+    private void SubscribeInternal(TDelegate handler, int priority) {
+        var entry = new Handler(handler, priority);
+        if (Handlers.Count == 0 || Handlers[^1].Priority <= priority) {
+            Handlers.Add(entry);
             return;
         }
 
-        UnsubscribeInternal(handler);
+        var lo = 0;
+        var hi = Handlers.Count;
+        while (lo < hi) {
+            var mid = (lo + hi) >>> 1;
+            if (Handlers[mid].Priority <= priority) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+
+        Handlers.Insert(lo, entry);
     }
 
     private void UnsubscribeInternal(TDelegate handler) {
-        Handlers.RemoveAll(h => h.Delegate.Equals(handler));
+        for (var i = Handlers.Count - 1; i >= 0; i--) {
+            if (Handlers[i].Delegate.Equals(handler)) {
+                Handlers.RemoveAt(i);
+            }
+        }
     }
 
-    protected void EnsureHandlersAreSorted() {
-        if (!m_IsOrderDirty) return;
-        Handlers.Sort((a, b) => a.Priority.CompareTo(b.Priority));
-        m_IsOrderDirty = false;
+    private void FlushPending() {
+        foreach (var (handler, priority, adding) in m_PendingHandlers) {
+            if (adding) SubscribeInternal(handler, priority);
+            else UnsubscribeInternal(handler);
+        }
+
+        m_PendingHandlers.Clear();
     }
 
     protected readonly struct Handler(TDelegate @delegate, int priority) {
         public readonly TDelegate Delegate = @delegate;
         public readonly int Priority = priority;
-    }
-
-    protected void OnInvokeFinished() {
-        InvokeFinished?.Invoke();
     }
 }
