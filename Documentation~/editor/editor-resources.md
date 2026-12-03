@@ -34,12 +34,6 @@ Inspector, and add the label `EditorResources`. Every asset in the folder, at an
 then be loaded. The label's name is also available as the constant
 `EditorResources.DirectoryLabel`.
 
-<!-- CAPTURE: The Inspector for a selected Project-window folder (e.g. Assets/Graphics)
-     with the asset label popup open, showing the EditorResources label applied
-     to the folder. Crop to the bottom of the Inspector: the preview/label bar and the open
-     label popup. -->
-![Applying the EditorResources label to a folder](images/editor-resources-label.png)
-
 A project can have any number of labelled folders, under `Assets` or inside a package. Every
 lookup searches all of them.
 

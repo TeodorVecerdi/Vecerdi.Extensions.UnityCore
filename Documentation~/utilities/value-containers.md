@@ -76,9 +76,6 @@ public sealed class Projectile : MonoBehaviour {
 
 `T` has to be a type that Unity can serialize.
 
-<!-- CAPTURE: The Inspector showing a component with an OptionalValue<float> field in both
-     states: one instance with the checkbox unticked (value field greyed out) and one with it
-     ticked (value field editable, a value entered). Crop to the two field rows. -->
 ![An OptionalValue field in the Inspector, disabled and enabled](images/value-containers-optional-value.png)
 
 ### In the Inspector

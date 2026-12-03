@@ -45,11 +45,6 @@ a knob between the label and the number.
 - The knob's indicator shows the current value. It is highlighted while the pointer is over the
   knob, during a drag, and while the float field has focus.
 
-<!-- CAPTURE: An Inspector showing a component with a float field marked [Angle] — e.g. a
-     test MonoBehaviour with "[SerializeField, Angle] private float m_AimDirection;" — mid-drag
-     so the knob indicator points somewhere diagonal and is highlighted in the active (blue)
-     color, with a non-zero value like 135 visible in the float field. Crop to the component's
-     Inspector block. -->
 ![A float field drawn with the Angle knob](images/drawers-and-inspectors-angle-knob.png)
 
 `AngleAttribute` is in the `Vecerdi.Extensions.UnityCore.Attributes` namespace, in the runtime

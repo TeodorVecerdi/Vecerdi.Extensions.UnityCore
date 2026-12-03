@@ -53,6 +53,10 @@ When the application starts, `Rand` is seeded with a value that is different on 
 get the same values every time, set the seed yourself. After `Reseed` with a given seed, the
 same calls in the same order return the same values.
 
+In the editor, `Rand` goes back to that state when play mode starts and again when it ends: it
+gets a new seed, and states saved with a scope are discarded. A seed set in one play session does
+not carry over to the next.
+
 ```csharp
 Rand.Reseed(12345);
 ```
