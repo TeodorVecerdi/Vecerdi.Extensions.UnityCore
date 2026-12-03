@@ -62,8 +62,8 @@ embedded under `Assets/`, typically as a git submodule. Then start from
 - **Requires** UniTask, which has to be installed separately. Embedded on Unity 6000.7 it also needs C# preview
   features (extension members, `field`) through a patched compiler setup. The steps are in
   [Installation](Documentation~/getting-started/installation.md).
-- **Bundled:** the `[Subscribable]` generator (`Analyzers/`, built from `Analyzers~/`), applied to every assembly that
-  references UnityCore.
+- **Bundled:** the `[Subscribable]` generator (`Core/Analyzers/`, built from `Analyzers~/`), applied to every assembly that
+  references `Vecerdi.Extensions.Core`.
 - **Tutorials:** a debounced search, a ref-counted artwork cache, ability cooldowns, loot tables and more in
   [tutorials](Documentation~/tutorials/README.md).
 

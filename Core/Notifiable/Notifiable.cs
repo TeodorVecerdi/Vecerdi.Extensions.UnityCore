@@ -2,14 +2,9 @@ using Vecerdi.Extensions.UnityCore.Events;
 
 namespace Vecerdi.Extensions.UnityCore.Notifiable;
 
-public sealed class Notifiable<T>(T value) : INotifiable<T> {
-    private readonly PriorityEvent<T> m_ValueChanged = new();
+public sealed partial class Notifiable<T>(T value) : INotifiable<T> {
+    [Subscribable] private readonly PriorityEvent<T> m_ValueChanged = new();
     private T m_Value = value;
-
-    public ISubscribable<T> ValueChanged {
-        get => m_ValueChanged;
-        set { }
-    }
 
     public T Value {
         get => m_Value;
