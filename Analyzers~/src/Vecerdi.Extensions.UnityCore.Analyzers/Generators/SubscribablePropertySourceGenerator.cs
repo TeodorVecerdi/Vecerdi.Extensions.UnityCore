@@ -308,8 +308,13 @@ public class SubscribablePropertySourceGenerator : IIncrementalGenerator {
             return char.ToUpperInvariant(fieldName[0]) + (fieldName.Length > 1 ? fieldName.Substring(1) : string.Empty);
         }
 
-        // If first char is not underscore, skip it (it's a prefix char like 'm', 's', 'k', etc.)
+        // A leading character other than an underscore is a prefix only when an underscore follows it ('m_', 's_',
+        // 'k_'). Without one the name is already in property form ('Clicked'), and stripping its first letter would
+        // generate 'Licked': return it unchanged, which the caller reports as an incompatible field name.
         if (fieldName[0] != '_') {
+            if (fieldName.Length < 2 || fieldName[1] != '_')
+                return fieldName;
+
             startIndex = 1;
         }
 

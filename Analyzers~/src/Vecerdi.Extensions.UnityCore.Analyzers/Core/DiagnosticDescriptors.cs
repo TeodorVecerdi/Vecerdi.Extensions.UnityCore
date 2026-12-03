@@ -14,8 +14,8 @@ public static class DiagnosticDescriptors {
 
     public static readonly DiagnosticDescriptor IncompatibleFieldName = new(
         DiagnosticIds.IncompatibleFieldName,
-        "Field name is incompatible with property name",
-        "Field '{0}' has a name that is incompatible with property naming conventions (missing prefix like 'm_', '_', etc.)",
+        "Field name is the same as the property name",
+        "Field '{0}' would generate a property with the same name. Give the field a prefix such as 'm_' or '_', or a lower-case first letter, or set PropertyName.",
         DiagnosticCategory.Usage,
         DiagnosticSeverity.Warning,
         true
