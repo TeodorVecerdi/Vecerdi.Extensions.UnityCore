@@ -17,7 +17,7 @@
     "precompiledReferences": [
         "nunit.framework.dll",
         "Microsoft.Extensions.Logging.Abstractions.dll",
-        "Microsoft.Extensions.DependencyInjection.dll"
+        "Microsoft.Extensions.DependencyInjection.Abstractions.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

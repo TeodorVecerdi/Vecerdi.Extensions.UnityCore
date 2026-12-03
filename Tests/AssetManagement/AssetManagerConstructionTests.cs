@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +28,7 @@ public sealed class AssetManagerConstructionTests {
     }
 
     [Test]
-    public void AddAssetManager_WithoutLogging_ResolvesOneInstanceWithOptionsApplied() {
+    public void AddAssetManager_WithoutLogging_RegistersOneSingletonWithOptionsApplied() {
         // Arrange
         var configured = TimeSpan.Zero;
         var services = new ServiceCollection();
@@ -35,16 +36,30 @@ public sealed class AssetManagerConstructionTests {
             options.KeepAliveOnZeroRefs = TimeSpan.FromMilliseconds(5);
             configured = options.KeepAliveOnZeroRefs.Value;
         }, assetManager => assetManager.RegisterLoader(new TextureLoader()));
-        using var provider = services.BuildServiceProvider();
-        // Act
-        var assetManager = provider.GetRequiredService<IAssetManager>();
-        var diagnostics = provider.GetRequiredService<IAssetManagerDiagnostics>();
+        // Act - the registered factories are run directly, the first against a provider that has no logging
+        using var assetManager = (AssetManager)CreateSingleton<IAssetManager>(services, new StubServiceProvider(null));
+        var diagnostics = CreateSingleton<IAssetManagerDiagnostics>(services, new StubServiceProvider(assetManager));
         var acquire = assetManager.AcquireAsync(new TextureKey("registered"), CancellationToken.None);
         // Assert
         Assert.That(configured, Is.EqualTo(TimeSpan.FromMilliseconds(5)));
         Assert.That(diagnostics, Is.SameAs(assetManager));
         Assert.That(acquire.Status, Is.EqualTo(UniTaskStatus.Succeeded), "the configure callback's loader was registered");
         acquire.GetAwaiter().GetResult().Dispose();
+    }
+
+    /// <summary>Runs the factory registered for <typeparamref name="T"/>, so the test needs no container.</summary>
+    private static T CreateSingleton<T>(IServiceCollection services, IServiceProvider provider) where T : class {
+        var descriptor = services.Single(candidate => candidate.ServiceType == typeof(T));
+        Assert.That(descriptor.Lifetime, Is.EqualTo(ServiceLifetime.Singleton));
+        Assert.That(descriptor.ImplementationFactory, Is.Not.Null);
+        return (T)descriptor.ImplementationFactory!(provider);
+    }
+
+    /// <summary>Knows the asset manager it is given and no other service, logging included.</summary>
+    private sealed class StubServiceProvider(IAssetManager? assetManager) : IServiceProvider {
+        public object? GetService(Type serviceType) {
+            return serviceType == typeof(IAssetManager) ? assetManager : null;
+        }
     }
 
     private sealed record TextureKey(string Id) : IAssetKey<Texture2D>;
