@@ -44,7 +44,6 @@ index maps the documentation; if you are new, start with
 
 ## Meta
 
-- [Documentation style guide](_style-guide.md) — conventions for writing these articles.
 - [Companion files](assets/README.md) — copyable source files extracted from the articles.
 - [Screenshot capture checklist](_capture-list.md) — every pending image placeholder with
   staging notes.

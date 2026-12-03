@@ -1,32 +1,28 @@
 ---
 title: Events
-description: Priority-ordered events and change notification — PriorityEvent, Notifiable<T>, and the [Subscribable] generator.
+description: Events whose handlers run in priority order, values that raise an event when they change, and the [Subscribable] generator.
 order: 0
 tags: [index, events]
 ---
 
 # Events
 
-The events area gives the package two building blocks that replace raw C# `event Action` fields:
-[`PriorityEvent`](priority-events.md) (in its non-generic, `<T>`, and `<T1, T2>` forms) orders
-its subscribers by an explicit priority instead of subscription order, and
-[`Notifiable<T>`](notifiable.md) wraps a value so that changing it raises a `PriorityEvent<T>`
-automatically, with equality-checked no-ops built in. Both are consumed through `ISubscribable`,
-a narrower surface than the underlying event that only allows subscribing — the type that
-actually invokes the event keeps that power to itself.
+This area has two types that take the place of C# `event` fields:
 
-Neither type is meant to be exposed on a public field directly. The companion `[Subscribable]`
-source generator turns a private `PriorityEvent`/`PriorityEvent<T>`/`Notifiable<T>` field into a
-public `ISubscribable`-typed property with a conventional name, which is the pattern used
-throughout `Vecerdi.Extensions.UI` and consumer controllers alike for `Clicked`,
-`HoverStateChanged`, `ValueChanged`, and similar members.
+- A [priority event](priority-events.md) calls its handlers in priority order.
+- A [`Notifiable<T>`](notifiable.md) holds a value and raises a priority event when the value
+  changes.
+
+A class keeps either one in a private field and exposes it as an `ISubscribable`, so that other
+code can subscribe but only the class itself can raise the event. The `[Subscribable]` source
+generator writes that public property.
 
 ## Articles
 
 | Article | What it covers |
 |---|---|
-| [Priority events](priority-events.md) | `PriorityEvent`/`PriorityEvent<T>`/`PriorityEvent<T1,T2>`, invocation order, the `ISubscribable`/`IInvokable` split, mutation during invocation, thread safety, and the `[Subscribable]` generator |
-| [Notifiable](notifiable.md) | `Notifiable<T>`, `INotifiable<T>`/`IReadOnlyNotifiable<T>`, equality-checked notification, and forcing or suppressing it |
+| [Priority events](priority-events.md) | The three event types, handler order, changes made during an invocation, threads, and the `[Subscribable]` generator |
+| [Notifiable](notifiable.md) | `Notifiable<T>`, when a value counts as changed, and the read-only and writable interfaces |
 
 ## Types at a glance
 

@@ -1,6 +1,6 @@
 ---
 title: Notifiable
-description: Notifiable<T> — a value wrapper that raises a priority event when the value changes, with equality-checked no-ops and read-only exposure.
+description: Notifiable<T>, a value that raises a priority event when it changes.
 order: 2
 tags: [events]
 sources:
@@ -9,13 +9,12 @@ sources:
 
 # Notifiable
 
-`Notifiable<T>` is a value wrapper that raises change notifications: set `Value` and every
-subscriber hears about it, set it to something equal to what's already there and nothing
-happens. It's the package's smallest unit of observable state — one value, one event — and the
-building block behind properties like a switch group's selection or the keyboard-shortcut
-system's enabled flag. It lives in `Vecerdi.Extensions.UnityCore.Notifiable` and is built
-directly on a [priority event](priority-events.md): `ValueChanged` is an `ISubscribable<T>`,
-so subscriptions take priorities and the `+=`/`-=` operators work as usual.
+A `Notifiable<T>` holds one value and raises an event when the value changes. Setting it to a
+value equal to the current one does nothing. Use it for a piece of state that other code needs to
+follow, such as a selected item or a volume setting.
+
+It is in the `Vecerdi.Extensions.UnityCore.Notifiable` namespace. Its `ValueChanged` event is a
+[priority event](priority-events.md), so handlers can subscribe with a priority.
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Notifiable;
@@ -24,116 +23,107 @@ var volume = new Notifiable<float>(1.0f);
 
 volume.ValueChanged += OnVolumeChanged;
 
-volume.Value = 0.5f; // subscribers run with 0.5f
-volume.Value = 0.5f; // equal to the current value — no notification
+volume.Value = 0.5f; // calls OnVolumeChanged(0.5f)
+volume.Value = 0.5f; // same value, no call
 
 void OnVolumeChanged(float value) { /* ... */ }
 ```
 
-The constructor takes the initial value; there is no parameterless overload, so a notifiable is
-never in an "unset" state. For nullable wrapped types, start it at `null` explicitly:
+The constructor takes the initial value. For a nullable type, pass `null`:
 `new Notifiable<int?>(null)`.
 
-## The surface
+## Members
 
 | Member | Description |
 |---|---|
-| `Value` | Get the current value; set it to notify subscribers if it changed |
-| `ValueChanged` | The change event, as `ISubscribable<T>`; handlers receive the new value |
-| `SetValueWithoutNotify(T)` | Change the value silently — no equality check, no notification |
-| `SetValueAndForceNotify(T)` | Change the value and notify unconditionally, even if it's equal |
+| `Value` | The current value. Setting it raises `ValueChanged` if the new value is different |
+| `ValueChanged` | The event, as an `ISubscribable<T>`. Handlers receive the new value |
+| `SetValueWithoutNotify(T)` | Sets the value and does not raise the event |
+| `SetValueAndForceNotify(T)` | Sets the value and raises the event, even if the value is the same |
 
-The three write paths differ only in when subscribers run. The `Value` setter is the default:
-it compares first and returns without doing anything when the incoming value equals the current
-one. `SetValueWithoutNotify` is for reflecting a change that subscribers must not react to —
-the classic case is breaking a feedback loop, where updating a UI control from code would
-otherwise re-trigger the handler that updates the control. `SetValueAndForceNotify` is the
-opposite: push a notification even though the value may not have changed, for example to
-re-run subscribers after something *inside* a mutable value changed (see the equality caveat
-below).
+Use `SetValueWithoutNotify` when the handlers must not react to a change. A common case is
+updating a control from code, where the control's own handler would otherwise write the value
+back.
 
-## Equality semantics
+Use `SetValueAndForceNotify` when the handlers have to run although the value compares equal, as
+described below.
 
-The `Value` setter decides "did it change?" with this check:
+## When a value counts as changed
 
-```csharp
-if (m_Value?.Equals(value) ?? value is null) {
-    return;
-}
-```
-
-Spelled out: when the current value is non-null, it's `Equals` that decides — whatever equality
-the wrapped type implements, so a `record` or a type with a custom `Equals` compares by value,
-and everything else by reference. When the current value is null, only an incoming null is
-considered equal (null to null is a no-op; null to anything else notifies).
+The `Value` setter compares the new value to the current one with `Equals`. A record, or a type
+that overrides `Equals`, is compared by its contents. Other classes are compared by reference.
+`null` equals only `null`.
 
 > [!WARNING]
-> `Equals` cannot see mutation. If you hold a mutable object, change its fields, and assign the
-> *same reference* back to `Value`, the setter sees an equal value and skips the notification
-> entirely. Either assign a fresh instance or use `SetValueAndForceNotify` when subscribers need
-> to re-read a mutated value.
+> If the value is a mutable object and you change one of its fields, then assign the same object
+> to `Value` again, the setter sees an equal value and the event is not raised. Assign a new
+> object, or call `SetValueAndForceNotify`.
 
-Notifications fire synchronously, inside the setter, with the new value as the argument —
-`Value` already returns the new value by the time handlers run. There is no "old value"
-parameter; if a subscriber needs the previous value, it has to remember it.
+Handlers are called inside the setter, after the value is stored, so `Value` already returns the
+new value when they run. Handlers receive only the new value. A handler that needs the previous
+one has to keep it.
 
-## INotifiable and IReadOnlyNotifiable
+## Interfaces
 
-The interfaces split read/write access the same way [`ISubscribable`/`IInvokable`](priority-events.md#the-isubscribable--iinvokable-split)
-split subscribe/invoke:
-
-| Interface | Adds |
+| Interface | Members |
 |---|---|
 | `IReadOnlyNotifiable<T>` | `Value` (get only) and `ValueChanged` |
-| `INotifiable<T>` | Settable `Value` and `SetValueWithoutNotify` |
+| `INotifiable<T>` | Adds the `Value` setter, `SetValueWithoutNotify` and `SetValueAndForceNotify` |
 
-Expose the read-only interface upward: a service that owns a piece of state hands out
-`IReadOnlyNotifiable<T>` (or just the `ISubscribable<T>` if callers only ever subscribe), keeps
-`Notifiable<T>` — or `INotifiable<T>` — for itself, and remains the only code that can write.
-Callers get a live, subscribable view of the state without a path to mutate it.
+A class that owns a piece of state can keep the `Notifiable<T>` to itself and give other code an
+`IReadOnlyNotifiable<T>`. Other code can then read the value and subscribe to changes, but cannot
+set it.
 
 > [!NOTE]
-> `IReadOnlyNotifiable<T>.ValueChanged` is declared `{ get; set; }` even though setting it does
-> nothing. That's the shape the `[Subscribable]` generator emits — a no-op setter so that the
-> `+=`/`-=` operators compile — and the interface matches it. `Notifiable<T>` itself writes the
-> same property out by hand, since the generator is not applied to the assembly it lives in. See
-> [the generator section](priority-events.md#the-subscribable-generator) for why.
+> `ValueChanged` is declared with a setter that does nothing. `+=` and `-=` need a setter to
+> compile; [the generator section](priority-events.md#the-subscribable-generator) explains why.
 
-`SetValueAndForceNotify` is defined on `Notifiable<T>` itself, not on `INotifiable<T>` — code
-that needs to force-notify must hold the concrete type.
+## With [Subscribable]
 
-## Composing with [Subscribable]
+`[Subscribable]` on a `Notifiable<T>` field generates a property for its `ValueChanged` event.
+The property is named after the field, with `Changed` added:
 
-Like a raw priority event, a notifiable is usually a private field with a generated public
-surface. A quest tracker's active-quest state is the pattern end to end — a service implements
-`INotifiable<T>` by delegating to an internal `Notifiable<T>` and letting the generator produce
-the `ValueChanged` property:
+```csharp
+using UnityEngine;
+using Vecerdi.Extensions.UnityCore;
+using Vecerdi.Extensions.UnityCore.Notifiable;
+
+public sealed partial class PlayerStats : MonoBehaviour {
+    [Subscribable] private readonly Notifiable<int> m_Health = new(100);
+
+    public int Health => m_Health.Value;
+
+    public void TakeDamage(int amount) {
+        m_Health.Value -= amount;
+    }
+}
+
+// Elsewhere:
+stats.HealthChanged += OnHealthChanged;
+```
+
+A class that implements `INotifiable<T>` itself can forward to a `Notifiable<T>` field. The
+interface's event is called `ValueChanged`, so the property name is set with `PropertyName`:
 
 ```csharp
 using Vecerdi.Extensions.UnityCore;
 using Vecerdi.Extensions.UnityCore.Notifiable;
 
-internal sealed partial class QuestTrackerService : IQuestTrackerService, INotifiable<QuestId?> {
+public sealed partial class QuestTracker : INotifiable<QuestId?> {
     [Subscribable(PropertyName = "ValueChanged")]
-    private readonly Notifiable<QuestId?> m_Notifiable = new(null);
+    private readonly Notifiable<QuestId?> m_ActiveQuest = new(null);
 
     public QuestId? Value {
-        get => m_Notifiable.Value;
-        set => m_Notifiable.Value = value;
+        get => m_ActiveQuest.Value;
+        set => m_ActiveQuest.Value = value;
     }
 
-    public void SetValueWithoutNotify(QuestId? value) {
-        m_Notifiable.SetValueWithoutNotify(value);
-    }
+    public void SetValueWithoutNotify(QuestId? value) => m_ActiveQuest.SetValueWithoutNotify(value);
+    public void SetValueAndForceNotify(QuestId? value) => m_ActiveQuest.SetValueAndForceNotify(value);
 }
 ```
 
-The `PropertyName` override is needed because the default name for a `Notifiable<T>` field
-appends `Changed` to the stripped field name (`m_Notifiable` → `NotifiableChanged`), which
-wouldn't match the interface. The [priority events](priority-events.md#the-subscribable-generator)
-article covers the naming rules in full.
-
 ## See also
 
-- [Priority events](priority-events.md) — the event type underneath `ValueChanged`, ordering,
-  and the `[Subscribable]` generator.
+- [Priority events](priority-events.md): the event type behind `ValueChanged`, and the
+  `[Subscribable]` generator.

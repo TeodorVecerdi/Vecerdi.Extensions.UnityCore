@@ -121,7 +121,7 @@ public sealed class StatusEffectSystem : MonoBehaviour {
 ```
 
 `Subscribe(handler, priority)` is the explicit form; the `+=` operator that
-[the priority events guide](../events/priority-events.md#subscribing-and-unsubscribing) shows
+[the priority events guide](../events/priority-events.md#subscribing) shows
 subscribes at priority 0, which is fine only when order doesn't matter. Here it does, so every
 system passes its tier explicitly. **The AI** runs next, at priority 100, and only acts on enemy
 turns — by which point status effects have already resolved:
@@ -246,7 +246,7 @@ public sealed class FirstTurnHint : MonoBehaviour {
 Removal takes effect after the current turn's dispatch completes, so the hint runs exactly once and
 is gone by the next turn. Subscribing during an invocation is also safe but logs a warning and only
 takes effect on the *next* invocation — see
-[mutating during invocation](../events/priority-events.md#mutating-during-invocation) for the full
+[mutating during invocation](../events/priority-events.md#subscribing-and-unsubscribing-from-a-handler) for the full
 rules, including that a throwing handler skips every handler after it and propagates to
 `InvokeEvent`.
 

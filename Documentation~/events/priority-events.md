@@ -1,199 +1,217 @@
 ---
 title: Priority events
-description: PriorityEvent, PriorityEvent<T>, and PriorityEvent<T1,T2> — subscriber ordering, the ISubscribable/IInvokable split, and the [Subscribable] generator.
+description: Events whose handlers run in priority order, how to expose them, and the [Subscribable] generator.
 order: 1
 tags: [events]
 sources:
   - Core/Events/
-  - Core/Notifiable/Notifiable.cs
+  - Core/SubscribableAttribute.cs
+  - Analyzers~/src/Vecerdi.Extensions.UnityCore.Analyzers/Generators/SubscribablePropertySourceGenerator.cs
 ---
 
 # Priority events
 
-`PriorityEvent`, `PriorityEvent<T>`, and `PriorityEvent<T1, T2>` are the package's replacement
-for a raw C# `event Action` field: subscribers register with an explicit priority, and
-invocation runs them in that order instead of subscription order. Reach for one whenever two
-independent subscribers need a guaranteed relative order — a state controller that must update
-before the code reacting to it, or keyboard-shortcut handlers where one context should see the
-input before another. All three shapes live in `Vecerdi.Extensions.UnityCore.Events` and share
-the same subscription API; they differ only in the delegate they carry (`Action`, `Action<T>`,
-`Action<T1, T2>`).
+A priority event is an event whose handlers run in a set order. Each handler subscribes with a
+priority, and handlers with a lower number run first. Use one in place of a C# `event` when the
+order of two subscribers matters, for example when a controller has to update its state before
+other code reacts to the change.
 
-## Subscribing and unsubscribing
+There are three types, one per delegate shape, in the `Vecerdi.Extensions.UnityCore.Events`
+namespace:
+
+| Type | Handler |
+|---|---|
+| `PriorityEvent` | `Action` |
+| `PriorityEvent<T>` | `Action<T>` |
+| `PriorityEvent<T1, T2>` | `Action<T1, T2>` |
+
+## Declaring and raising an event
+
+The class that owns the event keeps it in a private field and raises it with `InvokeEvent`. It
+exposes the event to other code as an `ISubscribable`, which has the methods for subscribing but
+not `InvokeEvent`, so only the owner can raise it.
 
 ```csharp
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Events;
 
-public sealed class ChapterLogger : MonoBehaviour {
-    private readonly PriorityEvent<float> m_Seeked = new();
+public sealed class Health : MonoBehaviour {
+    private readonly PriorityEvent<int> m_Damaged = new();
 
-    private void OnEnable() {
-        m_Seeked.Subscribe(OnSeeked, priority: 10);
+    public ISubscribable<int> Damaged => m_Damaged;
+
+    public void TakeDamage(int amount) {
+        m_Damaged.InvokeEvent(amount);
     }
-
-    private void OnDisable() {
-        m_Seeked.Unsubscribe(OnSeeked);
-    }
-
-    private void OnSeeked(float normalizedPosition) { /* ... */ }
 }
 ```
 
-`Subscribe(TDelegate handler, int priority = 0)` and `Unsubscribe(TDelegate handler)` are the
-primitive operations; `ISubscribableBase<TSelf, TDelegate>` (the interface `ISubscribable` and
-its generic siblings share) also defines `+`/`-` operators, so the more common idiom — matching
-the rest of the codebase, including `Vecerdi.Extensions.UI` — is the symmetric `+=`/`-=` pair
-against the `ISubscribable`-typed surface:
+The [`[Subscribable]` generator](#the-subscribable-generator) writes the property for you, and
+its version also supports `+=` and `-=`.
+
+## Subscribing
 
 ```csharp
-m_ProgressBar.Seeked += OnSeeked;
-// ...
-m_ProgressBar.Seeked -= OnSeeked;
+health.Damaged.Subscribe(UpdateHealthBar);            // priority 0
+health.Damaged.Subscribe(PlayHitSound, priority: 10); // runs after UpdateHealthBar
+
+health.Damaged.Unsubscribe(UpdateHealthBar);
 ```
 
-Priority defaults to `0` when omitted. **Lower priority numbers run first.** Handlers sharing a
-priority run in the order they subscribed. Both are guaranteed: each subscription is inserted
-after the existing handlers of the same priority, so the list is always in invocation order and
-nothing is sorted when the event is raised.
+- The priority is `0` unless you pass one. Lower numbers run first, and negative numbers are
+  allowed.
+- Handlers with the same priority run in the order they subscribed.
+- A delegate that subscribes twice is called twice. `Unsubscribe` removes every subscription of
+  that delegate.
+- Unsubscribing a delegate that is not subscribed does nothing.
 
-Subscribing the same delegate twice calls it twice per invocation, and `Unsubscribe` removes
-every subscription of that delegate.
-
-## The ISubscribable / IInvokable split
-
-`PriorityEvent<T>` implements two interfaces: `ISubscribable<T>` (subscribe, unsubscribe, the
-operators) and `IInvokable<T>` (the single `InvokeEvent(T)` method that raises it). A type that
-owns a priority event keeps the field private and exposes only the `ISubscribable<T>` half
-publicly — callers can listen, but only the owner can fire the event.
-[`IReadOnlyNotifiable<T>`](notifiable.md) is a plain example:
+`+=` and `-=` also work, with priority `0`, on a property that has a setter. The generated
+properties have one:
 
 ```csharp
-ISubscribable<T> ValueChanged { get; set; }
+health.Damaged += UpdateHealthBar;
+health.Damaged -= UpdateHealthBar;
 ```
 
-The setter does nothing; it exists so `+=` and `-=` compile against the property (see
-[the generator](#the-subscribable-generator)).
+## Subscribing and unsubscribing from a handler
 
-Nothing here stops a caller from casting back to `IInvokable<T>` if they hold a reference to the
-concrete `PriorityEvent<T>`, but the split makes the *intended* direction of control obvious at
-the API boundary, the same way `IReadOnlyCollection<T>` signals "look, don't mutate."
+A handler can subscribe or unsubscribe while the event is being raised. The change is queued and
+applied when the invocation finishes:
 
-## Mutating during invocation
+- A handler subscribed during an invocation is first called on the next one.
+- A handler unsubscribed during an invocation is still called in the current one, if its turn
+  has not come yet.
+- Queued changes are applied in the order they were made. Subscribing a delegate and then
+  unsubscribing it leaves it unsubscribed.
 
-Subscribing or unsubscribing while an invocation is in progress — typically from inside a
-handler — does not throw, and does not corrupt the invocation. Both operations defer the actual
-list mutation until the invocation finishes:
+A handler can also raise the event it is handling. The nested invocation calls the same handlers,
+and queued changes are applied when the outermost invocation finishes.
 
-- **Subscribing** during invocation queues the registration; the new handler is not called during
-  the in-progress invocation, only on the next one.
-- **Unsubscribing** during invocation is deferred the same way, and still lets the
-  unsubscribed handler run for the *rest* of the current invocation if it hasn't been reached
-  yet — removal only takes effect afterward.
+## Exceptions
 
-Both go into one queue, which is applied in the order the calls were made when the invocation
-returns — in a `finally` block, so also when a handler threw. A handler that subscribes a
-delegate and then unsubscribes it therefore leaves it unsubscribed.
+`InvokeEvent` does not catch exceptions. If a handler throws, the handlers after it are not
+called and the exception reaches the caller of `InvokeEvent`. Changes queued before the exception
+are still applied.
 
-A handler may raise the event it is handling. The nested invocation runs over the same handler
-list, and the queue is applied only when the outermost invocation returns.
+## Threads
 
-Handler exceptions themselves are not caught: a throwing handler skips every handler after it,
-and the exception propagates to whoever called `InvokeEvent`.
+`Subscribe`, `Unsubscribe` and `InvokeEvent` can be called from any thread.
 
-The handler list and the queue live on `PriorityEventBase<TDelegate>`, the shared abstract base
-the three `PriorityEvent` variants derive from. You'd only touch it directly to author an event
-shape for a delegate arity the package doesn't already cover: derive from it and put the loop
-over `Handlers` between `EnterInvocation()` and `ExitInvocation()`, the latter in a `finally`
-block, the way the three variants do.
+While an invocation is running on any thread, a `Subscribe` or `Unsubscribe` from another thread
+is queued in the same way as one made from a handler. It returns at once, and the change is
+applied when the last running invocation finishes.
 
-## Thread safety
-
-`Subscribe`, `Unsubscribe` and `InvokeEvent` can be called from any thread. The handler list
-changes only under an internal lock, and never while an invocation is running on any thread: a
-`Subscribe` or `Unsubscribe` made meanwhile is queued, exactly as it is from inside a handler,
-and applied when the last running invocation returns. A `Subscribe` from another thread can
-therefore return before the handler is registered.
-
-The lock is **not** held while handlers run. A handler can take its own locks or call back into
-the event without risking a deadlock, but invocations are not serialized: two threads calling
-`InvokeEvent` at the same time run the handlers concurrently. An event that is raised from more
-than one thread needs handlers that tolerate that, or a lock of its owner's around the
-`InvokeEvent` calls. And while invocations on different threads keep overlapping, queued changes
-keep waiting.
-
-None of this comes up for an event that is only raised from one thread, typically the
-main/Unity thread.
+Invocations are not serialized. If two threads call `InvokeEvent` at the same time, the handlers
+run on both threads at the same time. An event that is raised from more than one thread needs
+handlers that are safe to run concurrently, or a lock around the calls to `InvokeEvent`.
 
 ## The [Subscribable] generator
 
-Hand-writing a public `ISubscribable`-typed property, a backing field, and keeping `InvokeEvent`
-private gets repetitive, so the package ships an analyzer/generator,
-`Vecerdi.Extensions.UnityCore.Analyzers` (a DLL in the package's `Analyzers/` folder, built from
-`Analyzers~/`). Unity applies it to UnityCore and to every assembly that references UnityCore. An
-assembly that references only `Vecerdi.Extensions.Core` does not get it: the attribute compiles
-there, but no property is generated. Mark a private field
-with `[Subscribable]` and the generator adds the public property for you into the same
-(necessarily `partial`) class:
+The package includes a source generator that writes the public property for an event field. Mark
+the field with `[Subscribable]` and declare the class `partial`:
 
 ```csharp
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore;
 using Vecerdi.Extensions.UnityCore.Events;
 
-public sealed partial class UIButton : MonoBehaviour {
-    [Subscribable] private readonly PriorityEvent m_Clicked = new();
-    [Subscribable] private readonly PriorityEvent<bool> m_HoverStateChanged = new();
+public sealed partial class Health : MonoBehaviour {
+    [Subscribable] private readonly PriorityEvent<int> m_Damaged = new();
 
-    private void RaiseClicked() => m_Clicked.InvokeEvent();
+    public void TakeDamage(int amount) {
+        m_Damaged.InvokeEvent(amount);
+    }
 }
 ```
 
-generates a public property for each marked field into the same class. For
-`m_HoverStateChanged` above, the emitted member is:
+The generator adds this property to the class:
 
 ```csharp
-public ISubscribable<bool> HoverStateChanged { get => m_HoverStateChanged; set { } }
+public ISubscribable<int> Damaged {
+    get => m_Damaged;
+    set { }
+}
 ```
 
-The setter is a deliberate no-op, not an oversight: `+=`/`-=` on a property requires both a
-getter and a setter (the compiler reads, calls the operator, then writes back), and
-`ISubscribableBase`'s `+`/`-` operators already return the same subscribable instance, so the
-generated setter just discards that write. Without it, `button.Clicked += OnClicked;` would not
-compile against a get-only property.
+The empty setter is what makes `health.Damaged += handler` compile. C# turns that statement into
+a read, a call to the `+` operator, and a write of the result back to the property, so the
+property needs a setter even though there is nothing to store.
 
-`SubscribableAttribute` is injected by the generator into any compilation that references the
-analyzer — there is no assembly to reference for it, but it lives in the root
-`Vecerdi.Extensions.UnityCore` namespace, so consumer files still need that `using`. It targets
-fields only and takes one optional named argument, `PropertyName`, to override the default
-name:
+### Property names
+
+The property is named after the field, with the prefix removed and the first letter capitalized:
+
+| Field | Property |
+|---|---|
+| `m_Damaged` | `Damaged` |
+| `_damaged` | `Damaged` |
+| `damaged` | `Damaged` |
+
+Give the field a prefix or a lower-case first letter. To choose the name yourself, set
+`PropertyName`:
 
 ```csharp
-[Subscribable(PropertyName = "ValueChanged")]
-private readonly Notifiable<MessageId?> m_Notifiable = new(null);
+[Subscribable(PropertyName = "Hit")]
+private readonly PriorityEvent<int> m_Damaged = new();
 ```
 
-The default name is the field's name with its `m_` prefix stripped. For a `PriorityEvent`-family
-field that's the whole rule — `m_Clicked` → `Clicked`, `m_HoverStateChanged` →
-`HoverStateChanged`, `m_ValueChanged` → `ValueChanged` (this last one is exactly how
-[`Notifiable<T>`](notifiable.md) itself satisfies `INotifiable<T>.ValueChanged`, from its own
-`[Subscribable] private readonly PriorityEvent<T> m_ValueChanged` field). For a `Notifiable<T>`
-field — which wraps a priority event rather than being one — the default instead appends
-`Changed` to the stripped name and forwards the wrapped `Notifiable<T>.ValueChanged`. That's how
-the [player stats HUD](../tutorials/player-stats-hud.md) sample's `[Subscribable] private readonly
-Notifiable<int> m_Health` field ends up as its `HealthChanged` property; `m_Notifiable`
-above would default to `NotifiableChanged` if `MessageStreamingStateProvider` hadn't overridden
-it with `PropertyName` to land on a plain `ValueChanged` (matching the `INotifiable<MessageId?>`
-it implements).
+### Notifiable fields
 
-Every generated property has the same get-plus-no-op-set shape regardless of which case
-produced it — including `IReadOnlyNotifiable<T>.ValueChanged`, which is why that interface
-declares a setter at all.
+`[Subscribable]` also works on a [`Notifiable<T>`](notifiable.md) field, or a field of any type
+that implements `IReadOnlyNotifiable<T>`. The property then exposes the field's `ValueChanged`
+event, and its default name ends in `Changed`:
 
-The containing type must be declared `partial` for the generator to add members to it; the
-analyzer reports a diagnostic (with a code fix) if you forget.
+```csharp
+[Subscribable] private readonly Notifiable<int> m_Health = new(100);
+
+// Generated:
+public ISubscribable<int> HealthChanged {
+    get => m_Health.ValueChanged;
+    set { }
+}
+```
+
+### Diagnostics
+
+| Id | Reported when |
+|---|---|
+| `VUC0001` | The class is not `partial`. A code fix adds the keyword |
+| `VUC0002` | The name worked out for the property is the same as the field's name. No property is generated |
+| `VUC0003` | Another field of the class already generates a property with that name. No property is generated |
+| `VUC0005` | The field is neither a priority event nor an `IReadOnlyNotifiable<T>` |
+
+### Which assemblies get the generator
+
+Unity runs the generator on the `Vecerdi.Extensions.UnityCore` assembly and on every assembly
+that references it. An assembly that references only
+`Vecerdi.Extensions.Core` does not get it: `[Subscribable]` compiles there, but no property is
+generated.
+
+## Other delegate shapes
+
+The three event types derive from `PriorityEventBase<TDelegate>`, which holds the handler list
+and the queue. To make an event for another delegate type, derive from it and write the method
+that raises the event. Call `EnterInvocation()` before the loop over `Handlers` and
+`ExitInvocation()` after it, in a `finally` block:
+
+```csharp
+using System;
+using Vecerdi.Extensions.UnityCore.Events;
+
+public sealed class PriorityEvent<T1, T2, T3> : PriorityEventBase<Action<T1, T2, T3>> {
+    public void InvokeEvent(T1 arg1, T2 arg2, T3 arg3) {
+        EnterInvocation();
+        try {
+            for (var i = 0; i < Handlers.Count; i++) {
+                Handlers[i].Delegate(arg1, arg2, arg3);
+            }
+        } finally {
+            ExitInvocation();
+        }
+    }
+}
+```
 
 ## See also
 
-- [Notifiable](notifiable.md) — the value wrapper built on top of `PriorityEvent<T>` and
-  `[Subscribable]`.
+- [Notifiable](notifiable.md): a value that raises a priority event when it changes.
