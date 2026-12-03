@@ -1,11 +1,10 @@
 ---
 title: The Error Model
-description: The Error record, its factory methods, ErrorLevel, the common error codes, and how errors compare and print.
+description: The Error record, its factory methods, the common error codes, and how errors compare and print.
 order: 2
 tags: [errors]
 sources:
   - Core/Errors/Error.cs
-  - Core/Errors/ErrorLevel.cs
   - Core/Errors/CommonErrorCodes.cs
   - Core/Errors/ErrorOr.cs
   - Core/Errors/ErrorOrExtensions.cs
@@ -15,12 +14,11 @@ sources:
 
 # The Error Model
 
-An `Error` describes one failure: what went wrong, how serious it is, a numeric code to branch
-on, when it happened, and the exception behind it if there was one. It is what a failed
+An `Error` describes one failure: what went wrong, a numeric code to branch on, when it happened, and the exception behind it if there was one. It is what a failed
 [result](error-or.md) holds. You create one with a factory method and return it from a method
 whose return type is `ErrorOr<T>` or `ErrorOrVoid`.
 
-`Error`, `ErrorLevel` and `CommonErrorCodes` are in the `Vecerdi.Extensions.UnityCore.Errors`
+`Error` and `CommonErrorCodes` are in the `Vecerdi.Extensions.UnityCore.Errors`
 namespace.
 
 ```csharp
@@ -41,7 +39,7 @@ public sealed class Inventory {
         }
 
         if (owned < count) {
-            return Error.InvalidOperation($"Only {owned} '{itemId}' left", ErrorLevel.Warning);
+            return Error.InvalidOperation($"Only {owned} '{itemId}' left");
         }
 
         m_Counts[itemId] = owned - count;
@@ -62,46 +60,45 @@ if (result.TryGetError(out var error)) {
 
 ## Members
 
-`Error` is a record with five properties:
+`Error` is a sealed record with four properties:
 
 | Member | Description |
 |---|---|
 | `Description` | A `string` that says what went wrong |
-| `Level` | An `ErrorLevel` that says how serious the failure is |
 | `Code` | An `int` that identifies the kind of failure |
 | `Timestamp` | A `DateTimeOffset` for when the error was created |
 | `Exception` | The exception that caused the error, or `null` |
 
-The constructor takes the five values in that order, and `Exception` is optional. The factory
+The constructor takes the four values in that order, and `Exception` is optional. The factory
 methods are shorter, because they fill in `Code` and `Timestamp`.
 
 Because `Error` is a record, a `with` expression makes a copy with some properties changed:
-`error with { Level = ErrorLevel.Warning }`.
+`error with { Description = "Could not save the profile" }`.
 
 ## Factory methods
 
 Each factory is a static method on `Error`. It sets `Timestamp` to `DateTimeOffset.UtcNow` and
 `Code` to the value in the table.
 
-| Factory | Code | Default level |
-|---|---|---|
-| `Error.Cancelled` | `CommonErrorCodes.Cancelled` | `Error` |
-| `Error.Unexpected` | `CommonErrorCodes.Unexpected` | `Unexpected` |
-| `Error.Timeout` | `CommonErrorCodes.Timeout` | `Error` |
-| `Error.InvalidArgument` | `CommonErrorCodes.InvalidArgument` | `Error` |
-| `Error.InvalidOperation` | `CommonErrorCodes.InvalidOperation` | `Error` |
-| `Error.Failure` | `CommonErrorCodes.Failure` | `Error` |
-| `Error.NotFound` | `CommonErrorCodes.NotFound` | `Error` |
-| `Error.Offline` | `CommonErrorCodes.Offline` | `Warning` |
-| `Error.HttpError` | The HTTP status code as an `int` | `Error` |
+| Factory | Code |
+|---|---|
+| `Error.Cancelled` | `CommonErrorCodes.Cancelled` |
+| `Error.Unexpected` | `CommonErrorCodes.Unexpected` |
+| `Error.Timeout` | `CommonErrorCodes.Timeout` |
+| `Error.InvalidArgument` | `CommonErrorCodes.InvalidArgument` |
+| `Error.InvalidOperation` | `CommonErrorCodes.InvalidOperation` |
+| `Error.Failure` | `CommonErrorCodes.Failure` |
+| `Error.NotFound` | `CommonErrorCodes.NotFound` |
+| `Error.Offline` | `CommonErrorCodes.Offline` |
+| `Error.HttpError` | The HTTP status code as an `int` |
 
 All except `HttpError` have the same parameters:
 
 ```csharp
-Error.Timeout(string description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
+Error.Timeout(string description, Exception? exception = null)
 ```
 
-`level` replaces the default level. `exception` attaches the exception that caused the failure:
+`exception` attaches the exception that caused the failure:
 
 ```csharp
 try {
@@ -114,7 +111,7 @@ try {
 `HttpError` takes the status first:
 
 ```csharp
-Error.HttpError(HttpStatusCode statusCode, string? description, ErrorLevel level = ErrorLevel.Error, Exception? exception = null)
+Error.HttpError(HttpStatusCode statusCode, string? description, Exception? exception = null)
 ```
 
 `description` is required but can be `null`. The description is then the name of the status, for
@@ -124,14 +121,6 @@ Every factory also has a generic form with the same parameters, such as
 `Error.NotFound<T>(...)` and `Error.HttpError<T>(...)`. It returns the error as an `ErrorOr<T>`.
 Use it where the compiler has no target type to convert an `Error` to, such as a `var`
 declaration.
-
-## Levels
-
-`ErrorLevel` has four values, in this order: `None`, `Warning`, `Error`, `Unexpected`.
-
-The package sets a level only through the defaults in the table above, and does not act on it.
-What each level means to your code is yours to decide, for example which log level an error is
-written at.
 
 ## Codes
 
@@ -156,7 +145,7 @@ public static class InventoryErrorCodes {
     public const int InventoryFull = 1000;
 }
 
-var error = new Error("The inventory is full", ErrorLevel.Warning, InventoryErrorCodes.InventoryFull, DateTimeOffset.UtcNow);
+var error = new Error("The inventory is full", InventoryErrorCodes.InventoryFull, DateTimeOffset.UtcNow);
 ```
 
 > [!NOTE]
@@ -166,11 +155,11 @@ var error = new Error("The inventory is full", ErrorLevel.Warning, InventoryErro
 
 ## Equality
 
-Two errors are equal when all five properties are equal. That includes `Timestamp`, and
+Two errors are equal when all four properties are equal. That includes `Timestamp`, and
 `Exception`, which is compared by reference.
 
 Each factory call reads the clock, so two errors made by separate calls are normally not equal,
-even with the same description, level and code. A copy of an error is equal to the original.
+even with the same description and code. A copy of an error is equal to the original.
 
 To test whether two errors are the same kind of failure, compare `Code`:
 
@@ -182,12 +171,12 @@ if (error.Code == CommonErrorCodes.Offline) {
 
 ## Text form
 
-`ToString()` prints the description, level, code and timestamp. The timestamp is formatted as
+`ToString()` prints the description, code and timestamp. The timestamp is formatted as
 `yyyy-MM-dd HH:mm:ss.fff` with the invariant culture, without the offset. The exception is not
 printed.
 
 ```
-Error { Description = No 'potion' in the inventory, Level = Error, Code = 7, Timestamp = 2023-01-01 12:00:00.000 }
+Error { Description = No 'potion' in the inventory, Code = 7, Timestamp = 2023-01-01 12:00:00.000 }
 ```
 
 ## Turning an error into a result

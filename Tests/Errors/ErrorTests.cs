@@ -10,17 +10,15 @@ public class ErrorTests {
     public void Constructor_WithValidParameters_SetsPropertiesCorrectly() {
         // Arrange
         var description = "Test error";
-        var level = ErrorLevel.Error;
         var code = 42;
         var timestamp = DateTimeOffset.UtcNow;
         Exception exception = new InvalidOperationException("Test exception");
 
         // Act
-        Error error = new(description, level, code, timestamp, exception);
+        Error error = new(description, code, timestamp, exception);
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(level, error.Level);
         Assert.AreEqual(code, error.Code);
         Assert.AreEqual(timestamp, error.Timestamp);
         Assert.AreEqual(exception, error.Exception);
@@ -30,12 +28,11 @@ public class ErrorTests {
     public void Constructor_WithoutException_SetsExceptionToNull() {
         // Arrange
         var description = "Test error";
-        var level = ErrorLevel.Error;
         var code = 42;
         var timestamp = DateTimeOffset.UtcNow;
 
         // Act
-        Error error = new(description, level, code, timestamp);
+        Error error = new(description, code, timestamp);
 
         // Assert
         Assert.IsNull(error.Exception);
@@ -45,17 +42,15 @@ public class ErrorTests {
     public void PrintMembers_WhenCalled_FormatsCorrectly() {
         // Arrange
         var description = "Test error";
-        var level = ErrorLevel.Error;
         var code = 42;
         DateTimeOffset timestamp = new(2023, 1, 1, 12, 0, 0, TimeSpan.Zero);
-        Error error = new(description, level, code, timestamp);
+        Error error = new(description, code, timestamp);
 
         // Act
         var result = error.ToString();
 
         // Assert
         StringAssert.Contains("Description = Test error", result);
-        StringAssert.Contains("Level = Error", result);
         StringAssert.Contains("Code = 42", result);
         StringAssert.Contains("Timestamp = 2023-01-01 12:00:00.000", result);
     }
@@ -71,24 +66,21 @@ public class ErrorTests {
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(ErrorLevel.Error, error.Level);
         Assert.AreEqual(CommonErrorCodes.Cancelled, error.Code);
         Assert.IsNull(error.Exception);
     }
 
     [Test]
-    public void Cancelled_WithCustomLevelAndException_ReturnsErrorWithSpecifiedValues() {
+    public void Cancelled_WithException_ReturnsErrorWithSpecifiedValues() {
         // Arrange
         var description = "Operation cancelled";
-        var level = ErrorLevel.Warning;
         Exception exception = new OperationCanceledException();
 
         // Act
-        var error = Error.Cancelled(description, level, exception);
+        var error = Error.Cancelled(description, exception);
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(level, error.Level);
         Assert.AreEqual(CommonErrorCodes.Cancelled, error.Code);
         Assert.AreEqual(exception, error.Exception);
     }
@@ -104,7 +96,6 @@ public class ErrorTests {
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(description, result.Error?.Description);
-        Assert.AreEqual(ErrorLevel.Error, result.Error?.Level);
         Assert.AreEqual(CommonErrorCodes.Cancelled, result.Error?.Code);
     }
 
@@ -118,7 +109,6 @@ public class ErrorTests {
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(ErrorLevel.Unexpected, error.Level);
         Assert.AreEqual(CommonErrorCodes.Unexpected, error.Code);
         Assert.IsNull(error.Exception);
     }
@@ -134,7 +124,6 @@ public class ErrorTests {
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(description, result.Error?.Description);
-        Assert.AreEqual(ErrorLevel.Unexpected, result.Error?.Level);
         Assert.AreEqual(CommonErrorCodes.Unexpected, result.Error?.Code);
     }
 
@@ -148,7 +137,6 @@ public class ErrorTests {
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(ErrorLevel.Error, error.Level);
         Assert.AreEqual(CommonErrorCodes.Timeout, error.Code);
     }
 
@@ -163,7 +151,6 @@ public class ErrorTests {
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(description, result.Error?.Description);
-        Assert.AreEqual(ErrorLevel.Error, result.Error?.Level);
         Assert.AreEqual(CommonErrorCodes.Timeout, result.Error?.Code);
     }
 
@@ -177,7 +164,6 @@ public class ErrorTests {
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(ErrorLevel.Error, error.Level);
         Assert.AreEqual(CommonErrorCodes.InvalidArgument, error.Code);
     }
 
@@ -192,7 +178,6 @@ public class ErrorTests {
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(description, result.Error?.Description);
-        Assert.AreEqual(ErrorLevel.Error, result.Error?.Level);
         Assert.AreEqual(CommonErrorCodes.InvalidArgument, result.Error?.Code);
     }
 
@@ -206,7 +191,6 @@ public class ErrorTests {
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(ErrorLevel.Error, error.Level);
         Assert.AreEqual(CommonErrorCodes.InvalidOperation, error.Code);
     }
 
@@ -221,7 +205,6 @@ public class ErrorTests {
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(description, result.Error?.Description);
-        Assert.AreEqual(ErrorLevel.Error, result.Error?.Level);
         Assert.AreEqual(CommonErrorCodes.InvalidOperation, result.Error?.Code);
     }
 
@@ -235,7 +218,6 @@ public class ErrorTests {
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(ErrorLevel.Error, error.Level);
         Assert.AreEqual(CommonErrorCodes.Failure, error.Code);
     }
 
@@ -250,7 +232,6 @@ public class ErrorTests {
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(description, result.Error?.Description);
-        Assert.AreEqual(ErrorLevel.Error, result.Error?.Level);
         Assert.AreEqual(CommonErrorCodes.Failure, result.Error?.Code);
     }
 
@@ -264,7 +245,6 @@ public class ErrorTests {
 
         // Assert
         Assert.AreEqual(description, error.Description);
-        Assert.AreEqual(ErrorLevel.Error, error.Level);
         Assert.AreEqual(CommonErrorCodes.NotFound, error.Code);
     }
 
@@ -279,7 +259,31 @@ public class ErrorTests {
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(description, result.Error?.Description);
-        Assert.AreEqual(ErrorLevel.Error, result.Error?.Level);
         Assert.AreEqual(CommonErrorCodes.NotFound, result.Error?.Code);
+    }
+
+    [Test]
+    public void Offline_ReturnsErrorWithOfflineCode() {
+        Assert.AreEqual(CommonErrorCodes.Offline, Error.Offline("No connection").Code);
+        Assert.AreEqual(CommonErrorCodes.Offline, Error.Offline<int>("No connection").Error?.Code);
+    }
+
+    [Test]
+    public void HttpError_UsesTheStatusCodeAsCode_AndItsNameWhenThereIsNoDescription() {
+        var described = Error.HttpError(System.Net.HttpStatusCode.NotFound, "No such page");
+        var bare = Error.HttpError(System.Net.HttpStatusCode.ServiceUnavailable, null);
+
+        Assert.AreEqual(404, described.Code);
+        Assert.AreEqual("No such page", described.Description);
+        Assert.AreEqual(503, bare.Code);
+        Assert.AreEqual("ServiceUnavailable", bare.Description);
+    }
+
+    [Test]
+    public void OrAndOrVoid_WrapTheError() {
+        var error = Error.Failure("Broken");
+
+        Assert.AreSame(error, error.Or<int>().Error);
+        Assert.AreSame(error, error.OrVoid().Error);
     }
 }

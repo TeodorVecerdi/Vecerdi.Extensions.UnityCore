@@ -25,8 +25,8 @@ public static class ErrorOrAsyncExtensions {
     }
 
     /// <summary>
-    /// Awaits the task and returns what it throws as an error: <see cref="Error.Cancelled(string, ErrorLevel, Exception?)"/>
-    /// for an <see cref="OperationCanceledException"/>, <see cref="Error.Unexpected(string, ErrorLevel, Exception?)"/>
+    /// Awaits the task and returns what it throws as an error: <see cref="Error.Cancelled(string, Exception?)"/>
+    /// for an <see cref="OperationCanceledException"/>, <see cref="Error.Unexpected(string, Exception?)"/>
     /// for anything else. The exception is kept in <see cref="Error.Exception"/>.
     /// </summary>
     public static async UniTask<ErrorOrVoid> WrapExceptions(this UniTask task) {

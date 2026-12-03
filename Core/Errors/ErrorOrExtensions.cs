@@ -1,6 +1,6 @@
 namespace Vecerdi.Extensions.UnityCore.Errors;
 
-public static partial class ErrorOrExtensions {
+public static class ErrorOrExtensions {
     public static ErrorOr<TBase> Upcast<T, TBase>(this ErrorOr<T> result) where T : TBase {
         if (result.TryGetError(out var error)) {
             return error;
@@ -11,7 +11,7 @@ public static partial class ErrorOrExtensions {
 
     public static T Unwrap<T>(this ErrorOr<T> result) {
         if (result.TryGetError(out var error)) {
-            throw new InvalidOperationException("Called Unwrap on a task that contains an error", error.Exception);
+            throw new InvalidOperationException($"Called Unwrap on a result that contains an error: {error}", error.Exception);
         }
 
         return result.Value!;
@@ -19,7 +19,7 @@ public static partial class ErrorOrExtensions {
 
     public static void Unwrap(this ErrorOrVoid result) {
         if (result.TryGetError(out var error)) {
-            throw new InvalidOperationException("Called Unwrap on a task that contains an error", error.Exception);
+            throw new InvalidOperationException($"Called Unwrap on a result that contains an error: {error}", error.Exception);
         }
     }
 
