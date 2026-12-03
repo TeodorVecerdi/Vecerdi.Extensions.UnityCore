@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.Editor.MenuItems;
 
-public static class MiscMenuItems {
+internal static class MiscMenuItems {
     [MenuItem("Vecerdi.Extensions/Open Persistent Data Path")]
     private static void OpenPersistentDataPath() {
         // Unity creates the folder the first time the application runs; create it so there is something to open.
@@ -20,6 +20,9 @@ public static class MiscMenuItems {
             EditorUtility.OpenWithDefaultApp(path);
         }
     }
+
+    [MenuItem("Vecerdi.Extensions/Assets/Reserialize Selected Assets", validate = true)]
+    private static bool CanReserializeSelection() => Selection.assetGUIDs.Length > 0;
 
     [MenuItem("Vecerdi.Extensions/Assets/Reserialize Selected Assets")]
     private static void ReserializeSelection() {

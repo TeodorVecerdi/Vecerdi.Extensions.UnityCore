@@ -31,7 +31,7 @@ public static class EditorResources {
 
     [MustUseReturnValue]
     public static string? GetAssetPath<T>(string path) where T : Object {
-        var indexKey = $"{path} : Path";
+        var indexKey = $"{path} : {typeof(T).FullName}";
         if (s_Index.TryGetValue(indexKey, out var indexedAssetPath)) {
             var asset = AssetDatabase.LoadAssetAtPath<T>(indexedAssetPath);
             if (asset != null) {
@@ -86,6 +86,9 @@ public static class EditorResources {
 
     [MustUseReturnValue]
     public static T? Find<T>(string query) where T : Object {
+        // AssetDatabase.FindAssets searches the whole project when it is given no folders.
+        if (s_EditorResourcesDirectoryPaths.Length is 0) return null;
+
         if (!query.Contains('/', StringComparison.Ordinal)) {
             var assetGuids = AssetDatabase.FindAssets($"{query} t:{typeof(T).Name}", s_EditorResourcesDirectoryPaths);
             if (assetGuids.Length is 0) return null;
@@ -98,12 +101,16 @@ public static class EditorResources {
 
     [MustUseReturnValue]
     public static IEnumerable<T> FindAll<T>(string query) where T : Object {
+        // AssetDatabase.FindAssets searches the whole project when it is given no folders.
+        if (s_EditorResourcesDirectoryPaths.Length is 0) return Array.Empty<T>();
+
         if (!query.Contains('/', StringComparison.Ordinal)) {
             var assetGuids = AssetDatabase.FindAssets($"{query} t:{typeof(T).Name}", s_EditorResourcesDirectoryPaths);
             if (assetGuids.Length is 0) return Array.Empty<T>();
 
             return assetGuids.Select(AssetDatabase.GUIDToAssetPath)
-                .Select(AssetDatabase.LoadAssetAtPath<T>);
+                .Select(AssetDatabase.LoadAssetAtPath<T>)
+                .Where(static asset => asset != null);
         }
 
         return FindAllAssetsAtPath<T>(query);
@@ -161,15 +168,15 @@ public static class EditorResources {
 
                 var relativePath = assetPath[editorResourcesPath.Length..];
                 if (relativePath.Contains(path, StringComparison.OrdinalIgnoreCase)) {
-                    yield return AssetDatabase.LoadAssetAtPath<T>(assetPath);
                     found = true;
                     break;
                 }
             }
 
-            if (!found) {
-                if (assetPath.Contains(path, StringComparison.OrdinalIgnoreCase)) {
-                    yield return AssetDatabase.LoadAssetAtPath<T>(assetPath);
+            if (found || assetPath.Contains(path, StringComparison.OrdinalIgnoreCase)) {
+                var asset = AssetDatabase.LoadAssetAtPath<T>(assetPath);
+                if (asset != null) {
+                    yield return asset;
                 }
             }
         }
