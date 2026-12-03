@@ -1,143 +1,202 @@
 ---
 title: Polyfills
-description: Backfilled BCL APIs — Guid v7, throw helpers, generic Enum lookups, Stopwatch and Stream additions, LINQ operators and span splitting.
+description: .NET APIs that the package adds where the runtime does not have them, such as Guid version 7, throw helpers, generic Enum lookups and LINQ operators.
 order: 7
 tags: [utilities]
 sources:
   - Core/Polyfills/
   - Tests/GuidExtensionsTests.cs
+  - Tests/TaskPolyfillsTests.cs
+  - Tests/EnumerableExtensionsTests.cs
 ---
 
 # Polyfills
 
-Unity's scripting runtime is not modern .NET: several BCL APIs the repository's code style
-leans on simply don't exist there. The `Core/Polyfills/` folder backfills them using C# 14
-extension members, declared in the *original* BCL namespaces (`System`, `System.Diagnostics`,
-`System.IO`, `System.Linq`) — so a call like `ArgumentNullException.ThrowIfNull(x)` compiles and reads exactly
-as it would on modern .NET, and the code needs no changes if the runtime ever catches up. You
-don't import anything special to use them; referencing the package is enough.
+The package adds a number of APIs from newer .NET versions for projects whose runtime does not
+have them. They have the same names and signatures as the .NET ones, so code that uses them
+reads the same as it would on current .NET, and keeps compiling when the runtime gains the API.
+
+The polyfills are extension members declared in the namespace of the type they extend: `System`,
+`System.Diagnostics`, `System.IO`, `System.Linq` and `System.Threading.Tasks`. They are in the
+`Vecerdi.Extensions.Core` assembly. A file that imports the namespace can call them:
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+public sealed class Inventory {
+    private readonly List<string> m_Items;
+
+    public Inventory(string ownerName, int capacity, IReadOnlyList<string> startingItems) {
+        ArgumentException.ThrowIfNullOrEmpty(ownerName);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
+        ArgumentNullException.ThrowIfNull(startingItems);
+
+        Id = Guid.CreateVersion7();
+        OwnerName = ownerName;
+        m_Items = new List<string>(startingItems);
+    }
+
+    public Guid Id { get; }
+    public string OwnerName { get; }
+}
+```
+
+## What is public
+
+Everything on this page is public and can be used from your code, with two exceptions that
+exist for the package's own code:
+
+- `StackTraceHiddenAttribute` (in `System.Diagnostics`) is internal.
+- The `JetBrains.Annotations` attributes in `JetBrainsAnnotations.cs` are a copy for the
+  engine-free assembly. `CanBeNullAttribute` and `ContractAnnotationAttribute` are internal.
+  The others are declared public, but they are not meant for your code. Unity ships attributes
+  with the same names in `UnityEngine.CoreModule`, and an assembly that references both cannot
+  use a name that exists in both, such as `[Pure]` or `[InstantHandle]`: the compiler reports
+  CS0433.
+
+## When a polyfill is compiled
+
+Most polyfills are compiled only when the project targets a runtime older than the .NET version
+that introduced the API. A project that targets .NET Standard 2.1 gets all of them. On a newer
+target, a call binds to the runtime's own API.
+
+| Polyfill | Compiled when the target is older than |
+|---|---|
+| `Enum.GetValues<TEnum>`, `Enum.GetNames<TEnum>` | .NET 5 |
+| `DistinctBy`, `MaxBy`, `StackTraceHiddenAttribute` | .NET 6 |
+| The throw helpers | .NET 8 |
+| `Index`, span `Split` and `SplitAny` | .NET 9 |
+| `Guid.CreateVersion7`, `Stopwatch.GetElapsedTime`, `Stream.ReadExactly`, `Task.WaitAsync` | Always compiled |
+
+The last row has no condition. On a runtime that has its own member with the same name, the
+compiler picks the runtime's member, because a type's own members are chosen before extension
+members.
 
 ## Guid version 7
 
-`GuidExtensions` adds the static factories `Guid.CreateVersion7()` and
-`Guid.CreateVersion7(DateTimeOffset timestamp)`, producing RFC 9562 version 7 GUIDs: the first
-48 bits carry the timestamp's Unix epoch milliseconds, the version nibble is `7`, the variant
-bits are the standard `10xx`, and the rest is random. Because the prefix is a timestamp,
-version 7 GUIDs generated over time sort roughly chronologically — the usual reason to prefer
-them over `Guid.NewGuid()` for database keys.
+A version 7 GUID starts with a timestamp, so the GUIDs sort roughly in the order they were
+created. This suits database keys.
 
-```csharp
-var id = Guid.CreateVersion7(); // uses DateTimeOffset.UtcNow
+| Member | Description |
+|---|---|
+| `Guid.CreateVersion7()` | Creates a version 7 GUID from the current time |
+| `Guid.CreateVersion7(DateTimeOffset)` | Creates a version 7 GUID from the given time. Throws `ArgumentOutOfRangeException` for a time before the Unix epoch |
 
-// Or pin the timestamp explicitly:
-var at = Guid.CreateVersion7(DateTimeOffset.UtcNow);
-```
-
-The timestamp overload throws `ArgumentOutOfRangeException` for timestamps before the Unix
-epoch. The format — millisecond prefix, version nibble, variant bits, and the pre-epoch throw —
-is covered by `Tests/GuidExtensionsTests.cs`.
+The first 48 bits are the timestamp in Unix milliseconds. The rest, apart from the version and
+variant bits, is random.
 
 ## Throw helpers
 
-`ThrowHelpers` mirrors the modern BCL's guard-clause APIs as extension members on the exception
-types themselves. Every guard takes a `[CallerArgumentExpression]` parameter name, so the thrown
-exception names the offending argument without you spelling it out:
+These are static methods on the exception types that check an argument and throw. The parameter
+name in the exception is taken from the argument expression, so you do not pass it.
 
-```csharp
-public void Configure(string name, int capacity, IReadOnlyList<string> tags) {
-    ArgumentException.ThrowIfNullOrEmpty(name);
-    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
-    ArgumentNullException.ThrowIfNull(tags);
-    // ...
-}
-```
-
-| Guard | Description |
+| Member | Description |
 |---|---|
-| `ArgumentNullException.ThrowIfNull(argument)` | Throws when null; overloads for `object?`, a generic `T : class`, and `IntPtr` (throws on `IntPtr.Zero`) |
-| `ArgumentException.ThrowIfNullOrEmpty(string?)` | `ArgumentNullException` when null, `ArgumentException` when empty |
-| `ArgumentException.ThrowIfNullOrWhiteSpace(string?)` | Same, also rejecting whitespace-only strings |
-| `ArgumentOutOfRangeException.ThrowIfZero(value)` | Overloads for `int`, `long`, `float`, `double` |
-| `ArgumentOutOfRangeException.ThrowIfNegative(value)` | Same four numeric overloads |
-| `ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value)` | Same four numeric overloads |
-| `ArgumentOutOfRangeException.ThrowIfEqual(value, other)` / `ThrowIfNotEqual(...)` | Generic over `IEquatable<T>` |
-| `ArgumentOutOfRangeException.ThrowIfGreaterThan(value, other)` / `ThrowIfGreaterThanOrEqual(...)` / `ThrowIfLessThan(...)` / `ThrowIfLessThanOrEqual(...)` | Generic over `IComparable<T>` |
-| `ObjectDisposedException.ThrowIf(condition, instance)` | Throws when `condition` is true, naming the instance's type; an overload takes a `Type` directly |
+| `ArgumentNullException.ThrowIfNull(argument)` | Throws `ArgumentNullException` if the argument is `null`. Overloads take `object?`, a `T` constrained to `class`, and an `IntPtr`, which counts as null when it is `IntPtr.Zero` |
+| `ArgumentException.ThrowIfNullOrEmpty(string?)` | Throws `ArgumentNullException` for `null` and `ArgumentException` for an empty string |
+| `ArgumentException.ThrowIfNullOrWhiteSpace(string?)` | Throws `ArgumentNullException` for `null` and `ArgumentException` for a string that is empty or only white space |
+| `ArgumentOutOfRangeException.ThrowIfZero(value)` | Throws if the value is zero |
+| `ArgumentOutOfRangeException.ThrowIfNegative(value)` | Throws if the value is below zero |
+| `ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value)` | Throws if the value is zero or below |
+| `ArgumentOutOfRangeException.ThrowIfEqual(value, other)`, `ThrowIfNotEqual(value, other)` | Throws if the two are equal, or if they are not. `T` has to implement `IEquatable<T>` |
+| `ArgumentOutOfRangeException.ThrowIfGreaterThan(value, other)`, `ThrowIfGreaterThanOrEqual`, `ThrowIfLessThan`, `ThrowIfLessThanOrEqual` | Throws if the comparison holds. `T` has to implement `IComparable<T>` |
+| `ObjectDisposedException.ThrowIf(bool, object)` | Throws `ObjectDisposedException` with the instance's type name if the condition is `true` |
+| `ObjectDisposedException.ThrowIf(bool, Type)` | The same, with the given type's name |
 
-Two deviations from the modern BCL are worth knowing. The numeric range guards are fixed
-overloads for the four common numeric types rather than generic math (`INumberBase<T>` doesn't
-exist on this runtime), and every guard is annotated with both `[StackTraceHidden]` and Unity's
-`[HideInCallstack]`, so the helper frames stay out of Unity console call stacks — a thrown
-guard points at your method, not at the polyfill. The nullability annotations (`[NotNull]`,
-`[DoesNotReturnIf]`) flow into the compiler's null analysis just like the real APIs.
+`ThrowIfZero`, `ThrowIfNegative` and `ThrowIfNegativeOrZero` have overloads for `int`, `long`,
+`float` and `double` only. .NET declares them for any number type. A `short` or `byte` argument
+converts to `int`, but a `decimal` argument does not compile.
+
+The methods carry the same nullability attributes as the .NET ones. After
+`ArgumentNullException.ThrowIfNull(x)`, the compiler treats `x` as not null.
 
 ## Enum values and names
 
-`EnumExtensions` adds the generic overloads `Enum.GetValues<TEnum>()` and
-`Enum.GetNames<TEnum>()`, replacing the cast-and-copy dance the untyped versions force:
+| Member | Description |
+|---|---|
+| `Enum.GetValues<TEnum>()` | Returns the enum's values as a `TEnum[]` |
+| `Enum.GetNames<TEnum>()` | Returns the names of the enum's values as a `string[]` |
 
 ```csharp
-// Instead of (MediaType[])Enum.GetValues(typeof(MediaType))
-// or Enum.GetValues(typeof(MediaType)).Cast<MediaType>()
-foreach (var mediaType in Enum.GetValues<MediaType>()) {
+foreach (var slot in Enum.GetValues<EquipmentSlot>()) {
     // ...
 }
-
-string[] names = Enum.GetNames<MediaType>();
 ```
 
-Both forward to the non-generic overloads rather than reproducing the runtime's implementation.
-That version reads the values through an internal cache that stores them as the enum's
-*underlying* type, so it has to dispatch on that type and clone the result before handing it
-out. Neither problem exists at the public API: `Enum.GetValues(Type)` already returns an array
-whose runtime type is `TEnum[]`, so the cast alone suffices, and `Enum.GetNames(Type)` already
-returns a fresh array on every call.
+## Stopwatch
 
-These only help where the enum type is known at compile time. Reflection-driven code holding a
-`Type` — walking properties to build a schema, say — still calls the non-generic overloads, and
-should.
+`Stopwatch.GetElapsedTime` turns timestamps from `Stopwatch.GetTimestamp()` into a `TimeSpan`.
+Timing something this way does not allocate a `Stopwatch`.
 
-## Stopwatch and Stream
-
-`StopwatchExtensions` adds the allocation-free timing pattern from modern .NET:
-`Stopwatch.GetElapsedTime(startingTimestamp)` and
-`Stopwatch.GetElapsedTime(startingTimestamp, endingTimestamp)` convert raw
-`Stopwatch.GetTimestamp()` values into a `TimeSpan`, with no `Stopwatch` instance allocated:
+| Member | Description |
+|---|---|
+| `Stopwatch.GetElapsedTime(long)` | The time from the given timestamp until now |
+| `Stopwatch.GetElapsedTime(long, long)` | The time between two timestamps |
 
 ```csharp
 using System.Diagnostics;
 
 var start = Stopwatch.GetTimestamp();
-DoWork();
-TimeSpan elapsed = Stopwatch.GetElapsedTime(start);
+inventory.Sort();
+var elapsed = Stopwatch.GetElapsedTime(start);
 ```
 
-`StreamPolyfills` adds `stream.ReadExactly(Span<byte> buffer)`: it loops `Read` until the
-buffer is completely filled and throws `EndOfStreamException` if the stream ends first —
-unlike a bare `Read`, which may legally return fewer bytes than requested.
+## Stream
 
-Finally, `StackTraceHiddenAttribute` itself is polyfilled as an internal type in
-`System.Diagnostics`, which is what lets the throw helpers above carry the attribute at all.
-Being internal, it only serves this package; consumers who want `[StackTraceHidden]` in their
-own code need their own polyfill (or Unity's `[HideInCallstack]`, which Unity's console
-honors).
+`stream.ReadExactly(Span<byte>)` reads until the span is full. It throws `EndOfStreamException`
+if the stream ends first. `Stream.Read` on its own may return fewer bytes than the span holds.
+
+## Task
+
+`task.WaitAsync(CancellationToken)` returns a task that completes when the original task
+completes or when the token is cancelled, whichever is first. It is available for `Task` and
+`Task<TResult>`. Only this overload exists. The .NET overloads that take a timeout are not
+provided.
+
+- If the token is cancelled first, the returned task is cancelled. Awaiting it throws
+  `OperationCanceledException` with that token.
+- Cancelling the wait does not cancel or otherwise affect the original task.
+- If the original task is already complete, or the token can never be cancelled, the original
+  task itself is returned.
+- A result or exception from the original task is passed through.
+
+> [!NOTE]
+> A cancelled wait stays attached to the original task until that task completes. Do not use
+> `WaitAsync` on a task that may never complete.
 
 ## LINQ operators and span splitting
 
-Two more files follow the same rule and are documented where they are used:
-
-- `EnumerablePolyfills` (namespace `System.Linq`): `Index`, `DistinctBy` and `MaxBy` — see
-  [Collection extensions](../collections/collection-extensions.md).
-- `MemoryExtensionsPolyfills` (namespace `System`): `Split` and `SplitAny` over spans — see
+- `EnumerablePolyfills` (namespace `System.Linq`): `Index`, `DistinctBy` and `MaxBy`. They
+  behave like the .NET methods of the same names: `Index` pairs each element with its position,
+  `DistinctBy` keeps the first element for each key, and `MaxBy` returns the element with the
+  largest key.
+- `MemoryExtensionsPolyfills` (namespace `System`): `Split` and `SplitAny` over spans. See
   [Span extensions](../extensions/span-extensions.md).
 
-> [!NOTE]
-> A polyfill is a stand-in for a public API that a newer runtime already has. On a runtime that
-> does have it, the stand-in and the real method are both in scope and a call to an extension
-> method becomes ambiguous, so these files have to be compiled out there rather than left to go
-> unused.
+| Member | Description |
+|---|---|
+| `Index()` | Returns each element as an `(int Index, TSource Item)` tuple |
+| `DistinctBy(keySelector)` | Returns the first element for each key, in source order. Takes an optional `IEqualityComparer<TKey>`. Throws `ArgumentNullException` if the source or the selector is `null` |
+| `MaxBy(keySelector)` | Returns the element with the largest key, and the first such element when several have it. Takes an optional `IComparer<TKey>` |
+
+`MaxBy` on an empty sequence returns `null` when the element type is a reference type or a
+nullable value type. For any other value type it throws `InvalidOperationException`.
+
+```csharp
+using System.Linq;
+using UnityEngine;
+
+foreach (var (index, item) in items.Index()) {
+    Debug.Log($"{index}: {item.Name}");
+}
+
+var onePerCategory = items.DistinctBy(item => item.Category);
+var heaviest = items.MaxBy(item => item.Weight);
+```
 
 ## See also
 
-- [Unity paths](unity-paths.md) — the other startup-time infrastructure, captured automatically rather
-  than through an API you call.
+- [Span extensions](../extensions/span-extensions.md): `Split` and `SplitAny` over spans.
+- [Collection extensions](../collections/collection-extensions.md): the package's own helpers
+  for lists, sequences and hash sets.

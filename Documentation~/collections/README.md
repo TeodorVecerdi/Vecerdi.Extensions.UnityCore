@@ -1,30 +1,28 @@
 ---
 title: Collections
-description: Fixed-capacity and segmented collection types, plus helper extensions for lists, enumerables, and hash sets.
+description: A fixed-capacity buffer, chunked iteration over lists, and extension methods for lists, sequences and hash sets.
 order: 0
 tags: [index, collections]
 ---
 
 # Collections
 
-The collections area covers data structures the package ships alongside the extension methods
-that make everyday collection work terser. [`CircularBuffer<T>`](circular-buffer.md) is a
-fixed-capacity ring buffer for "the last N things" without per-item allocation.
-[`ChunkedList<T>`](chunked-list.md) walks any `IReadOnlyList<T>` in fixed-size, allocation-free
-windows, useful for batching work over a large list without carving out sublists.
+This area has two collection types and a set of extension methods:
 
-The remaining extensions round out `IReadOnlyList<T>`, `IEnumerable<T>`, and `HashSet<T>` with
-members the BCL is missing or that the codebase needs often enough to centralize: safe indexed
-lookups, type-filtering, index-pairing, and the like. None of these allocate more than the
-result they hand back.
+- [`CircularBuffer<T>`](circular-buffer.md) holds up to a fixed number of elements and overwrites
+  the oldest one when it is full.
+- [`ChunkedList<T>`](chunked-list.md) goes through a list in fixed-size chunks without copying
+  its elements.
+- The [collection extensions](collection-extensions.md) add a few methods to `IReadOnlyList<T>`,
+  `IEnumerable<T>` and `HashSet<T>`.
 
 ## Articles
 
 | Article | What it covers |
 |---|---|
-| [CircularBuffer](circular-buffer.md) | The fixed-capacity ring buffer: deque operations, bulk writes, zero-copy segment access |
-| [ChunkedList](chunked-list.md) | Allocation-free chunked iteration over any `IReadOnlyList<T>`, and the `ListSegment<T>` view it yields |
-| [Collection extensions](collection-extensions.md) | `IReadOnlyList<T>`, `IEnumerable<T>`, and `HashSet<T>` helper methods |
+| [CircularBuffer](circular-buffer.md) | Adding and removing at both ends, what happens when the buffer is full, and reading its storage without copying |
+| [ChunkedList](chunked-list.md) | Splitting a list into chunks, and the `ListSegment<T>` type each chunk is |
+| [Collection extensions](collection-extensions.md) | Extension methods for `IReadOnlyList<T>`, `IEnumerable<T>` and `HashSet<T>` |
 
 ## Types at a glance
 

@@ -1,32 +1,21 @@
 # Acknowledgements
 
-This library builds on the work of others. This document lists third-party material
-incorporated into the repository and the external projects the library depends on or
-integrates with. License names below are summaries — each upstream project's own license
-text is authoritative.
+This package includes code from other projects and depends on others. The licence names below are
+summaries. Each project's own licence text is the authority.
 
-## Incorporated third-party material
+## Included code
 
-| Material | Where | Origin | License |
+| Code | Where | From | Licence |
 |---|---|---|---|
-| JetBrains.Annotations attribute declarations | `Attributes/JetBrainsAnnotations.cs` (vendored copy, so consumers don't need the NuGet package) | © JetBrains s.r.o. — [JetBrains/JetBrains.Annotations](https://github.com/JetBrains/ExternalAnnotations) | MIT |
+| The JetBrains.Annotations attributes | `Core/Polyfills/JetBrainsAnnotations.cs` | [JetBrains.Annotations](https://github.com/JetBrains/JetBrains.Annotations), © JetBrains s.r.o. | MIT |
+| `ValueStringBuilder` | `Core/Text/ValueStringBuilder.cs` | [dotnet/runtime](https://github.com/dotnet/runtime), © .NET Foundation and contributors | MIT |
+| Span `Split` and `SplitAny` | `Core/Polyfills/MemoryExtensionsPolyfills.cs` | Ported from .NET 9 in [dotnet/runtime](https://github.com/dotnet/runtime), © .NET Foundation and contributors | MIT |
 
 ## Dependencies
 
-Runtime and editor dependencies the package compiles against. See
-`Documentation~/getting-started/installation.md` for the full dependency table with
-installation guidance.
-
-| Project | Author | Used for | License |
+| Project | Author | Used for | Licence |
 |---|---|---|---|
-| [UniTask](https://github.com/Cysharp/UniTask) | Cysharp | async/await throughout the async and asset-management areas | MIT |
-| SRP Core, TextMeshPro | Unity Technologies | rendering utilities, editor UI | Unity Companion License |
-| [Odin Inspector](https://odininspector.com/) | Sirenix | inspector attributes and editor drawers | Commercial (Unity Asset Store) |
-| Microsoft.Extensions.DependencyInjection / Options / Configuration / Logging | Microsoft | the asset-management area's DI registration surface | MIT |
+| [UniTask](https://github.com/Cysharp/UniTask) | Cysharp | Async code throughout the `Vecerdi.Extensions.UnityCore` assembly | MIT |
+| Microsoft.Extensions.Logging.Abstractions, Microsoft.Extensions.DependencyInjection.Abstractions | Microsoft | The loggers, and the asset manager's logging and service registration. Unity ships both with the editor | MIT |
 
-## Companion projects
-
-| Project | Relationship |
-|---|---|
-| Vecerdi.Extensions.UnityCore.Analyzers | Companion Roslyn source generator providing `[Subscribable]` code generation; required for `Notifiable<T>` consumers |
-| [Vecerdi.Extensions.Logging](https://github.com/TeodorVecerdi/Vecerdi.Extensions.Logging) | Sibling logging library used by the editor assembly's tooling |
+`Documentation~/getting-started/installation.md` describes how to install them.

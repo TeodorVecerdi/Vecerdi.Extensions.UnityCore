@@ -1,31 +1,41 @@
 ---
 title: Utilities
-description: A toolbox of small, self-contained helpers -- deterministic random, caching, optional/mutable value wrappers, text building, language codes, keyboard shortcuts, runtime polyfills, and thread-safe application paths.
+description: Small independent helpers for random numbers, caching, value wrappers, text, language codes, logging, newer .NET APIs and application paths.
 order: 0
 tags: [index, utilities]
 ---
 
 # Utilities
 
-The utilities area has no unifying theme: it is where the package's small, self-contained
-helpers live because none of them is large enough to justify its own area. Each article stands
-alone — read the ones your project needs and skip the rest.
+This area holds the package's small helpers. They do not depend on each other, so each article
+can be read on its own.
 
-Most of these are plain code you call directly (`Rand`, the caches, `ValueStringBuilder`,
-`LanguageCodeConverter`). A few are Inspector-first (`OptionalValue`) or exist to be wired up
-once during startup and then forgotten (`UnityPaths`). The polyfills
-are the odd ones out: you never call them by name, they just make an older runtime API surface
-available.
+Most of them are in the `Vecerdi.Extensions.Core` assembly, which has no engine references. The
+exceptions are `Rand`, `WeightedRandom<T>`, `OptionalValue<T>` and `UnityPaths`, which are in
+`Vecerdi.Extensions.UnityCore`.
 
 ## Articles
 
 | Article | What it covers |
 |---|---|
-| [Random](random.md) | `Rand`, the globally seeded deterministic RNG; `IRandomProvider`; `WeightedRandom<T>` |
-| [Caching](caching.md) | `InMemoryCache<TKey, TValue>` (TTL, lazy eviction) and `SingleValueCache<TValue>` |
-| [Value containers](value-containers.md) | `Box<T>`, a mutable reference cell; `OptionalValue<T>`, a toggleable optional field |
-| [Text utilities](text-utilities.md) | `ValueStringBuilder`, a stack/pooled-buffer string builder; `HexConverter` |
-| [Language codes](language-codes.md) | `LanguageCodeConverter` — ISO 639-2/639-1 conversions |
-| [Static loggers](logging.md) | `Loggers` — `ILogger`s for code with no container, which keep early entries until there is somewhere to write |
-| [Polyfills](polyfills.md) | Runtime API polyfills such as `StreamPolyfills.ReadExactly` |
-| [Unity paths](unity-paths.md) | `UnityPaths` — main-thread-only application paths captured at startup, readable from any thread |
+| [Random](random.md) | The `Rand` random number API, its generators, hash-based random values, and weighted picks |
+| [Caching](caching.md) | Two caches whose entries expire after a set time: one keyed, one holding a single value |
+| [Value containers](value-containers.md) | `Box<T>`, a class that holds one value, and `OptionalValue<T>`, a serialized value with an on/off toggle |
+| [Text utilities](text-utilities.md) | `ValueStringBuilder` for building strings in a stack or pooled buffer, and `HexConverter` for bytes and hex strings |
+| [Language codes](language-codes.md) | Converting between 2-letter and 3-letter ISO 639 language codes and English language names |
+| [Static loggers](logging.md) | `Loggers`, which gives an `ILogger` to code that has no service container, and keeps early entries until a destination is set |
+| [Polyfills](polyfills.md) | .NET APIs that the package adds where the runtime does not have them |
+| [Unity paths](unity-paths.md) | `UnityPaths`, the `Application` paths as properties that can be read from any thread |
+
+## Types at a glance
+
+| Type | Documented in |
+|---|---|
+| `Rand`, `IRandomProvider`, `RandomState`, `SplitMix64`, `Xoshiro256PlusPlus`, `RandomHash`, `WeightedRandom<T>` | [Random](random.md) |
+| `InMemoryCache<TKey, TValue>`, `SingleValueCache<TValue>` | [Caching](caching.md) |
+| `Box<T>`, `OptionalValue<T>` | [Value containers](value-containers.md) |
+| `ValueStringBuilder`, `HexConverter` | [Text utilities](text-utilities.md) |
+| `LanguageCodeConverter` | [Language codes](language-codes.md) |
+| `Loggers` | [Static loggers](logging.md) |
+| `Guid.CreateVersion7`, `ArgumentNullException.ThrowIfNull` and the other throw helpers, `Enum.GetValues<TEnum>`, `Stopwatch.GetElapsedTime`, `Stream.ReadExactly`, `Task.WaitAsync`, `Index`, `DistinctBy`, `MaxBy` | [Polyfills](polyfills.md) |
+| `UnityPaths` | [Unity paths](unity-paths.md) |

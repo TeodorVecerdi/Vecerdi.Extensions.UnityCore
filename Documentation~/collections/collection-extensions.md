@@ -1,101 +1,71 @@
 ---
 title: Collection extensions
-description: Helper extension methods for IReadOnlyList, IEnumerable, and HashSet — safe lookups, type filtering, indexing, and key-based operators.
+description: Extension methods for IReadOnlyList, IEnumerable and HashSet.
 order: 3
 tags: [collections, extensions]
 sources:
   - Extensions/CollectionExtensions.cs
   - Core/Extensions/EnumerableExtensions.cs
   - Core/Extensions/HashSetExtensions.cs
-  - Core/Polyfills/EnumerablePolyfills.cs
 ---
 
 # Collection extensions
 
-Three small static classes in `Vecerdi.Extensions.UnityCore.Extensions` fill gaps in the BCL's
-collection surface: `CollectionExtensions` for indexed lookups on `IReadOnlyList<T>`,
-`EnumerableExtensions` for sequence helpers, and `HashSetExtensions` for bulk insertion. All of
-them are synchronous; the awaited-LINQ helpers over `UniTask` sequences live in the
-[async area](../async/async-linq.md).
+These extension methods are in the `Vecerdi.Extensions.UnityCore.Extensions` namespace:
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Extensions;
 ```
 
+They throw `ArgumentNullException` when the collection they are called on is `null`. The one
+exception is `AppendIfNotNull` with a `null` item, which returns the collection as it is.
+
 ## Lists
 
-`CollectionExtensions` adds two members to `IReadOnlyList<T>`:
+For any `IReadOnlyList<T>`:
 
-| Member | Description |
+| Method | Description |
 |---|---|
-| `GetValueOrDefault(int index)` | The element at `index`, or `default(T)` when the index is negative or past the end |
-| `IndexOf(T value, IEqualityComparer<T>? comparer = null)` | Index of the first match by linear scan, or `-1`; uses `EqualityComparer<T>.Default` when no comparer is given |
-
-`GetValueOrDefault` turns the "check the count, then index" dance into one call — handy when an
-index arrives from user input or serialized data and out-of-range simply means "nothing there".
-`IndexOf` brings `List<T>.IndexOf` to the read-only interface, with the comparer overload the
-BCL version lacks:
+| `GetValueOrDefault(int index)` | The element at `index`, or `default` if the index is negative or past the end |
+| `IndexOf(T value, IEqualityComparer<T>? comparer = null)` | The index of the first element equal to `value`, or `-1`. Uses the default comparer for `T` if none is given |
 
 ```csharp
 IReadOnlyList<string> names = GetTrackNames();
 
-var selected = names.GetValueOrDefault(selectedIndex); // null instead of a throw
+var selected = names.GetValueOrDefault(selectedIndex); // null if the index is out of range
 var index = names.IndexOf("intro", StringComparer.OrdinalIgnoreCase);
 ```
 
+These two are in the `Vecerdi.Extensions.UnityCore` assembly. The rest of this page is in
+`Vecerdi.Extensions.Core`.
+
 ## Sequences
 
-`EnumerableExtensions` covers filtering and a few sequence helpers; the indexing and key-based
-operators that modern LINQ has (`Index`, `DistinctBy`, `MaxBy`) are in `EnumerablePolyfills`,
-declared in namespace `System.Linq` so that `using System.Linq` brings them in with the rest. The two
-type-filtering members work on the *non-generic* `IEnumerable`, which makes them a natural fit
-for Unity's untyped collections (a `Transform`'s children, legacy `ArrayList`-shaped APIs):
-
-| Member | Description |
+| Method | Description |
 |---|---|
-| `FirstOfTypeOrDefault<T>()` | The first element that is a `T`, or `default(T)` when none is |
-| `FirstOfType<T>()` | The first element that is a `T`; throws `InvalidOperationException` when none is |
-| `Index()` | Pairs each element with its position as `(int Index, TSource Item)` tuples |
-| `AppendIfNotNull(T? item)` | Appends `item` unless it is `null`, in which case the original sequence is returned unchanged |
-| `ForEach(Action<T>)` | Eagerly invokes the action for every element |
-| `DistinctBy(keySelector, comparer?)` | The first element per distinct key, in source order |
-| `MaxBy(keySelector, comparer?)` | The element with the maximum key |
+| `FirstOfType<T>()` | The first element that is a `T`. Throws `InvalidOperationException` if there is none |
+| `FirstOfTypeOrDefault<T>()` | The first element that is a `T`, or `default` if there is none |
+| `AppendIfNotNull(T? item)` | The sequence with `item` added at the end, or the sequence itself if `item` is `null` |
+| `ForEach(Action<T> action)` | Calls `action` for each element |
 
-A few behaviors worth knowing beyond the table. `Index()` starts at zero and short-circuits to
-an empty sequence for an empty array without creating an iterator. `AppendIfNotNull` with a
-`null` item hands back the *same* sequence instance, so there is no wrapper cost on the skip
-path. `DistinctBy` validates its arguments immediately — a `null` source or selector throws
-`ArgumentNullException` at the call site, not on first iteration — and then streams lazily,
-tracking seen keys in a `HashSet<TKey>`.
-
-`Index`, `DistinctBy` and `MaxBy` mirror the modern BCL LINQ operators of the same names, which
-Unity's runtime profile does not provide; the package backfills them with the same semantics,
-as [polyfills](../utilities/polyfills.md). In
-particular `MaxBy` keeps the BCL's null-key handling: when `TKey` is a reference type, elements
-whose key is `null` are skipped, and if *every* key is `null` the first element is returned.
-When the source itself is empty, `MaxBy` returns `default` for nullable `TSource` and throws
-`InvalidOperationException` for non-nullable value types.
+`FirstOfType` and `FirstOfTypeOrDefault` take the non-generic `IEnumerable`, so they also work
+on collections that are not typed, such as the children of a `Transform`:
 
 ```csharp
-var newestPerSeries = episodes
-    .DistinctBy(e => e.SeriesId)
-    .ToList();
-
-var longest = episodes.MaxBy(e => e.Duration);
+var firstChild = transform.FirstOfTypeOrDefault<Transform>();
 ```
+
+`Index`, `DistinctBy` and `MaxBy` are not on this page. They are LINQ methods that newer
+versions of .NET include, and the package provides them where the runtime does not. See
+[polyfills](../utilities/polyfills.md).
 
 ## Hash sets
 
-`HashSetExtensions` adds `AddRange(IEnumerable<T>)` to `HashSet<T>`, inserting each element in
-turn (duplicates are ignored, as with any `Add`). It is declared as a C# 14
-`extension(HashSet<T>)` member rather than a classic `this`-parameter method — at the call site
-that makes no difference, `set.AddRange(items)` works as you'd expect.
+`AddRange(IEnumerable<T> items)` adds each element of `items` to a `HashSet<T>`. Elements that
+are already in the set are skipped. It throws `ArgumentNullException` if `items` is `null`.
 
 ## See also
 
-- [ChunkedList](chunked-list.md) — batching a large `IReadOnlyList<T>` without allocating
-  sublists.
-- [Async LINQ helpers](../async/async-linq.md) — `Select`/`Where`-style operators over
-  `UniTask`-producing sequences.
-- [Extensions area](../extensions/README.md) — the package's object, string, span, and Unity-type
-  extensions.
+- [ChunkedList](chunked-list.md): going through a list in fixed-size chunks.
+- [Async LINQ helpers](../async/async-linq.md): LINQ-style methods for sequences returned by a
+  `UniTask`.

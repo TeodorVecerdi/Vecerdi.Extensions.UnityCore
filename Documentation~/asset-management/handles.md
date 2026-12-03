@@ -1,128 +1,137 @@
 ---
 title: Handles
-description: AssetHandle and IAssetHandle — the ref-counted ticket to a loaded asset, cloning, disposal, and equality.
+description: AssetHandle<T>, one counted reference to a loaded asset, and how to keep, clone and compare handles.
 order: 2
 tags: [asset-management]
 sources:
-  - AssetManagement/Handles/
+  - AssetManagement/Handles/AssetHandle.cs
+  - AssetManagement/Handles/AssetHandle{T}.cs
+  - AssetManagement/Handles/IAssetHandle.cs
   - AssetManagement/AssetManager.cs
-  - AssetManagement/Loaders/SpriteFromTextureHandleLoader.cs
+  - Tests/AssetManagement/AssetManagerLifecycleTests.cs
 ---
 
 # Handles
 
-An `AssetHandle<T>` is what [`AcquireAsync`](asset-manager.md) returns: your ticket to a loaded
-asset and, at the same time, one reference keeping it alive. The asset behind a key is shared —
-every acquire of the same `Id` sees the same `Texture2D` or `Sprite` instance — but each handle
-is owned by exactly one caller, and disposing it releases exactly one reference. Ownership is
-the whole design: whoever holds a handle is responsible for disposing it, and the asset lives
-until every holder has done so (plus the manager's [keep-alive window](asset-manager.md)).
+An `AssetHandle<T>` is one reference to an asset loaded by the
+[asset manager](asset-manager.md). You read the asset from the handle, and you dispose the handle
+when you no longer need the asset. The asset is shared: every handle for the same key `Id` gives
+the same object. The manager destroys the asset after all its handles have been disposed and the
+[keep-alive time](asset-manager.md#reference-counts-and-the-keep-alive-time) has passed.
+
+The handle types are in the `Vecerdi.Extensions.UnityCore.AssetManagement` namespace.
 
 ```csharp
-using Vecerdi.Extensions.UnityCore.AssetManagement;
-using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
-
-using var textureHandle = await assetManager.LoadTextureAsync(filePath, cancellationToken);
-material.mainTexture = textureHandle.Asset;
-// leaving the scope disposes the handle; the texture survives only if someone else holds one
-```
-
-## The surface
-
-`AssetHandle<T>` extends the abstract `AssetHandle`, which implements the untyped `IAssetHandle`
-interface:
-
-| Member | Description |
-|---|---|
-| `Asset` | The loaded asset; throws `ObjectDisposedException` once the handle is disposed |
-| `UntypedAsset` | The asset as `Object?`; returns `null` instead of throwing when disposed |
-| `Id` | The key `Id` this handle was acquired with |
-| `AssetType` | The asset's type (`typeof(T)`) |
-| `IsDisposed` | Whether this handle has been disposed |
-| `Clone()` | Retains the asset (+1 reference) and returns a new independent handle |
-| `Dispose()` | Releases this handle's reference; idempotent |
-
-`Asset` and `UntypedAsset` deliberately disagree about disposal: `Asset` is unforgiving because
-reading through a disposed handle is a lifetime bug, while `UntypedAsset` is the soft probe —
-`handle.UntypedAsset == null` is a safe way to ask "is there still something here?" without a
-try/catch, and being typed as Unity's `Object?` it also catches a destroyed-but-not-collected
-object the way Unity's `==` does.
-
-`Dispose` is idempotent: the first call releases the reference, every later call is a no-op. That
-makes `using` blocks, defensive double-disposes in teardown paths, and `finally` cleanup all safe.
-
-`IAssetHandle` is the type-erased form — `Clone()` on the interface returns `IAssetHandle` — and
-is what loaders use to declare [dependencies](keys-and-loaders.md) of mixed asset types.
-
-## Storing an asset beyond the acquiring scope
-
-A handle returned by `AcquireAsync` is often consumed and disposed in one method. When the asset
-must outlive that scope — a sprite assigned to a card that stays on screen — store the handle in
-a field and dispose it when the owner goes away. A common shape for this is an image loader with
-a swap idiom that keeps the previous image alive until the new one is ready:
-
-```csharp
-using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.AssetManagement;
 using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
 
-public sealed class ImageSlot(IAssetManager assetManager) : IDisposable {
-    private AssetHandle<Sprite>? m_AssetHandle;
+using var icon = await assetManager.LoadTextureAsync(filePath, cancellationToken);
+Debug.Log($"{icon.Asset.width} x {icon.Asset.height}");
+// The handle is disposed at the end of the scope, which releases the reference.
+```
 
-    public async UniTask<Sprite?> LoadAsync(string filePath, CancellationToken cancellationToken) {
-        var currentHandle = m_AssetHandle;
-        m_AssetHandle = null;
-        try {
-            var newHandle = await assetManager.LoadSpriteAsync(filePath, cancellationToken);
-            if (newHandle.UntypedAsset == null) {
-                newHandle.Dispose();
-                return null;
-            }
+Handles are created by the manager. Their constructors are not public.
 
-            m_AssetHandle = newHandle;
-            return m_AssetHandle.Asset;
-        } finally {
-            currentHandle?.Dispose(); // the old image is released only after the new one is in place
-        }
+## Members
+
+| Member | Description |
+|---|---|
+| `Asset` | The loaded asset. Throws `ObjectDisposedException` if the handle is disposed |
+| `UntypedAsset` | The asset as a `UnityEngine.Object`, or `null` if the handle is disposed |
+| `Id` | The `Id` of the key the asset was acquired with |
+| `AssetType` | The asset type the `Id` was acquired as, which is `typeof(T)` |
+| `IsDisposed` | Whether the handle has been disposed |
+| `Clone()` | Adds a reference to the asset and returns a new handle for it. Throws `ObjectDisposedException` if the handle is disposed |
+| `Dispose()` | Releases the handle's reference. Further calls do nothing |
+
+`AssetHandle<T>` derives from the abstract class `AssetHandle`, which implements `IAssetHandle`.
+`IAssetHandle` has every member in the table except `Asset`, and its `Clone()` returns an
+`IAssetHandle`. Use it to hold handles of different asset types together. A loader uses it to
+list an asset's [dependencies](keys-and-loaders.md#dependencies).
+
+`Dispose()` and `Clone()` can be called from any thread.
+
+## Keeping a handle
+
+Each handle has one owner, and the owner disposes it. A handle that is never disposed keeps its
+asset loaded until the manager is disposed.
+
+When the asset is needed for longer than one method, keep the handle in a field and dispose it
+when the owner is destroyed or shows something else:
+
+```csharp
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.UI;
+using Vecerdi.Extensions.UnityCore.AssetManagement;
+using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
+
+public sealed class ItemSlot : MonoBehaviour {
+    [SerializeField] private Image m_Image = null!;
+
+    private IAssetManager m_AssetManager = null!;
+    private AssetHandle<Sprite>? m_Icon;
+
+    public void Initialize(IAssetManager assetManager) {
+        m_AssetManager = assetManager;
     }
 
-    public void Dispose() {
-        m_AssetHandle?.Dispose();
-        m_AssetHandle = null;
+    public async UniTask ShowIconAsync(string filePath, CancellationToken cancellationToken) {
+        var icon = await m_AssetManager.LoadSpriteAsync(filePath, cancellationToken);
+        m_Image.sprite = icon.Asset;
+
+        m_Icon?.Dispose(); // release the previous icon after the new one is shown
+        m_Icon = icon;
+    }
+
+    private void OnDestroy() {
+        m_Icon?.Dispose();
+        m_Icon = null;
     }
 }
 ```
 
-If you were handed an asset through someone else's handle and need your own claim on it, don't
-store their handle — `Clone()` it. The clone takes its own reference, so the original owner
-disposing theirs can't pull the asset out from under you. The package's own
-`SpriteFromTextureHandleLoader` follows this rule: the key carries the caller's texture handle,
-and the loader clones it to make the sprite's dependency reference rather than holding one it
-doesn't own:
+The previous handle is disposed after the new sprite is assigned, so the image never shows a
+destroyed sprite.
+
+> [!WARNING]
+> Do not keep the object from `Asset` after disposing its handle. Once the last handle is
+> disposed and the keep-alive time has passed, the object is destroyed.
+
+## Cloning
+
+`Clone()` gives you a second handle to the same asset, with its own reference. Use it when you
+receive a handle that someone else owns and you need the asset for longer than they might keep
+it:
 
 ```csharp
-var textureDependency = key.TextureHandle.Clone(); // our own reference, independent of the caller's
+public void ShowIcon(AssetHandle<Sprite> icon) {
+    m_Icon?.Dispose();
+    m_Icon = icon.Clone(); // the caller still owns and disposes its own handle
+    m_Image.sprite = m_Icon.Asset;
+}
 ```
 
-`Clone()` on a disposed handle throws `ObjectDisposedException`. Cloning also cancels a pending
-delayed disposal, the same way a fresh acquire does — a clone taken during the
-[keep-alive window](asset-manager.md) revives the entry.
+The clone and the original are independent. Disposing one does not affect the other.
 
 ## Equality
 
-`AssetHandle<T>` implements `IEquatable<AssetHandle<T>>`, with `==`/`!=` operators to match. Two
-handles are equal when they refer to the same internal entry — that is, the same loaded asset
-under the same `Id`. A clone equals its original, and two handles from separate `AcquireAsync`
-calls for the same key are equal too. Equality ignores disposal state: a disposed handle still
-equals a live one for the same entry. `GetHashCode` follows the same identity, so handles work as
-dictionary keys for per-asset bookkeeping.
+Two `AssetHandle<T>` instances are equal when they refer to the same loaded asset. This is true
+for a handle and its clone, and for handles from separate `AcquireAsync` calls that shared one
+load. `Equals`, `==`, `!=` and `GetHashCode` all follow this rule, so handles can be used as
+dictionary keys.
+
+Equality does not depend on whether a handle is disposed.
+
+If an asset is destroyed and its `Id` is loaded again later, handles to the new object are not
+equal to handles to the old one.
 
 ## See also
 
-- [The asset manager](asset-manager.md) — how references, the keep-alive window, and disposal
-  interact.
-- [Keys and loaders](keys-and-loaders.md) — how loaders attach dependency handles to a loaded
-  asset.
-- [Textures and sprites](textures-and-sprites.md) — the convenience layer used in the sample
-  above.
+- [The asset manager](asset-manager.md): reference counts, the keep-alive time, and what happens
+  to handles when the manager is disposed.
+- [Keys and loaders](keys-and-loaders.md): how a loader gives an asset dependencies.
+- [Textures and sprites](textures-and-sprites.md): the `LoadTextureAsync` and `LoadSpriteAsync`
+  methods used on this page.

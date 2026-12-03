@@ -1,6 +1,6 @@
 ---
 title: CircularBuffer
-description: A fixed-capacity ring buffer with deque operations, overwrite-on-full semantics, and zero-copy segment access.
+description: A fixed-capacity buffer that overwrites its oldest element when full.
 order: 1
 tags: [collections]
 sources:
@@ -9,83 +9,90 @@ sources:
 
 # CircularBuffer
 
-`CircularBuffer<T>` is a fixed-capacity ring buffer: it allocates its storage once, supports
-push and pop at both ends, and when full silently overwrites the oldest element instead of
-growing. Reach for it wherever you want "the last N things" without per-item allocation —
-rolling logs, frame-time histories, recent-input queues. It lives in
-`Vecerdi.Extensions.UnityCore.Collections` and implements `ICollection<T>` and
-`IReadOnlyCollection<T>`, so it drops into LINQ and collection-taking APIs.
+A `CircularBuffer<T>` holds up to a fixed number of elements. When it is full, adding an element
+overwrites the one at the other end. Use it to keep the last N of something, such as recent frame
+times or log lines, without allocating per element.
+
+It is in the `Vecerdi.Extensions.UnityCore.Collections` namespace. It implements
+`ICollection<T>` and `IReadOnlyCollection<T>`, so it works with LINQ.
 
 ```csharp
+using System.Linq;
+using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Collections;
 
-var frameTimes = new CircularBuffer<float>(120);
+public sealed class FrameTimeMeter : MonoBehaviour {
+    private readonly CircularBuffer<float> m_FrameTimes = new(120);
 
-void Update() {
-    frameTimes.PushBack(Time.unscaledDeltaTime); // oldest sample falls out once full
+    private void Update() {
+        m_FrameTimes.PushBack(Time.unscaledDeltaTime); // drops the oldest sample once full
+    }
+
+    public float Average => m_FrameTimes.IsEmpty ? 0.0f : m_FrameTimes.Average();
 }
-
-float Average() => frameTimes.IsEmpty ? 0f : frameTimes.Average();
 ```
 
-## Deque operations
+The constructor takes the capacity, which has to be at least 1 and cannot change afterwards.
 
-The buffer is a double-ended queue over a ring. Index `0` is always the front (oldest element
-under pure `PushBack` use), `Count - 1` the back:
+## Members
+
+Elements can be added and removed at both ends. Index `0` is the front and `Count - 1` is the
+back.
 
 | Member | Description |
 |---|---|
-| `PushBack(T)` / `PushFront(T)` | Add at an end; when full, overwrites the element at the opposite end |
-| `PopBack()` / `PopFront()` | Remove and return an end element; throws `InvalidOperationException` when empty |
-| `Front()` / `Back()` | Peek at an end without removing; throws when empty |
-| `this[int]` | Random access by logical index, get and set; range-checked |
-| `Count` / `Capacity` | Current element count and the fixed storage size |
-| `IsEmpty` / `IsFull` | Convenience state checks |
-| `Clear()` | Resets to empty in O(1) |
+| `PushBack(T)`, `PushFront(T)` | Adds an element at that end. If the buffer is full, the element at the other end is overwritten |
+| `PopBack()`, `PopFront()` | Removes and returns the element at that end. Throws `InvalidOperationException` if the buffer is empty |
+| `Back()`, `Front()` | Returns the element at that end without removing it. Throws `InvalidOperationException` if the buffer is empty |
+| `this[int]` | Gets or sets the element at an index. Throws `IndexOutOfRangeException` for an index outside `0` to `Count - 1` |
+| `Count`, `Capacity` | The number of elements, and the most the buffer can hold |
+| `IsEmpty`, `IsFull` | Whether `Count` is `0`, and whether it equals `Capacity` |
+| `Contains(T)` | Whether an element equal to the argument is in the buffer |
+| `Clear()` | Removes every element |
+| `Add(T)` | The same as `PushBack(T)` |
 
-`Add` is an alias for `PushBack`, which is what makes the class a well-behaved `ICollection<T>`;
-`Remove` is the one interface member that is not supported and throws `NotSupportedException` —
-a ring buffer has no efficient arbitrary removal.
+`ICollection<T>.Remove` is not supported and throws `NotSupportedException`.
 
-`Clear` only resets the internal pointers: stored elements are not overwritten, so for
-reference types the buffer keeps the old objects alive until new pushes replace them.
+## Adding several elements
 
-## Bulk writes
+| Member | Description |
+|---|---|
+| `PushBack(T[])` | Adds the array's elements at the back, in order |
+| `AddRange(IEnumerable<T>)` | Adds each element at the back, one at a time |
 
-`PushBack(T[] items)` copies a whole array in at most two `Array.Copy` calls, with the same
-overwrite semantics applied in bulk: if the array is larger than the capacity, only its last
-`Capacity` elements end up in the buffer. `AddRange(IEnumerable<T>)` is the convenience form
-for arbitrary sequences and pushes one element at a time.
+Both overwrite from the front when the buffer fills up. If the array passed to `PushBack` is
+longer than the capacity, the buffer ends up holding the array's last `Capacity` elements.
 
-## Reading without copying
+## Reading the contents
 
-Because the storage is a ring, the live contents occupy one or two contiguous runs of the
-underlying array. `GetSegments()` exposes them directly as
-`(Memory<T> Front, Memory<T> Back)` — front-to-back order, zero copies — and `AsSequence()`
-wraps the same runs in a `ReadOnlySequence<T>` for APIs that consume sequences:
+| Member | Description |
+|---|---|
+| `foreach` | Enumerates front to back. Enumerating a `CircularBuffer<T>` variable does not allocate |
+| `ToArray()` | A new array with the elements, front to back |
+| `CopyTo(T[], int)` | Copies the elements into an existing array, starting at the given index |
+| `GetSegments()` | The buffer's own storage, as one or two `Memory<T>` blocks |
+| `AsSequence()` | The same storage as a `ReadOnlySequence<T>` |
+
+`GetSegments` and `AsSequence` give access to the elements without copying them. The elements
+are stored in an array that wraps around, so they form either one block or two. `Front` holds the
+first elements and `Back` the rest, and `Back` is empty when there is only one block:
 
 ```csharp
 var (front, back) = buffer.GetSegments();
-ProcessSpan(front.Span);
+Process(front.Span);
 if (!back.IsEmpty) {
-    ProcessSpan(back.Span);
+    Process(back.Span);
 }
 ```
 
-When you do want a copy, `ToArray()` returns the contents as a fresh front-to-back array and
-`CopyTo(T[], int)` fills a caller-provided one.
-
-Enumeration uses a custom struct enumerator, so a `foreach` over a `CircularBuffer<T>`-typed
-variable does not allocate.
-
 > [!WARNING]
-> The segments, the sequence, and the enumerator are all views over the live storage, captured
-> at the moment you ask for them. There is no version check: pushing while one is in use does
-> not throw, it silently changes (or stops matching) what the view sees. Finish reading before
-> mutating, and treat the buffer as single-threaded — nothing here is synchronized.
+> The segments, the sequence and the enumerator all read the buffer's storage directly. If you
+> change the buffer while using one of them, nothing throws, and what they return no longer
+> matches the buffer. Finish reading before you add or remove elements.
+
+A `CircularBuffer<T>` is not safe to use from more than one thread at a time.
 
 ## See also
 
-- [ChunkedList](chunked-list.md) — allocation-free chunked iteration over an existing list.
-- [Collection extensions](collection-extensions.md) — helpers for `IReadOnlyList<T>`,
-  `IEnumerable<T>`, and `HashSet<T>`.
+- [ChunkedList](chunked-list.md): going through a list in fixed-size chunks.
+- [Collection extensions](collection-extensions.md): helpers for lists, sequences and hash sets.

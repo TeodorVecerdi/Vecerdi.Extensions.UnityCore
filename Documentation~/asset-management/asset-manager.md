@@ -1,6 +1,6 @@
 ---
 title: The asset manager
-description: IAssetManager — registration, AcquireAsync semantics, ref-counting, disposal, and diagnostics.
+description: Creating an AssetManager, acquiring assets, reference counts, the keep-alive time, threads, and disposal.
 order: 1
 tags: [asset-management]
 sources:
@@ -9,189 +9,225 @@ sources:
   - AssetManagement/IAssetManager.cs
   - AssetManagement/IAssetManagerDiagnostics.cs
   - AssetManagement/Extensions/AssetManagementServiceCollectionExtensions.cs
+  - AssetManagement/Extensions/AssetLoaderAssetManagerExtensions.cs
   - AssetManagement/Handles/AssetHandle.cs
-  - AssetManagement/Handles/AssetHandle{T}.cs
+  - Tests/AssetManagement/
 ---
 
 # The asset manager
 
-`IAssetManager` is the entry point of the asset management system: register [keys](keys-and-loaders.md)
-of a given type once, then call `AcquireAsync` to get a ref-counted [`AssetHandle<T>`](handles.md)
-to the asset it identifies. The implementation, `AssetManager`, works with or without dependency
-injection: register it in a container, or construct one yourself. Either way, use one instance for
-the whole application, so ref-counts and the load cache are shared.
+An `AssetManager` loads Unity objects and shares them. You ask it for an asset with a
+[key](keys-and-loaders.md) and get back a [handle](handles.md). Every request for the same key
+`Id` gets the same loaded object, and the object is destroyed after the last handle to it has
+been disposed. Use one manager for the whole application, so that everything shares the same
+loaded assets.
 
-Nothing here needs a NuGet package. The only `Microsoft.Extensions` types involved come from
-`Microsoft.Extensions.Logging.Abstractions` and `Microsoft.Extensions.DependencyInjection.Abstractions`,
-which Unity ships with the editor (BCL extensions, 6000.6 and later) and references in every assembly.
+`IAssetManager`, `AssetManager` and `AssetManagerOptions` are in the
+`Vecerdi.Extensions.UnityCore.AssetManagement` namespace. The extension methods are in
+`Vecerdi.Extensions.UnityCore.AssetManagement.Extensions`.
 
-## Registering the asset manager
+```csharp
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using Vecerdi.Extensions.UnityCore.AssetManagement;
+using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
 
-`AddAssetManager` (in `Vecerdi.Extensions.UnityCore.AssetManagement.Extensions`) registers
-`IAssetManager` (and `IAssetManagerDiagnostics`, the same instance) as a singleton and registers the
-built-in loaders (`FileTexture2DLoader`, `SpriteFromTexture2DKeyLoader`, `SpriteFromTextureHandleLoader`
-— see [keys and loaders](keys-and-loaders.md)). It logs through `ILogger<AssetManager>` when the
-container has logging, and the container disposes it. Call it once from service configuration:
+public sealed class ItemIcons : MonoBehaviour {
+    private AssetManager m_AssetManager = null!;
+
+    private void Awake() {
+        m_AssetManager = new AssetManager();
+        m_AssetManager.RegisterDefaultLoaders();
+    }
+
+    public async UniTask<AssetHandle<Texture2D>> LoadIconAsync(string filePath, CancellationToken cancellationToken) {
+        var key = new FileTexture2DKey(filePath);
+        return await m_AssetManager.AcquireAsync(key, cancellationToken);
+    }
+
+    private void OnDestroy() {
+        m_AssetManager.Dispose();
+    }
+}
+```
+
+The caller of `LoadIconAsync` owns the returned handle and disposes it when the icon is no longer
+shown.
+
+## Creating the manager
+
+### Directly
+
+Both constructor arguments are optional:
+
+```csharp
+var assetManager = new AssetManager(new AssetManagerOptions { KeepAliveOnZeroRefs = TimeSpan.FromSeconds(2) });
+assetManager.RegisterDefaultLoaders();
+```
+
+| Parameter | Description |
+|---|---|
+| `options` | The [options](#options). `null` uses the defaults |
+| `logger` | An `ILogger<AssetManager>`. `null` turns logging off |
+
+A new manager has no loaders. `RegisterDefaultLoaders()` registers the
+[built-in texture and sprite loaders](keys-and-loaders.md#built-in-keys-and-loaders). The code
+that creates the manager also [disposes it](#disposing-the-manager).
+
+### With Microsoft.Extensions.DependencyInjection
+
+`AddAssetManager` registers the manager in an `IServiceCollection`:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
 using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
 
-ServiceManager.RegisterServices((services, configuration) => {
-    services.AddAssetManager();
-});
-```
-
-Both callbacks are optional. `configureOptions` sets the [options](#options), for example by binding
-a configuration section (that needs `Microsoft.Extensions.Configuration.Binder` in your project, not
-in this package); `configure` runs after the built-in loaders are registered, so it's the place to
-register your own:
-
-```csharp
 services.AddAssetManager(
-    options => configuration.GetSection("AssetManager").Bind(options),
-    assetManager => assetManager.RegisterLoader(new MyCustomLoader()));
+    options => options.KeepAliveOnZeroRefs = TimeSpan.FromSeconds(2),
+    assetManager => assetManager.RegisterLoader(new FileAudioClipLoader()));
 ```
 
-Consume it the same way as any other injected service:
+`FileAudioClipLoader` is the example loader from [Keys and loaders](keys-and-loaders.md#writing-a-loader).
 
-```csharp
-using Vecerdi.Extensions.UnityCore.AssetManagement;
+It registers `IAssetManager` and `IAssetManagerDiagnostics` as singletons that resolve to the same
+`AssetManager`, and returns the service collection. Both parameters are optional:
 
-public class MediaCard : BaseMonoBehaviour {
-    [Inject] internal IAssetManager AssetManager { get; set; } = null!;
-}
-```
+| Parameter | Description |
+|---|---|
+| `configureOptions` | Sets the [options](#options) before the manager is created |
+| `configure` | Runs after the built-in loaders are registered. Register your own loaders here |
 
-## Without dependency injection
+The manager logs through `ILogger<AssetManager>` if the container can resolve one, and does not
+log otherwise. The container disposes the manager when the container itself is disposed.
 
-Construct it directly; both arguments are optional (default options, and no logging):
-
-```csharp
-using Vecerdi.Extensions.UnityCore.AssetManagement;
-using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
-
-var assetManager = new AssetManager(new AssetManagerOptions { KeepAliveOnZeroRefs = TimeSpan.FromSeconds(2) });
-assetManager.RegisterDefaultLoaders();
-assetManager.RegisterLoader(new MyCustomLoader());
-```
-
-Whoever constructs it owns it: keep the one instance somewhere every consumer can reach it, and
-dispose it when you're done (see [disposing the manager](#disposing-the-manager)).
+`AddAssetManager` uses only `Microsoft.Extensions.DependencyInjection.Abstractions` and
+`Microsoft.Extensions.Logging.Abstractions`, which ship with Unity. The package does not include
+a container.
 
 ## Options
 
-`AssetManagerOptions`, set through `AddAssetManager`'s `configureOptions` or passed to the
-constructor:
-
 | Member | Default | Description |
 |---|---|---|
-| `KeepAliveOnZeroRefs` | `00:00:01` (1 second) | How long a released-to-zero asset is kept alive before it's actually disposed |
-| `InitialCapacity` | `1024` | Initial capacity of the internal entry dictionary |
+| `KeepAliveOnZeroRefs` | 1 second | How long an asset is kept after its last reference is released. `null` also means 1 second |
+| `InitialCapacity` | `1024` | The initial capacity of the manager's table of assets |
+
+## Members
+
+`IAssetManager` has three members:
+
+| Member | Description |
+|---|---|
+| `AcquireAsync<T>(IAssetKey<T>, CancellationToken)` | Returns a handle to the asset the key identifies, loading it if needed |
+| `RegisterLoader<T, TKey>(IAssetLoader<T, TKey>)` | Registers the loader for one asset type and key type. A second loader for the same pair replaces the first |
+| `TryGetReferenceCount(string, out int)` | Gets the current reference count of an `Id`. Returns `false` if the manager holds no asset with that `Id` |
+
+`AssetManager` adds `Dispose()` and `DisposeAsync()`
+([disposing the manager](#disposing-the-manager)) and `DumpState()` ([diagnostics](#diagnostics)).
 
 ## Acquiring assets
 
-`AcquireAsync<T>` takes an [`IAssetKey<T>`](keys-and-loaders.md) and a `CancellationToken`, and
-returns a `UniTask<AssetHandle<T>>`:
+`AcquireAsync` looks the asset up by the key's `Id`:
+
+- If the manager has no asset with that `Id`, it starts the loader registered for the asset type
+  and the key's type.
+- If the asset is loaded, or is still loading, the call uses it. Calls made while a load is
+  running wait for that one load.
+
+Each call that succeeds adds one reference and returns a new `AssetHandle<T>`. Disposing the
+handle releases that reference.
 
 ```csharp
-using Vecerdi.Extensions.UnityCore.AssetManagement;
-
-var key = new FileTexture2DKey(filePath);
-using var handle = await assetManager.AcquireAsync(key, cancellationToken);
-var texture = handle.Asset;
+using var first = await assetManager.AcquireAsync(new FileTexture2DKey(filePath), cancellationToken);
+using var second = await assetManager.AcquireAsync(new FileTexture2DKey(filePath), cancellationToken);
+// first.Asset and second.Asset are the same Texture2D. The file was loaded once.
 ```
 
-The key's `Id` is the cache identity: the first `AcquireAsync` for a given `Id` creates an entry
-and kicks off the registered loader for that result/key type pair; every subsequent
-`AcquireAsync` for the *same* `Id` — whether it arrives before or after the first load finishes —
-attaches to the same entry instead of starting a second load. Concurrent callers racing to
-acquire the same key therefore dedupe into one load and each get their own handle once it
-completes. Requesting an `Id` under a different `T` than it was first registered with throws
-`InvalidOperationException`.
+`AcquireAsync` throws:
 
-Each successful `AcquireAsync` call increments the entry's reference count by one and returns a
-fresh `AssetHandle<T>` tied to it; disposing that handle releases the reference (see
-[Handles](handles.md)). If no loader is registered for the `(T, TKey)` pair, `AcquireAsync` throws
-`InvalidOperationException`. If the caller's token is canceled while the load is in flight, or the
-load itself throws, `AcquireAsync` propagates the exception and still balances the reference count
-it took — the failure path releases the reference it retained up front, so a failed or canceled
-acquire leaks nothing.
+| Exception | When |
+|---|---|
+| `ArgumentNullException` | The key or its `Id` is `null` |
+| `InvalidOperationException` | No loader is registered for the asset type and the key's type |
+| `InvalidOperationException` | The `Id` is already in use for an asset of another type |
+| `OperationCanceledException` | The cancellation token was cancelled before the load finished |
+| The loader's exception | The load failed |
 
-> [!NOTE]
-> A key's `Id` must not be null — it's read the moment you call `AcquireAsync`, before anything
-> else happens.
+A call that throws holds no reference afterwards.
 
-## Reference counting and the keep-alive window
+When a load fails, every call waiting for it gets the exception, and the manager forgets the
+`Id`. The next `AcquireAsync` for it starts a new load.
 
-An asset is loaded once and shared by every handle for its `Id`; it's only actually destroyed
-after every handle referencing it has been disposed *and* the `KeepAliveOnZeroRefs` window has
-elapsed with no new acquire. Releasing the last reference doesn't dispose synchronously — it
-schedules a delayed disposal after `KeepAliveOnZeroRefs`. If a new `AcquireAsync` (or a
-[`Clone()`](handles.md)) comes in for that `Id` before the delay elapses, the pending disposal is
-canceled and the same loaded asset is handed out again, with no reload. This is what makes the
-manager cheap for the "released and immediately re-requested" pattern — a card scrolling out of
-and back into view, a view being torn down and rebuilt.
+Cancelling the token stops that one call from waiting. It does not stop the load, because other
+callers may be waiting for the same load. The manager cancels a load when no caller holds a
+reference to it and the keep-alive time has passed, or when the manager is disposed.
 
-## Disposal
+## Reference counts and the keep-alive time
 
-When an entry's reference count reaches zero and the keep-alive window elapses without revival,
-the manager disposes it:
+The reference count of an asset is the number of handles to it that have not been disposed.
+`AcquireAsync` and [`Clone()`](handles.md#cloning) each add one, and disposing a handle removes
+one.
 
-1. The entry's dependency handles (other `IAssetHandle`s the loader attached via
-   [`LoadResult<T>`](keys-and-loaders.md)) are disposed in **reverse** order.
-2. Execution switches to the main thread (`UniTask.SwitchToMainThread`).
-3. The underlying Unity `Object` is destroyed.
+When the count reaches zero, the manager waits for `KeepAliveOnZeroRefs` and then destroys the
+asset. If the asset is acquired or cloned during that time, the manager keeps it and returns the
+same object. This avoids a reload when something releases an asset and asks for it again shortly
+afterwards, such as a list row that scrolls out of view and back in.
 
-Because disposal always hops to the main thread before touching the Unity object, releasing the
-final handle to an asset is safe to do from a background thread.
+After the asset is destroyed, the next `AcquireAsync` for its `Id` loads it again.
 
-## Thread safety
+## When an asset is destroyed
 
-Structural changes to the manager's internal state — registering a loader, creating or removing
-an entry — are serialized behind a single internal lock. Reference-count changes
-(`AcquireAsync`'s initial retain, `Clone`'s retain, and `Dispose`'s release) use `Interlocked`
-operations, so `AcquireAsync`, retaining, and releasing are all safe to call concurrently from any
-thread. The loader's actual work runs outside the lock, so a slow load never blocks unrelated
-`AcquireAsync`/release calls on other assets.
+The manager destroys the Unity object first, on the main thread. It then disposes the asset's
+[dependencies](keys-and-loaders.md#dependencies) in reverse order. A dependency whose last
+reference this was is destroyed without a keep-alive time of its own. For example, a texture that
+only a sprite was using is destroyed together with the sprite.
+
+## Threads
+
+`AcquireAsync`, `RegisterLoader`, `TryGetReferenceCount`, `Clone()` and disposing a handle can be
+called from any thread. The manager always destroys Unity objects on the main thread, so the last
+handle to an asset can be disposed on a background thread.
+
+A loader is called on the thread of the `AcquireAsync` call that starts the load. See
+[writing a loader](keys-and-loaders.md#writing-a-loader).
 
 ## Diagnostics
 
-`TryGetReferenceCount(string id, out int referenceCount)` looks up the live reference count for
-an `Id` without acquiring a handle — useful for assertions in tests or logging.
-
-`IAssetManagerDiagnostics` is registered alongside `IAssetManager` (the same singleton implements
-both) and exposes `DumpState()`, which logs every live entry — id, type, reference count, whether
-it's loaded, its dependency count, and whether it's pending delayed disposal — at debug level.
-Inject `IAssetManagerDiagnostics` when you want a diagnostics hook without pulling in the full
-`IAssetManager` surface:
+`TryGetReferenceCount` is meant for tests and logging:
 
 ```csharp
-using Vecerdi.Extensions.UnityCore.AssetManagement;
-
-[Inject] internal IAssetManagerDiagnostics Diagnostics { get; set; } = null!;
-
-Diagnostics.DumpState();
+if (assetManager.TryGetReferenceCount(key.Id, out var references)) {
+    Debug.Log($"{key.Id} has {references} references");
+}
 ```
+
+`IAssetManagerDiagnostics` has one method, `DumpState()`. It writes one debug-level log line for
+each asset the manager holds, with the asset's `Id`, type, reference count, whether it has
+finished loading, its number of dependencies, and whether it is waiting out the keep-alive time.
+`AssetManager` implements the interface, and `AddAssetManager` registers it. Without a logger,
+`DumpState()` writes nothing.
 
 ## Disposing the manager
 
-`AssetManager` implements `IDisposable` and `IAsyncDisposable`, disposing every live entry
-regardless of its reference count. `IAssetManager` itself doesn't expose either interface, but
-because it's registered as a singleton via a factory, the built-in DI container tracks the
-instance and disposes it automatically when the container is torn down — you don't need to call
-it yourself in normal application shutdown. An `AssetManager` you constructed yourself is yours to
-dispose.
+`AssetManager` implements `IDisposable` and `IAsyncDisposable`. `Dispose()` does the following:
 
-Disposal never waits for the main thread, so it is safe from any thread, including code that is
-itself blocking the main thread (the container's teardown is one). `Dispose()` and `DisposeAsync()`
-do the same work: they release every entry's dependencies at once, then destroy the loaded objects
-inline when called on the main thread, or post the destroys to the main thread's next update when
-called from anywhere else (`DisposeAsync()` completes without waiting for them).
+- Destroys every loaded asset, whatever its reference count.
+- Cancels the token of every load that is still running.
+
+It can be called from any thread and never waits for the main thread. Called on the main thread,
+it destroys the objects before it returns. Called on another thread, it queues the destruction
+for the main thread's next update and returns. `DisposeAsync()` calls `Dispose()` and completes
+immediately.
+
+> [!WARNING]
+> Handles that are still alive when the manager is disposed refer to destroyed assets. Their
+> `Asset` property returns `null`, and `Clone()` throws
+> `ObjectDisposedException`. Disposing such a handle is still safe. Do not acquire from a manager
+> after disposing it.
 
 ## See also
 
-- [Handles](handles.md) — `AssetHandle<T>`, cloning, and ownership.
-- [Keys and loaders](keys-and-loaders.md) — the key/loader contract and the built-in
-  implementations.
-- [Textures and sprites](textures-and-sprites.md) — the convenience layer for the common case.
+- [Handles](handles.md): what `AcquireAsync` returns, and who disposes it.
+- [Keys and loaders](keys-and-loaders.md): the built-in keys and loaders, and writing your own.
+- [Textures and sprites](textures-and-sprites.md): extension methods that load a texture or a
+  sprite from a file in one call.

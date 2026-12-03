@@ -1,116 +1,152 @@
 ---
 title: Caching
-description: InMemoryCache and SingleValueCache -- thread-safe TTL caches with lazy eviction and an eviction callback.
+description: Two thread-safe caches that drop their values after a set time, one keyed and one holding a single value.
 order: 2
 tags: [utilities, caching]
 sources:
   - Core/Caching/InMemoryCache.cs
   - Core/Caching/SingleValueCache.cs
-  - Tests/Caching/
+  - Tests/Caching/InMemoryCacheTests.cs
+  - Tests/Caching/SingleValueCacheTests.cs
 ---
 
 # Caching
 
-The `Vecerdi.Extensions.UnityCore.Caching` namespace provides two small time-to-live caches:
-`InMemoryCache<TKey, TValue>` for keyed lookups and `SingleValueCache<TValue>` for the common
-degenerate case of caching exactly one thing — a fetched configuration, a computed summary, an
-expensive query result. Both take their TTL as a constructor argument and throw
-`ArgumentOutOfRangeException` if it is not greater than zero, both are thread-safe via an
-internal lock, and neither runs a background timer: expiry is checked lazily, whenever an entry
-is touched. They need nothing from the engine (the assembly is `Vecerdi.Extensions.Core`).
+`InMemoryCache<TKey, TValue>` keeps values by key, and `SingleValueCache<TValue>` keeps one
+value. Both drop a value a fixed time after it was set. Use them for results that are expensive
+to produce and can be a little out of date, such as a profile fetched from a server.
+
+Both are in the `Vecerdi.Extensions.UnityCore.Caching` namespace, and both can be used from any
+thread.
 
 ```csharp
+using System;
 using Vecerdi.Extensions.UnityCore.Caching;
 
-var summaries = new InMemoryCache<string, LibrarySummary>(TimeSpan.FromMinutes(5));
-```
+public sealed class ProfileStore {
+    private readonly InMemoryCache<string, Profile> m_Profiles = new(TimeSpan.FromMinutes(5));
 
-## Lazy eviction
+    public Profile GetProfile(string playerId) {
+        return m_Profiles.GetOrAdd(playerId, static id => Profile.Load(id));
+    }
 
-An entry expires when more than the TTL has passed since it was last set. The TTL is measured on
-a monotonic clock, so changing the system time neither expires an entry early nor keeps it alive.
-Nothing happens at the moment of expiry — the entry is removed the next time something looks at
-it: `TryGetValue`, `ContainsKey`, `GetOrAdd`, and their single-value counterparts all evict an
-expired entry they encounter before reporting a miss. `Count` is the honest exception: it reports
-the raw entry count, *including* expired entries nobody has touched yet.
-
-`InMemoryCache` also sweeps itself when written to, at most once per TTL, so entries for keys
-nobody asks for again are dropped without anyone calling `EvictExpired()`.
-
-## Values that need releasing
-
-The caches do not own their values and never dispose one. If a dropped value holds something that
-needs releasing, pass a callback as the constructor's `onEvicted` argument. It is called once for
-every entry the cache drops — by expiry, by `Evict`, by being replaced through `Set`, or by
-`Clear` — outside the cache's lock, on the thread whose call dropped the entry:
-
-```csharp
-var previews = new InMemoryCache<string, PreviewImage>(TimeSpan.FromMinutes(5), onEvicted: static (_, image) => image.Dispose());
-```
-
-> [!WARNING]
-> An entry can be dropped while a caller still holds the value it read a moment ago: expiry and
-> `Set` on another thread do not wait for readers. Release in `onEvicted` only what no reader
-> keeps using after its call returns; for anything held longer, count references in the value
-> itself and have the callback give up the cache's one.
-
-## InMemoryCache&lt;TKey, TValue&gt;
-
-| Member | Description |
-|---|---|
-| `Count` | Number of entries, including expired ones not yet evicted |
-| `TryGetValue(TKey, out TValue)` | `true` and the value when present and fresh; evicts on the way out if expired |
-| `GetValueOrDefault(TKey)` | The value, or `default` on a miss |
-| `Set(TKey, TValue)` | Inserts or replaces, starting the entry's TTL now |
-| `GetOrAdd(TKey, Func<TKey, TValue>)` | Returns the fresh value or runs the factory and caches the result |
-| `Evict(TKey)` / `Evict(IEnumerable<TKey>)` | Removes one entry (`true` if found) or several (returns the count removed) |
-| `EvictExpired()` | Manual sweep; removes every expired entry and returns how many |
-| `ContainsKey(TKey)` | `true` if a fresh entry exists; evicts an expired one it finds |
-| `Clear()` | Removes everything |
-
-The constructor also takes an `IEqualityComparer<TKey>`, for keys such as case-insensitive paths.
-
-`GetOrAdd` runs its factory *inside* the lock. That guarantees the factory executes exactly once
-per miss even under concurrency, but it also means every other cache operation blocks until the
-factory returns — keep factories cheap, and never block inside one on work that itself touches
-the cache.
-
-Call `EvictExpired()` yourself only for a cache that is read but rarely written while it holds
-large values: the sweep on write does not run then.
-
-## SingleValueCache&lt;TValue&gt;
-
-The single-value cache is the same contract minus the key:
-
-| Member | Description |
-|---|---|
-| `HasValue` | `true` if a fresh value is cached; evicts an expired one it finds |
-| `TryGetValue(out TValue)` | `true` and the value when fresh |
-| `GetValueOrDefault()` | The value, or `default` |
-| `Set(TValue)` | Replaces the value |
-| `GetOrSet(Func<TValue>)` | Returns the fresh value or runs the factory inside the lock and caches the result |
-| `GetOrSetAsync(Func<ValueTask<TValue>>)` | Async variant; the factory runs *outside* the lock, once per miss — see below |
-| `Clear()` | Removes the value |
-
-```csharp
-using System.Threading.Tasks;
-using Vecerdi.Extensions.UnityCore.Caching;
-
-private readonly SingleValueCache<LibraryStats> m_StatsCache = new(TimeSpan.FromSeconds(30));
-
-public ValueTask<LibraryStats> GetStatsAsync(CancellationToken cancellationToken) {
-    return m_StatsCache.GetOrSetAsync(() => ComputeStatsAsync(cancellationToken));
+    public void OnProfileEdited(string playerId) {
+        m_Profiles.Evict(playerId);
+    }
 }
 ```
 
-`GetOrSetAsync` cannot hold a lock across an `await`, so it checks the cache under the lock,
-releases it, awaits the factory, and re-acquires the lock to store the result. The factory still
-runs only once per miss: a caller that misses while another caller's factory is running waits
-for that one and gets the same value, or the same exception. A hit completes synchronously and
-allocates nothing, which is why the method returns a `ValueTask`: await it once, right away.
+## Expiry
 
-> [!NOTE]
-> The token a waiting caller passed to its own factory plays no part, because its factory never
-> runs: the call under way belongs to whoever started it, and cancelling that one fails everyone
-> waiting on it. `Set` or `Clear` while a factory is running wins over it: the factory's result
-> goes to the callers waiting for it and is not cached.
+The constructor takes the time-to-live. It has to be greater than zero, or the constructor
+throws `ArgumentOutOfRangeException`.
+
+- A value expires when the time-to-live has passed since it was set. Reading a value does not
+  extend its time. Setting it again does.
+- Changing the system clock has no effect on when a value expires.
+- The caches have no timer. An expired value is dropped the next time it is looked up.
+- `InMemoryCache` also removes every expired entry when it is written to, at most once per
+  time-to-live. Entries that are never looked up again are removed this way.
+
+## InMemoryCache
+
+| Member | Description |
+|---|---|
+| `TryGetValue(TKey, out TValue)` | Gets the value for a key. Returns `false` if there is none or it has expired |
+| `GetValueOrDefault(TKey)` | The value for a key, or `default` if there is none or it has expired |
+| `ContainsKey(TKey)` | Whether the key has a value that has not expired |
+| `Set(TKey, TValue)` | Stores a value, replacing any value the key had, and starts its time-to-live |
+| `GetOrAdd(TKey, Func<TKey, TValue>)` | Returns the value for a key. If there is none, calls the factory, stores its result and returns it |
+| `Evict(TKey)` | Removes a key. Returns whether it was there |
+| `Evict(IEnumerable<TKey>)` | Removes several keys. Returns how many were there |
+| `EvictExpired()` | Removes every expired entry. Returns how many there were |
+| `Clear()` | Removes every entry |
+| `Count` | The number of entries, including expired ones that have not been removed yet |
+
+The constructor's optional `comparer` argument is an `IEqualityComparer<TKey>` that decides
+which keys are equal, for example `StringComparer.OrdinalIgnoreCase`.
+
+`GetOrAdd` calls the factory while it holds the cache's lock. The factory runs once per missing
+key, and every other call on the cache, from any thread, waits until it returns. Keep the
+factory short. If the factory throws, nothing is stored and the exception reaches the caller.
+`GetOrAdd` throws `ArgumentNullException` for a null factory.
+
+Call `EvictExpired()` on a cache that is read often and seldom written, where the removal on
+write does not run.
+
+## SingleValueCache
+
+| Member | Description |
+|---|---|
+| `TryGetValue(out TValue)` | Gets the value. Returns `false` if there is none or it has expired |
+| `GetValueOrDefault()` | The value, or `default` if there is none or it has expired |
+| `HasValue` | Whether there is a value that has not expired |
+| `Set(TValue)` | Stores a value, replacing the current one, and starts its time-to-live |
+| `GetOrSet(Func<TValue>)` | Returns the value. If there is none, calls the factory, stores its result and returns it |
+| `GetOrSetAsync(Func<ValueTask<TValue>>)` | The same, with an asynchronous factory |
+| `Clear()` | Removes the value |
+
+`GetOrSet` calls the factory while it holds the lock, in the same way as
+`InMemoryCache.GetOrAdd`.
+
+### GetOrSetAsync
+
+`GetOrSetAsync` takes a factory that returns a `ValueTask<TValue>` and returns one itself:
+
+```csharp
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Vecerdi.Extensions.UnityCore.Caching;
+
+public sealed class LeaderboardClient {
+    private readonly SingleValueCache<Leaderboard> m_Cache = new(TimeSpan.FromSeconds(30));
+
+    public async UniTask<Leaderboard> GetLeaderboardAsync(CancellationToken cancellationToken) {
+        return await m_Cache.GetOrSetAsync(async () => await DownloadAsync(cancellationToken));
+    }
+
+    private UniTask<Leaderboard> DownloadAsync(CancellationToken cancellationToken) {
+        // ...
+    }
+}
+```
+
+- The factory runs outside the lock, so other calls on the cache do not wait for it.
+- The factory runs once per miss. A caller that misses while another caller's factory is
+  running waits for that factory and gets its result, or its exception. Its own factory is not
+  called, so its own cancellation token is not used.
+- If the factory throws, nothing is stored, and the next call runs a factory again.
+- If `Set` or `Clear` is called while the factory is running, the factory's result is returned
+  to the callers waiting for it and is not stored.
+- Await the returned `ValueTask` once, and do it straight away. When the value is already
+  cached, it completes synchronously.
+
+## Releasing values
+
+The caches never dispose a value. To release what a value holds when the cache drops it, pass
+an `onEvicted` callback to the constructor. `InMemoryCache` calls it with the key and the value,
+and `SingleValueCache` with the value.
+
+```csharp
+private readonly InMemoryCache<string, Profile> m_Profiles = new(
+    TimeSpan.FromMinutes(5),
+    onEvicted: static (_, profile) => profile.Dispose());
+```
+
+The callback is called once for each value the cache drops: one that expired, was replaced by
+`Set`, was removed by `Evict`, or was removed by `Clear`. It runs after the cache has released
+its lock, on the thread whose call dropped the value, so it can use the cache.
+
+> [!WARNING]
+> A value can be dropped while another caller is still using it. A caller that read the value a
+> moment ago keeps its reference after the entry expires or is replaced. Release in `onEvicted`
+> only things that no caller uses after its call to the cache returns.
+
+A result of `GetOrSetAsync` that was not stored, because `Set` or `Clear` ran first, was never
+in the cache, so `onEvicted` is not called for it.
+
+## See also
+
+- [Value containers](value-containers.md): `Box` and `OptionalValue`.
+- [Utilities](README.md): the other utility pages.

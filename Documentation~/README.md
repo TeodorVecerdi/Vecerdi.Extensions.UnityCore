@@ -1,50 +1,29 @@
 ---
 title: Vecerdi.Extensions.UnityCore Documentation
-description: Documentation index for the Vecerdi.Extensions.UnityCore Unity package.
+description: The index of the Vecerdi.Extensions.UnityCore documentation.
 order: 0
 tags: [index]
 ---
 
 # Vecerdi.Extensions.UnityCore documentation
 
-Vecerdi.Extensions.UnityCore is the foundation layer of the Vecerdi.* Unity packages:
-result-based error handling, a ref-counted async asset manager, priority-ordered events and
-change notification, fixed-capacity collections, and a broad set of extensions, polyfills, and
-editor tooling. Everything built on top — including
-Vecerdi.Extensions.UI and the games and apps that depend on it — consumes these primitives. This
-index maps the documentation; if you are new, start with
-[Getting Started](getting-started/README.md).
+Vecerdi.Extensions.UnityCore is a Unity package with building blocks for application code. If you
+are new to it, start with [Getting started](getting-started/README.md).
 
 ## Areas
 
-| Area | What lives there |
+| Area | What it covers |
 |---|---|
-| [Getting started](getting-started/README.md) | Installation, dependencies, and a tour of the package's layers |
-| [Errors](errors/README.md) | `ErrorOr<T>` results and the `Error` record — failures as values |
-| [Asset management](asset-management/README.md) | The ref-counted async asset manager: handles, keys, loaders |
-| [Async](async/README.md) | Cancellation scopes, delayed and throttled calls, awaited-LINQ helpers |
-| [Events](events/README.md) | Priority-ordered events, `Notifiable<T>` change notification, the `[Subscribable]` generator |
-| [Collections](collections/README.md) | `CircularBuffer<T>`, `ChunkedList<T>`, and collection helpers |
-| [Extensions](extensions/README.md) | Extension methods for objects, strings, spans, and Unity types |
-| [Utilities](utilities/README.md) | Random, caching, value containers, text, language codes, shortcuts, polyfills, Unity paths |
-| [Editor](editor/README.md) | Editor resources, menu items, and drawers |
-| [Tutorials](tutorials/README.md) | Cross-feature walkthroughs |
+| [Getting started](getting-started/README.md) | Installing the package, and a walkthrough that uses several areas together |
+| [Errors](errors/README.md) | `ErrorOr<T>` results and the `Error` type |
+| [Asset management](asset-management/README.md) | The asset manager, handles, keys and loaders |
+| [Async](async/README.md) | `AsyncHandler`, delayed and throttled calls, and LINQ-style helpers for awaited sequences |
+| [Events](events/README.md) | Priority events, `Notifiable<T>`, and the `[Subscribable]` generator |
+| [Collections](collections/README.md) | `CircularBuffer<T>`, `ChunkedList<T>`, and collection extension methods |
+| [Extensions](extensions/README.md) | Extension methods for objects, strings, spans and Unity types |
+| [Utilities](utilities/README.md) | Random numbers, caching, value containers, text, language codes, logging, polyfills, Unity paths |
+| [Editor](editor/README.md) | Editor resources, menu items, drawers, and the bundled analyzer |
 
-## Highlights
+## Companion files
 
-- **Failures as values** — [`ErrorOr<T>`](errors/error-or.md) makes expected failure part of
-  the method signature; it is the standard return type for a service-layer method whose failure
-  modes are expected, not exceptional.
-- **Ref-counted asset loading** — the [asset manager](asset-management/README.md) deduplicates
-  concurrent loads, tracks handle lifetimes, and disposes assets shortly after the last
-  reference is released.
-- **Ordered, generator-backed events** — [priority events](events/priority-events.md) invoke
-  subscribers in a declared order, and the `[Subscribable]` source generator turns private
-  event fields into typed public surfaces.
-
-## Meta
-
-- [Documentation style guide](_style-guide.md) — conventions for writing these articles.
-- [Companion files](assets/README.md) — copyable source files extracted from the articles.
-- [Screenshot capture checklist](_capture-list.md) — every pending image placeholder with
-  staging notes.
+[Companion files](assets/README.md) lists the complete source files for the longer code examples.

@@ -1,41 +1,48 @@
 ---
 title: Menu items
-description: The package's editor menu commands -- recompile, persistent data path, and asset reserialization.
+description: The commands the package adds to the editor's menu bar. Recompile scripts, open the persistent data folder, and reserialize the selected assets.
 order: 3
 tags: [editor]
 sources:
-  - Editor/MenuItems/
+  - Editor/MenuItems/CompilationMenuItems.cs
+  - Editor/MenuItems/MiscMenuItems.cs
 ---
 
 # Menu items
 
-The package adds a handful of menu commands to the editor: two general conveniences under a
-top-level `Vecerdi.Extensions` menu and an asset maintenance command. None of them require
-setup — they appear as soon as the package is in the project.
+The package adds a `Vecerdi.Extensions` menu to the editor's menu bar, with three commands. They
+need no setup.
+
+| Command | What it does |
+|---|---|
+| Vecerdi.Extensions > Recompile Code | Requests a script compilation |
+| Vecerdi.Extensions > Open Persistent Data Path | Shows `Application.persistentDataPath` in the file browser |
+| Vecerdi.Extensions > Assets > Reserialize Selected Assets | Rewrites the selected assets in the current serialization format |
 
 ## Recompile Code
 
-**Vecerdi.Extensions > Recompile Code** calls `CompilationPipeline.RequestScriptCompilation()`,
-forcing a full script compilation pass. Use it when the editor hasn't picked up a change that
-should have triggered one — an edited `csc.rsp`, a source generator update, or a stale compile
-state after switching branches.
+Requests a compilation of the project's scripts, as
+`CompilationPipeline.RequestScriptCompilation()` does. Use it when the editor has not picked up
+a change that needs one, such as an edited `csc.rsp` file or a replaced analyzer DLL.
+
+When the editor runs in MSBuild compilation mode (started with `-enable-msbuild`), the command
+requests the compilation through that mode's own entry point, so it works in both modes.
 
 ## Open Persistent Data Path
 
-**Vecerdi.Extensions > Open Persistent Data Path** reveals `Application.persistentDataPath` in
-the operating system's file browser — the folder where the application stores its saved data,
-which is otherwise tedious to navigate to by hand. If the folder has any contents, the first
-entry is highlighted so the browser opens *inside* the folder rather than merely selecting it.
+Opens the operating system's file browser at `Application.persistentDataPath`, the folder where
+the project stores its saved data. When the folder has contents, the browser opens inside it
+with the first entry selected. When it is empty, the folder itself is selected in its parent.
 
 ## Reserialize Selected Assets
 
-**Vecerdi.Extensions > Assets > Reserialize Selected Assets** runs
-`AssetDatabase.ForceReserializeAssets` over the assets currently selected in the Project
-window, rewriting their serialized files (and `.meta` files) in the current Unity version's
-format. Reach for it when upgrading Unity leaves assets in a mixed serialization state, or when
-you want a one-time noisy diff instead of assets re-serializing piecemeal as they get touched.
+Calls `AssetDatabase.ForceReserializeAssets` for the assets selected in the Project window.
+Unity loads each asset and writes it and its `.meta` file back in the format of the running
+editor version. Use it after a Unity upgrade to get the format changes of chosen assets into one
+commit.
 
 ## See also
 
-- [Editor resources](editor-resources.md) — the label-based asset lookup used by the package's
-  other editor tooling.
+- [Editor resources](editor-resources.md): loading editor-only assets from labelled folders.
+- [Drawers and inspectors](drawers-and-inspectors.md): the `[Angle]` and `OptionalValue<T>`
+  drawers.

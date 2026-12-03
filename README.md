@@ -1,23 +1,23 @@
 # Vecerdi.Extensions.UnityCore
 
-The foundation layer of the Vecerdi.* Unity packages: results instead of exceptions, a ref-counted asset manager,
-ordered events with generated subscriptions, and the extensions, collections and editor tooling everything else builds
-on.
+A Unity package with building blocks for application code: results for methods that can fail, a reference-counted asset
+manager, events whose handlers run in a set order, and a collection of extensions, utilities and editor helpers. The
+other Vecerdi.* packages build on it.
 
-## At a glance
+## What is in it
 
-| Area | What you get | Docs |
+| Area | Contents | Docs |
 |---|---|---|
-| Errors | `ErrorOr<T>` results: expected failures in the signature, `TryGetError` early returns, `Map`/`Discard`/`Unwrap` | [errors](Documentation~/errors/README.md) |
-| Asset management | Ref-counted, deduplicated async loading with a keep-alive window; one-call textures and sprites | [asset management](Documentation~/asset-management/README.md) |
-| Events | `PriorityEvent` (ordered subscribers), `Notifiable<T>`, and `[Subscribable]` generating the public side | [events](Documentation~/events/README.md) |
-| Async | `AsyncHandler` (latest call wins), `DelayedCall` / `ThrottledCall`, awaited-LINQ helpers | [async](Documentation~/async/README.md) |
-| Collections | `CircularBuffer<T>`, `ChunkedList<T>` | [collections](Documentation~/collections/README.md) |
-| Extensions | Unity fake-null (`OrNull`), strings, allocation-free span splitting, and more | [extensions](Documentation~/extensions/README.md) |
-| Utilities | Seeded random, TTL caches, keyboard shortcuts, language codes, polyfills | [utilities](Documentation~/utilities/README.md) |
-| Editor | Editor resources, menu items, the `[Angle]` knob drawer | [editor](Documentation~/editor/README.md) |
+| Errors | `ErrorOr<T>` and `ErrorOrVoid`, results that hold a value or an error | [errors](Documentation~/errors/README.md) |
+| Asset management | An async asset manager that shares loads and counts references, with helpers for textures and sprites | [asset management](Documentation~/asset-management/README.md) |
+| Events | `PriorityEvent`, `Notifiable<T>`, and the `[Subscribable]` generator that writes their public properties | [events](Documentation~/events/README.md) |
+| Async | `AsyncHandler` (a new call cancels the previous one), `DelayedCall`, `ThrottledCall`, and LINQ-style helpers for awaited sequences | [async](Documentation~/async/README.md) |
+| Collections | `CircularBuffer<T>`, `ChunkedList<T>`, and extension methods for lists, sequences and hash sets | [collections](Documentation~/collections/README.md) |
+| Extensions | `OrNull` for destroyed Unity objects, and string, span and vector helpers | [extensions](Documentation~/extensions/README.md) |
+| Utilities | Seeded random numbers, caches with expiry, language codes, loggers, polyfills | [utilities](Documentation~/utilities/README.md) |
+| Editor | Editor resources, menu items, drawers for `[Angle]` and `OptionalValue<T>`, the bundled analyzer | [editor](Documentation~/editor/README.md) |
 
-## A taste
+## Example
 
 ```csharp
 using System.Threading;
@@ -32,16 +32,16 @@ using Vecerdi.Extensions.UnityCore.Events;
 
 public sealed partial class PosterView : MonoBehaviour {
     [SerializeField] private Image m_Image = null!;
-    [Subscribable] private readonly PriorityEvent m_PosterShown = new(); // generates a public ISubscribable PosterShown
+    [Subscribable] private readonly PriorityEvent m_PosterShown = new(); // generates the PosterShown property
 
     private AssetHandle<Sprite>? m_Poster;
 
     public async UniTask<ErrorOrVoid> ShowAsync(IAssetManager assets, ErrorOr<string> posterPath, CancellationToken cancellationToken) {
         if (posterPath.TryGetError(out var error)) {
-            return error; // failures are values: the caller decides what to do
+            return error; // pass the failure on to the caller
         }
 
-        m_Poster?.Dispose(); // releases the previous poster; destroyed once nothing else holds it
+        m_Poster?.Dispose(); // releases the previous poster
         m_Poster = await assets.LoadSpriteAsync(posterPath.Value, cancellationToken);
         m_Image.sprite = m_Poster.Asset;
 
@@ -55,17 +55,17 @@ public sealed partial class PosterView : MonoBehaviour {
 
 ## Getting started
 
-On Unity 7, install it through the Package Manager from its git URL (`ai.vecerdi.extensions.unity-core`). It can also be
-embedded under `Assets/`, typically as a git submodule. Then start from
-[Getting started](Documentation~/getting-started/README.md).
+On Unity 7, install the package through the Package Manager from its git URL. Its id is
+`ai.vecerdi.extensions.unity-core`. It can also be embedded under `Assets/`, typically as a git submodule.
 
-- **Requires** UniTask, which has to be installed separately. Embedded on Unity 6000.7 it also needs C# preview
-  features (extension members, `field`) through a patched compiler setup. The steps are in
-  [Installation](Documentation~/getting-started/installation.md).
-- **Bundled:** the `[Subscribable]` generator (`Core/Analyzers/`, built from `Analyzers~/`), applied to every assembly that
-  references `Vecerdi.Extensions.Core`.
-- **Tutorials:** a debounced search, a ref-counted artwork cache, ability cooldowns, loot tables and more in
-  [tutorials](Documentation~/tutorials/README.md).
+- **UniTask** is required and has to be installed separately.
+- **Embedded on Unity 6000.7**, the package also needs C# preview features through a patched compiler.
+- **The `[Subscribable]` generator** is bundled in `Core/Analyzers/` and runs on every assembly that references
+  `Vecerdi.Extensions.Core`.
+
+[Installation](Documentation~/getting-started/installation.md) has the steps, and
+[Your first service](Documentation~/getting-started/first-service.md) is a short walkthrough. The full documentation
+starts at [Documentation~/README.md](Documentation~/README.md).
 
 ## License
 

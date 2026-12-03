@@ -1,124 +1,133 @@
 ---
 title: Editor resources
-description: Label-based discovery of editor-only assets -- folders labeled EditorResources are indexed at load and queried by path or name.
+description: Finding editor-only assets in folders that carry the EditorResources label, by path or by name.
 order: 2
 tags: [editor]
 sources:
-  - Editor/EditorResources/
+  - Editor/EditorResources/EditorResources.cs
+  - Editor/EditorResources/EditorResource.cs
+  - Editor/Attributes/AngleAttributeDrawer.cs
 ---
 
 # Editor resources
 
-`EditorResources` is the package's answer to "where do editor-only assets live?" without the
-usual trade-offs: no `Resources/` folder that ships assets into the build, no hardcoded project
-path that breaks the moment a folder moves. Instead, you put the asset anywhere under a folder
-carrying the `EditorResources` asset label, and editor code looks it up by a path relative to
-that folder — or just by name. The package's own tooling eats this dog food: the
-[`[Angle]` drawer](drawers-and-inspectors.md) loads its knob stylesheet through it.
+`EditorResources` loads assets that only editor code needs, such as icons and stylesheets for
+drawers and editor windows. You put the assets in a folder that carries the `EditorResources`
+asset label, and load them by their path inside that folder. The assets stay out of player
+builds because they are not in a `Resources` folder, and the code keeps working when the labelled
+folder is moved or renamed.
 
-## Labeling a folder
-
-Select a folder in the Project window and open the label picker at the bottom-right of the
-Inspector (the blue label icon on the preview bar). Type `EditorResources` and confirm — the
-label appears on the folder, and everything inside it (at any depth) becomes discoverable.
-
-<!-- CAPTURE: The Inspector for a selected Project-window folder (e.g. Assets/Graphics)
-     with the asset label popup open, showing the EditorResources label applied
-     to the folder. Crop to the bottom of the Inspector: the preview/label bar and the open
-     label popup. -->
-![Applying the EditorResources label to a folder](images/editor-resources-label.png)
-
-A project can have any number of labeled folders; lookups search all of them. A project might
-label `Assets/Graphics` (holding `EditorIcons/`) alongside a root `Assets/EditorResources`
-folder, for instance.
-
-> [!NOTE]
-> The labeled-folder set is captured once, in an `[InitializeOnLoad]` static constructor. A
-> folder you label (or unlabel) is picked up at the next domain reload — a script recompile or
-> editor restart — not immediately. Labeled folders can live under `Assets/` or inside any
-> package — embedded, local `file:` references, and registry packages in the package cache all
-> resolve (physical locations are mapped through `FileUtil.GetPhysicalPath`).
-
-## Loading by path
-
-`GetAssetPath<T>` and `Load<T>` resolve a path *relative to the labeled folders*. With
-`Assets/Graphics` labeled, an icon at
-`Assets/Graphics/EditorIcons/Tools/WrenchIcon.png` loads as:
+The types are in the `Vecerdi.Extensions.UnityCore.Editor` namespace.
 
 ```csharp
 using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Editor;
 
-var texture = EditorResources.Load<Texture2D>("EditorIcons/Tools/WrenchIcon");
+// Assets/EditorAssets carries the label and holds Icons/Wrench.png.
+var icon = EditorResources.Load<Texture2D>("Icons/Wrench");
 ```
 
-The extension is optional. With an extension, each labeled folder is probed directly for the
-exact relative path. Without one, the target directory is enumerated for any file matching the
-name (skipping `.meta` files), so you don't have to care whether an icon is a `.png` or a
-`.tga`. Either way the asset must load as `T`, so the type parameter doubles as a filter.
+## Labelling a folder
 
-Successful resolutions are cached in an in-memory index for the rest of the domain lifetime.
-The cache self-heals: if a cached asset has since been deleted, the entry is dropped and the
-search runs again.
+Select a folder in the Project window, open the asset labels control at the bottom of the
+Inspector, and add the label `EditorResources`. Every asset in the folder, at any depth, can
+then be loaded. The label's name is also available as the constant
+`EditorResources.DirectoryLabel`.
+
+A project can have any number of labelled folders, under `Assets` or inside a package. Every
+lookup searches all of them.
+
+> [!NOTE]
+> The list of labelled folders is read once, when the editor loads its scripts. A folder you
+> label or unlabel is picked up after the next domain reload, for example after a script
+> compilation.
+
+## Loading by path
+
+`Load<T>` takes a path relative to a labelled folder, with forward slashes, and returns the
+asset or `null`. `GetAssetPath<T>` takes the same path and returns the asset's project path
+(`Assets/EditorAssets/Icons/Wrench.png`) or `null`.
+
+- **With an extension** (`"Icons/Wrench.png"`), the file at that exact path is loaded.
+- **Without an extension** (`"Icons/Wrench"`), the files named `Wrench` in the `Icons` folder
+  are tried, whatever their extension, and the first one that loads as `T` is used.
+- The asset has to load as `T`. A file at the right path that is of another type is not
+  returned.
+- When several labelled folders contain the path, the first match is used.
+
+> [!WARNING]
+> A file name that contains a dot, such as `Wrench.Large`, is read as a name with the extension
+> `.Large`. Pass the full file name, `"Icons/Wrench.Large.png"`, for such a file.
+
+A path that was found is remembered, so later calls with the same path do not search again. If
+the asset at a remembered path no longer loads, the search runs again.
 
 ## Finding by name
 
-`Find<T>` and `FindAll<T>` skip paths entirely and run an `AssetDatabase` search scoped to the
-labeled folders — the query is an asset name combined with a `t:` type filter:
+`Find<T>` and `FindAll<T>` search the labelled folders for assets of type `T` by name, at any
+depth:
 
 ```csharp
-var icon = EditorResources.Find<Texture2D>("WrenchIcon");
-var allIcons = EditorResources.FindAll<Texture2D>("Wrench");
+var icon = EditorResources.Find<Texture2D>("Wrench");
+var icons = EditorResources.FindAll<Texture2D>("Wrench");
 ```
 
-A query containing a `/` is treated as a path-qualified name: the last segment is the name to
-search for, and the rest must appear (case-insensitively) in the match's path relative to a
-labeled folder — `Find<Texture2D>("Tools/WrenchIcon")` matches the icon above but
-not a same-named texture elsewhere. `Find` returns the first match; `FindAll` returns them all.
+The search is `AssetDatabase.FindAssets` with the query as the name filter and `T` as the type
+filter, so the query follows Unity's search rules for names. `Find` returns
+the first result, or `null` when there is none. `FindAll` returns every result.
 
-## The API at a glance
+A query that contains a `/` is split at its last slash. The part after it is the name to search
+for, and the part before it has to occur in the asset's path, ignoring case.
+`Find<Texture2D>("Icons/Wrench")` returns a `Wrench` texture whose path contains `Icons`.
 
-All four lookups are `[MustUseReturnValue]` and return `null` (or an empty sequence) when
-nothing matches — a missing editor asset is an expected condition, not an exception.
+## Members
+
+All four methods are static, are generic over `T : UnityEngine.Object`, and do not throw when
+nothing matches.
 
 | Member | Description |
 |---|---|
-| `GetAssetPath<T>(string path)` | The project-relative asset path for a labeled-folder-relative path, or `null` |
-| `Load<T>(string path)` | The asset at a labeled-folder-relative path, or `null` |
-| `Find<T>(string query)` | The first asset matching a name (optionally path-qualified) query, or `null` |
-| `FindAll<T>(string query)` | Every asset matching the query |
+| `Load<T>(string path)` | The asset at a path relative to a labelled folder, or `null` |
+| `GetAssetPath<T>(string path)` | The project path of that asset, or `null` |
+| `Find<T>(string query)` | The first asset of type `T` whose name matches the query, or `null` |
+| `FindAll<T>(string query)` | Every asset of type `T` whose name matches the query. Empty when there is none |
+| `DirectoryLabel` | The label's name, `"EditorResources"` |
 
-## The lazy wrapper
+## EditorResource&lt;T&gt;
 
-Most consumers don't call `Load` repeatedly — they declare an `EditorResource<T>` field once and
-read its `Value`:
+An `EditorResource<T>` holds a path and loads the asset the first time its `Value` is read. Keep
+one in a static field when a drawer or window uses the same asset every time it is built:
 
 ```csharp
+using UnityEditor;
 using UnityEngine.UIElements;
 using Vecerdi.Extensions.UnityCore.Editor;
 
-private static readonly EditorResource<StyleSheet> s_StyleSheet =
-    new("AngleAttribute/AngleDrawer");
+public sealed class ToolboxWindow : EditorWindow {
+    private static readonly EditorResource<StyleSheet> s_StyleSheet = new("Toolbox/Toolbox");
 
-// Later, when building UI:
-if (s_StyleSheet.Value is { } styleSheet) {
-    field.styleSheets.Add(styleSheet);
+    private void CreateGUI() {
+        if (s_StyleSheet.Value is { } styleSheet) {
+            rootVisualElement.styleSheets.Add(styleSheet);
+        }
+    }
 }
 ```
 
-This is exactly how the [`[Angle]` drawer](drawers-and-inspectors.md) loads its knob stylesheet
-from the package's own labeled `_EditorResources` folder.
+| Member | Description |
+|---|---|
+| `EditorResource(string path)` | Stores the path. It is passed to `EditorResources.Load<T>` |
+| `Value` | The asset, or `null` if it cannot be found |
 
-`Value` loads on first access and caches the result. The cache is destroyed-object aware: it
-checks the stored reference through the package's Unity-null-safe `OrNull` helper, so an asset
-that has been unloaded or deleted reads as `null` and triggers a fresh `Load` on the next
-access instead of handing you a stale "fake null" object. `Value` stays `null` for as long as
-the asset genuinely cannot be found.
+`Value` keeps the asset after the first successful load. While the asset cannot be found,
+`Value` is `null` and every read tries to load it again. If the loaded asset is later destroyed
+or deleted, the next read loads it again.
 
-Reach for this system whenever editor code needs an asset that should not ship in the build:
-custom drawer icons, editor window art, stylesheets, or editor configuration singletons.
+The package uses this for its own assets. The [`[Angle]` drawer](drawers-and-inspectors.md)
+loads its stylesheet from a labelled folder inside the package.
 
 ## See also
 
-- [Drawers and inspectors](drawers-and-inspectors.md) — the `[Angle]` drawer, whose knob
-  stylesheet loads through this system.
+- [Drawers and inspectors](drawers-and-inspectors.md): the `[Angle]` and `OptionalValue<T>`
+  drawers.
+- [Menu items](menu-items.md): the commands the package adds to the editor's menus.
