@@ -1,9 +1,10 @@
 ---
 title: Installation
-description: How the package gets into a project as an embedded folder, its dependency table, and the compiler requirements it needs to build.
+description: Installing through the Package Manager or as an embedded folder, the dependency table, and the compiler requirements on Unity 6.
 order: 1
 tags: [getting-started]
 sources:
+  - package.json
   - Vecerdi.Extensions.UnityCore.asmdef
   - Editor/Vecerdi.Extensions.UnityCore.Editor.asmdef
   - Tests/Vecerdi.Extensions.UnityCore.Tests.asmdef
@@ -20,14 +21,56 @@ sources:
 
 # Installation
 
-Vecerdi.Extensions.UnityCore is not published to any package registry and has no `package.json` —
-it isn't a UPM package. It lives embedded in a project under `Assets/`, as a plain folder with
-its own assembly definitions: `Vecerdi.Extensions.UnityCore.asmdef` for the runtime code, a
-`Core/` folder with `Vecerdi.Extensions.Core.asmdef` for the part of it that needs nothing from
-the engine, plus an `Editor/` and a `Tests/` folder each with their own asmdef. A common setup embeds it as a git
-submodule at a path like `Assets/Scripts/Vecerdi.Extensions.UnityCore`. "Installing" the package
-means adding this folder to a project — as a submodule, a subtree, or a plain copy — and
-satisfying the dependencies below so the asmdefs actually compile.
+There are two ways to get the package into a project: through the Package Manager, on Unity 7,
+or embedded under `Assets/`, which also works on Unity 6000.7 with the compiler setup described
+under [Compiler requirements](#compiler-requirements).
+
+## Through the Package Manager
+
+The package id is `ai.vecerdi.extensions.unity-core`, and its manifest asks for Unity 7000.0.
+
+1. **Install UniTask first.** The package needs it, and it is not installed for you: a package
+   manifest can only depend on packages from a registry, and UniTask is installed from git. In
+   **Window > Package Manager**, choose **+ > Install package from git URL** and enter
+   `https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask`.
+2. **Install the package** the same way, with
+   `https://github.com/TeodorVecerdi/Vecerdi.Extensions.UnityCore.git`.
+
+Or add both to `Packages/manifest.json`:
+
+```json
+{
+  "dependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
+    "ai.vecerdi.extensions.unity-core": "https://github.com/TeodorVecerdi/Vecerdi.Extensions.UnityCore.git"
+  }
+}
+```
+
+Nothing else is needed on Unity 7: the editor compiles the package with the language version it
+needs, and the [bundled analyzer](#the-bundled-analyzer) comes with it. Code in a project without
+assembly definitions can use the package directly; an assembly definition of yours references
+`Vecerdi.Extensions.UnityCore`, `Vecerdi.Extensions.Core`, or both (see below).
+
+To run the package's own tests, add the test framework (`com.unity.test-framework`) and list the
+package under `testables` in the same file:
+
+```json
+{
+  "testables": ["ai.vecerdi.extensions.unity-core"]
+}
+```
+
+## Embedded under Assets
+
+The package also works as a plain folder under `Assets/`, with its own assembly definitions:
+`Vecerdi.Extensions.UnityCore.asmdef` for the runtime code, a `Core/` folder with
+`Vecerdi.Extensions.Core.asmdef` for the part of it that needs nothing from the engine, plus an
+`Editor/` and a `Tests/` folder each with their own asmdef. A common setup embeds it as a git
+submodule at a path like `Assets/Scripts/Vecerdi.Extensions.UnityCore`. The folder can be a
+submodule, a subtree, or a plain copy; either way the dependencies below have to be there for the
+asmdefs to compile. This is the route for developing the package alongside a project, and the only
+one on Unity 6000.7.
 
 ## Two runtime assemblies
 
@@ -45,18 +88,17 @@ side it is on. An assembly of yours that must not reference the engine reference
 not pass a reference on to the assemblies that depend on it.
 
 > [!NOTE]
-> There is no installer, no menu item, and no version to pick from a registry. Whatever is
-> checked into the folder is the version you get; upgrading means updating the submodule (or
-> copy) to a newer commit.
+> An embedded copy has no version to pick: whatever is checked into the folder is the version you
+> get, and upgrading means updating the submodule (or copy) to a newer commit.
 
 ## Dependencies
 
 The runtime asmdef (`Vecerdi.Extensions.UnityCore.asmdef`) declares one assembly reference.
-It needs a package present in the host project to resolve:
+It needs a package present in the project to resolve:
 
-| Reference | Provided by | Found in this project |
+| Reference | Provided by | Installed as |
 |---|---|---|
-| `UniTask` | [UniTask](https://github.com/Cysharp/UniTask) | UPM git package `com.cysharp.unitask` in `Packages/manifest.json` |
+| `UniTask` | [UniTask](https://github.com/Cysharp/UniTask) | The git package `com.cysharp.unitask`, added to `Packages/manifest.json` |
 
 Beyond that reference, the assemblies use two more things. Neither is a package, and neither
 needs anything from the host project:
@@ -72,6 +114,9 @@ needs anything from the host project:
 > [Drawers and inspectors](../editor/drawers-and-inspectors.md)).
 
 ## Compiler requirements
+
+This section is for Unity 6000.7, where the package can only be embedded. Unity 7 compiles with
+the latest C# version on .NET 10, so none of it applies there.
 
 The source uses C# language features beyond what Unity accepts by default — extension members
 (`extension(...)` blocks) and the `field` keyword appear throughout the package — so building it
