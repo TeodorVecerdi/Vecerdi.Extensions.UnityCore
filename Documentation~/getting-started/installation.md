@@ -21,9 +21,11 @@ sources:
 
 # Installation
 
-There are two ways to get the package into a project: through the Package Manager, on Unity 7,
-or embedded under `Assets/`, which also works on Unity 6000.7 with the compiler setup described
-under [Compiler requirements](#compiler-requirements).
+There are two ways to add the package to a project:
+
+- Through the Package Manager. This needs Unity 7.
+- Embedded under `Assets/`. This also works on Unity 6000.7, with the setup described under
+  [Compiler requirements](#compiler-requirements).
 
 ## Through the Package Manager
 
@@ -59,86 +61,64 @@ package under `testables` in the same file:
 
 ## Embedded under Assets
 
-The package also works as a plain folder under `Assets/`, with its own assembly definitions:
-`Vecerdi.Extensions.UnityCore.asmdef` for the runtime code, a `Core/` folder with
-`Vecerdi.Extensions.Core.asmdef` for the part of it that needs nothing from the engine, plus an
-`Editor/` and a `Tests/` folder each with their own asmdef. A common setup embeds it as a git
-submodule at a path like `Assets/Scripts/Vecerdi.Extensions.UnityCore`. The folder can be a
-submodule, a subtree, or a plain copy; either way the dependencies below have to be there for the
-asmdefs to compile. This is the route for developing the package alongside a project, and the only
-one on Unity 6000.7.
+The package also works as a folder under `Assets/`, for example as a git submodule at
+`Assets/Scripts/Vecerdi.Extensions.UnityCore`. A subtree or a plain copy works too. Use this route
+to develop the package alongside a project, or to use it on Unity 6000.7.
 
-## Runtime assemblies
+An embedded copy has no version number to choose. The project uses whatever is in the folder, and
+you upgrade by updating the submodule or the copy.
 
-The runtime code is split in two by what it may reference:
+UniTask has to be installed in the project, as described above. On Unity 6000.7 the
+[compiler requirements](#compiler-requirements) apply as well.
 
-| Assembly | Folder | Holds |
+## Assemblies
+
+| Assembly | Folder | Contents |
 |---|---|---|
-| `Vecerdi.Extensions.Core` | `Core/` | Everything that needs neither the engine nor UniTask: the error types, events and `Notifiable<T>`, collections, caches, random, the polyfills, text and string helpers, `AsyncHandler` with `DelayedCall` and `ThrottledCall`, the static loggers. It sets `noEngineReferences`. |
-| `Vecerdi.Extensions.UnityCore` | the package root | Everything else: asset management, the `UniTask` helpers, Unity extensions and attributes. |
+| `Vecerdi.Extensions.Core` | `Core/` | The code that needs neither the engine nor UniTask: errors, events and `Notifiable<T>`, collections, caches, random numbers, polyfills, text helpers, `AsyncHandler`, `DelayedCall`, `ThrottledCall` and the loggers |
+| `Vecerdi.Extensions.UnityCore` | the package root | Everything else: asset management, the UniTask helpers, Unity extensions and attributes |
+| `Vecerdi.Extensions.UnityCore.Editor` | `Editor/` | Drawers, menu items and editor resources |
+| `Vecerdi.Extensions.UnityCore.Tests` | `Tests/` | The package's tests |
 
-The split is about what an assembly can build against, not about what the code is: the
-namespaces are `Vecerdi.Extensions.UnityCore.*` in both, so a type keeps its `using` whichever
-side it is on. An assembly of yours that must not reference the engine references
-`Vecerdi.Extensions.Core` alone; one that uses types from both references both, since Unity does
-not pass a reference on to the assemblies that depend on it.
+The namespaces are `Vecerdi.Extensions.UnityCore.*` in both runtime assemblies, so a type's
+`using` line does not depend on which assembly it is in.
 
-> [!NOTE]
-> An embedded copy has no version to pick: whatever is checked into the folder is the version you
-> get, and upgrading means updating the submodule (or copy) to a newer commit.
+An assembly definition of yours has to reference each assembly it uses, because Unity does not
+pass references on. Reference `Vecerdi.Extensions.Core` alone from an assembly that must not
+reference the engine. Reference both for code that uses types from both.
 
 ## Dependencies
 
-The runtime asmdef (`Vecerdi.Extensions.UnityCore.asmdef`) declares one assembly reference.
-It needs a package present in the project to resolve:
-
-| Reference | Provided by | Installed as |
+| Dependency | Used for | How to get it |
 |---|---|---|
-| `UniTask` | [UniTask](https://github.com/Cysharp/UniTask) | The git package `com.cysharp.unitask`, added to `Packages/manifest.json` |
-
-Beyond that reference, the assemblies use two more things. Neither is a package, and neither
-needs anything from the host project:
-
-| Dependency | Used by | Provided by |
-|---|---|---|
-| `Microsoft.Extensions.Logging.Abstractions` / `Microsoft.Extensions.DependencyInjection.Abstractions` | [Asset management](../asset-management/README.md): `AssetManager`'s logging and the `AddAssetManager` registration | **Not an external dependency** — Unity ships both with the editor. |
-| `JetBrains.Annotations` | Nullability and usage attributes across the package | **Not an external dependency** — vendored directly inside the package at `Core/Polyfills/JetBrainsAnnotations.cs` |
+| [UniTask](https://github.com/Cysharp/UniTask) | Async code throughout `Vecerdi.Extensions.UnityCore` | Install the git package `com.cysharp.unitask`, as described above |
+| `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.DependencyInjection.Abstractions` | The loggers, and [asset management](../asset-management/README.md)'s logging and `AddAssetManager` | Nothing to do. Unity ships both with the editor |
 
 ## Compiler requirements
 
-This section is for Unity 6000.7, where the package can only be embedded. Unity 7 compiles with
-the latest C# version on .NET 10, so none of it applies there.
+This section applies to Unity 6000.7 only. Unity 7 compiles the package with a C# version and
+runtime that have everything it needs.
 
-The source uses C# language features beyond what Unity accepts by default — extension members
-(`extension(...)` blocks) and the `field` keyword appear throughout the package — so building it
-needs two things: the compiling assemblies need `LangVersion` set to `preview` (or at least a
-version that supports these features) with `Nullable` set to `enable`, and the Unity Editor's
-own compiler needs to understand that language version at all.
+The package uses C# features that Unity 6000.7 does not support by default, such as extension
+members and the `field` keyword. Three things are needed to compile it there:
 
-**Setting the language version.** Unity auto-applies any `csc.rsp` file it finds in the same
-folder as an assembly's `.asmdef`. Embedding the package elsewhere means creating your own
-`csc.rsp` next to `Vecerdi.Extensions.UnityCore.asmdef` (and the `Editor`/`Tests` asmdefs,
-or one project-wide file at `Assets/csc.rsp`) containing at least:
+1. **A newer compiler.** The compiler that ships with Unity 6000.7 does not know this syntax. Use
+   [UnityRoslynUpdater](https://github.com/DaZombieKiller/UnityRoslynUpdater) to replace the
+   editor's compiler.
+2. **Compiler options for each assembly.** Unity reads a `csc.rsp` file from the folder of an
+   assembly definition. Create one next to each of the package's four `.asmdef` files, with at
+   least:
 
-```
--langversion:preview
--nullable:enable
-```
+   ```
+   -langversion:preview
+   -nullable:enable
+   ```
 
-**Upgrading the Editor's compiler.** `LangVersion` alone isn't enough: Unity ships an older
-Roslyn compiler that doesn't understand C# 14 syntax like extension members no matter what
-`LangVersion` you request. Use
-[UnityRoslynUpdater](https://github.com/DaZombieKiller/UnityRoslynUpdater) to replace the
-Editor's compiler with one that actually supports it — this is a prerequisite for any project
-using this package.
-
-**Polyfilling the BCL.** Newer language features assume BCL APIs and compiler-required
-attributes that Unity's older target framework doesn't ship. This project restores
-[PolySharp](https://www.nuget.org/packages/PolySharp) via NuGetForUnity
-(`Packages/nuget-packages/InstalledPackages/PolySharp.1.16.0/`) to backfill most of them; the
-package's own [polyfills](../utilities/polyfills.md) cover what PolySharp doesn't.
+   The package's `.gitignore` ignores these files, so they stay local to your project.
+3. **Polyfills.** The newer language features need types that Unity 6000.7's runtime does not
+   have. [PolySharp](https://www.nuget.org/packages/PolySharp) provides most of them, and the
+   package's own [polyfills](../utilities/polyfills.md) cover the rest.
 
 ## See also
 
-- [Your first service](first-service.md) — a guided walkthrough once the package is in your
-  project and compiling.
+- [Your first service](first-service.md): a walkthrough to follow once the package compiles.

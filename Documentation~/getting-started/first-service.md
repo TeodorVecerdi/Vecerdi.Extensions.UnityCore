@@ -1,40 +1,37 @@
 ---
 title: Your first service
-description: A guided walkthrough building one consumer class that touches results, cancellation, change notification, and a `CanvasGroup` fade together.
+description: A walkthrough that builds one component using results, a cancellation scope and a notifiable value together.
 order: 2
 tags: [getting-started]
 sources:
   - Core/Errors/
   - Core/Async/AsyncHandler.cs
   - Core/Notifiable/Notifiable.cs
-  - Core/Notifiable/INotifiable.cs
-  - Core/Events/PriorityEvent.cs
+  - Core/SubscribableAttribute.cs
+  - Documentation~/assets/FriendPresenceCard.cs
 ---
 
 # Your first service
 
-The package's areas are documented one at a time, but real controllers reach across all of them
-in the space of a few lines: a service returns a [result](../errors/error-or.md) instead of
-throwing, the caller guards the call with an [`AsyncHandler`](../async/async-handler.md) scope so
-a re-triggered load cancels the stale one, the loaded value is exposed through a
-[`Notifiable<T>`](../events/notifiable.md) so other UI can react without polling, and the panel showing
-it all fades in through a `CanvasGroup` and a short UniTask loop. This walkthrough builds one
-small, complete example that uses all four so you can see how they fit — not a new API surface,
-just the existing ones in their most common shape.
+This walkthrough builds one small component that uses three parts of the package together:
 
-## What we're building
+- a [result](../errors/error-or.md), for a service call that can fail,
+- an [`AsyncHandler`](../async/async-handler.md), to cancel a load when a newer one starts,
+- a [`Notifiable<T>`](../events/notifiable.md), so other components can follow the loaded value.
 
-A `FriendPresenceCard`: a `MonoBehaviour` that loads a friend's online/offline status from a
-service, shows it once loaded, and fades itself in and out around the load. Showing the card
-again — say, because the friend ID changed — cancels whatever load was still in flight. A
-separate label component reacts to status changes without the card needing to know it exists.
+The component is a `FriendPresenceCard`. It loads a friend's online status from a service, stores
+it, and fades itself in. Asking it to show another friend cancels a load that is still running. A
+separate label component follows the status without the card knowing about it.
 
-## Step 1: A result instead of an exception
+The complete code is in [`assets/FriendPresenceCard.cs`](../assets/FriendPresenceCard.cs).
 
-The service call can fail — no such friend, the backend is unreachable — and that's an expected
-outcome, not a bug, so it returns `ErrorOr<T>` rather than throwing:
+## Step 1: Return a result
+
+Loading the status can fail: the friend may not exist, or the server may be unreachable. The
+service returns an `ErrorOr<FriendStatus>`, which holds either the status or an error:
 
 ```csharp
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Vecerdi.Extensions.UnityCore.Errors;
 
@@ -45,96 +42,60 @@ public interface IFriendStatusService {
 }
 ```
 
-`FriendStatus` is a `record` deliberately: `Notifiable<T>` (step 3) skips raising its change event
-when the new value equals the old one, and records get that equality comparison for free. Any
-implementation of `GetStatusAsync` returns `Error.NotFound(...)` (or another factory from
-[the error model](../errors/error-model.md)) on failure and a `FriendStatus` on success — see
-[ErrorOr](../errors/error-or.md) for the full producing/consuming API.
+An implementation returns a `FriendStatus` on success and an error such as
+`Error.NotFound("No such friend.")` on failure. Both convert to `ErrorOr<FriendStatus>`
+implicitly.
 
-## Step 2: Guarding the load
+`FriendStatus` is a record so that two statuses with the same contents compare equal. Step 3
+relies on that.
 
-`FriendPresenceCard` needs an `AsyncHandler` field to own the in-flight load. Every call to load a
-status creates a new scope from it; if a load is already running, creating the new scope cancels
-the old one immediately:
+## Step 2: Cancel the previous load
+
+The card keeps an `AsyncHandler`. Each load creates a scope from it, and creating a scope cancels
+the one before it:
 
 ```csharp
 using Vecerdi.Extensions.UnityCore.Async;
 
-public sealed class FriendPresenceCard : MonoBehaviour {
-    private readonly AsyncHandler m_LoadHandler = new();
+private readonly AsyncHandler m_LoadHandler = new();
+
+private async UniTaskVoid LoadAsync(string friendId, CancellationToken cancellationToken) {
+    using var scope = m_LoadHandler.Create(cancellationToken);
+
+    var result = await FriendStatusService.GetStatusAsync(friendId, scope.Token);
     // ...
 }
 ```
 
-This matters the moment the card can be asked to load a second friend before the first load
-finishes — a list scrolling past cards quickly, or a caller re-showing the same card for a
-different ID. Without it, an old response could overwrite a newer one. See
-[AsyncHandler](../async/async-handler.md) for how `Scope` disposal and the controller-field
-pattern work.
+`scope.Token` is cancelled when a newer scope is created, when `m_LoadHandler.Cancel()` is
+called, or when the token passed to `Create` is cancelled. If the card is asked for a second
+friend while the first load is running, the first load stops and cannot overwrite the newer
+result.
 
-## Step 3: Exposing the result
+## Step 3: Store the value in a notifiable
 
-Rather than a plain field, the loaded status lives in a `Notifiable<FriendStatus?>` so other
-components can subscribe to changes instead of polling the card every frame. Marking the field
-`[Subscribable]` generates a public `ISubscribable<FriendStatus?>`-typed property for it, which
-means the containing class must be `partial`:
+The loaded status goes into a `Notifiable<FriendStatus?>`, which raises an event when its value
+changes. `[Subscribable]` generates a public property for that event, so the class has to be
+`partial`:
 
 ```csharp
-using Vecerdi.Extensions.UnityCore.Events;
+using Vecerdi.Extensions.UnityCore;
 using Vecerdi.Extensions.UnityCore.Notifiable;
 
 public sealed partial class FriendPresenceCard : MonoBehaviour {
     [Subscribable] private readonly Notifiable<FriendStatus?> m_Status = new(null);
-    // ...
 }
 ```
 
-The generated property is named `StatusChanged` — the field's `m_` prefix stripped, plus
-`Changed` appended, because `Notifiable<T>` wraps an event rather than being one itself. The
-generator behind `[Subscribable]` ships with the package and applies to any assembly that references
-UnityCore; see [the generator](../events/priority-events.md#the-subscribable-generator).
-Assigning `m_Status.Value` is enough to notify subscribers — equal values are a no-op, so
-re-loading the same status twice in a row doesn't spuriously fire `StatusChanged`.
+The generated property is called `StatusChanged`. Setting `m_Status.Value` calls its handlers,
+unless the new value equals the current one. Loading the same status twice therefore raises the
+event once.
 
-## Step 4: Showing it
+## Step 4: Put it together
 
-The card holds a serialized `CanvasGroup` and fades it with a plain UniTask loop. It starts
-invisible, and the loop runs the alpha up to 1 once the load succeeds:
-
-```csharp
-using System.Threading;
-using Cysharp.Threading.Tasks;
-using UnityEngine;
-
-[SerializeField] private CanvasGroup m_CanvasGroup = null!;
-
-private async UniTask FadeInAsync(CancellationToken cancellationToken) {
-    for (var elapsed = 0f; elapsed < m_FadeDuration; elapsed += Time.deltaTime) {
-        SetAlpha(elapsed / m_FadeDuration);
-        await UniTask.Yield(cancellationToken);
-    }
-
-    SetAlpha(1.0f);
-}
-
-// A hidden card must not eat clicks meant for whatever is behind it.
-private void SetAlpha(float alpha) {
-    m_CanvasGroup.alpha = alpha;
-    m_CanvasGroup.blocksRaycasts = alpha > 0.0f;
-    m_CanvasGroup.interactable = alpha > 0.0f;
-}
-```
-
-`SetAlpha` also toggles `blocksRaycasts` and `interactable`, so a card that is fully transparent
-stops blocking clicks and starts blocking them again as it fades in. The loop takes the
-cancellation token the load already has, so a stale fade stops with the stale load.
-
-## Putting it together
-
-The load method ties the four steps into one flow: create the scope, await the service call,
-bail out through `TryGetError` on failure, otherwise update the notifiable and fade in. The
-complete listing — including the service interface and the label below — is available as a
-compile-verified copyable file at [`assets/FriendPresenceCard.cs`](../assets/FriendPresenceCard.cs).
+`LoadAsync` creates the scope, calls the service, and checks the result with `TryGetError`. On
+failure it logs the error and clears the status. On success it stores the status and fades the
+card in.
 
 ```csharp
 using System.Threading;
@@ -143,7 +104,6 @@ using UnityEngine;
 using Vecerdi.Extensions.UnityCore;
 using Vecerdi.Extensions.UnityCore.Async;
 using Vecerdi.Extensions.UnityCore.Errors;
-using Vecerdi.Extensions.UnityCore.Events;
 using Vecerdi.Extensions.UnityCore.Notifiable;
 
 public sealed partial class FriendPresenceCard : MonoBehaviour {
@@ -154,8 +114,7 @@ public sealed partial class FriendPresenceCard : MonoBehaviour {
     [Subscribable] private readonly Notifiable<FriendStatus?> m_Status = new(null);
     private readonly AsyncHandler m_LoadHandler = new();
 
-    // Set by whatever wires up the scene; a real project would resolve this
-    // through its own DI container instead of a bare field.
+    // Assigned by whatever sets up the scene.
     public IFriendStatusService FriendStatusService { get; set; } = null!;
 
     private void Awake() {
@@ -190,7 +149,7 @@ public sealed partial class FriendPresenceCard : MonoBehaviour {
     }
 
     private async UniTask FadeInAsync(CancellationToken cancellationToken) {
-        for (var elapsed = 0f; elapsed < m_FadeDuration; elapsed += Time.deltaTime) {
+        for (var elapsed = 0.0f; elapsed < m_FadeDuration; elapsed += Time.deltaTime) {
             SetAlpha(elapsed / m_FadeDuration);
             await UniTask.Yield(cancellationToken);
         }
@@ -198,7 +157,7 @@ public sealed partial class FriendPresenceCard : MonoBehaviour {
         SetAlpha(1.0f);
     }
 
-    // A hidden card must not eat clicks meant for whatever is behind it.
+    // A hidden card should not block clicks on what is behind it.
     private void SetAlpha(float alpha) {
         m_CanvasGroup.alpha = alpha;
         m_CanvasGroup.blocksRaycasts = alpha > 0.0f;
@@ -207,14 +166,12 @@ public sealed partial class FriendPresenceCard : MonoBehaviour {
 }
 ```
 
-Calling `ShowFriend` again before a previous load finishes cancels it: `m_LoadHandler.Create`
-cancels whatever scope it was still tracking, which cancels `scope.Token`, which cancels the
-`await` inside `GetStatusAsync` and the fade loop — the stale call never reaches
-`m_Status.Value = result.Value`. `OnDisable` calls `m_LoadHandler.Cancel()` directly so a load
-in flight doesn't keep running after the card is disabled.
+The fade uses `scope.Token` too, so a fade that belongs to a cancelled load stops with it.
+`OnDisable` cancels the handler so that a load does not keep running after the card is disabled.
 
-A second component can react to the card without the card knowing about it, using the generated
-`StatusChanged` property the same way you'd use any `ISubscribable<T>`:
+## Step 5: Follow the value from another component
+
+A label can show the status by subscribing to the generated `StatusChanged` property:
 
 ```csharp
 using TMPro;
@@ -244,8 +201,7 @@ public sealed class FriendPresenceLabel : MonoBehaviour {
 
 ## See also
 
-- [ErrorOr](../errors/error-or.md) — the result type `GetStatusAsync` returns, and the error model
-  behind it.
-- [AsyncHandler](../async/async-handler.md) — the latest-wins cancellation scope guarding the load.
-- [Notifiable](../events/notifiable.md) and [priority events](../events/priority-events.md) — the
-  change-notification layer and the `[Subscribable]` generator.
+- [ErrorOr](../errors/error-or.md): returning and reading results.
+- [AsyncHandler](../async/async-handler.md): scopes and how they are cancelled.
+- [Notifiable](../events/notifiable.md) and [priority events](../events/priority-events.md):
+  values that raise events, and the `[Subscribable]` generator.
