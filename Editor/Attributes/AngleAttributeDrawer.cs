@@ -9,8 +9,9 @@ namespace Vecerdi.Extensions.UnityCore.Editor.Attributes;
 
 /// <summary>
 /// Pure UI Toolkit drawer for <see cref="AngleAttribute"/>: renders a draggable rotary knob next
-/// to a standard bound <see cref="FloatField"/>. Knob interaction always writes values wrapped to
-/// [0, 360); typed values are stored as-is.
+/// to the standard bound numeric field for the property's type (float, double or an integer type).
+/// Knob interaction always writes values wrapped to [0, 360), in whole degrees for an integer
+/// field; typed values are stored as-is.
 /// </summary>
 [CustomPropertyDrawer(typeof(AngleAttribute))]
 [NoAutoStaticsCleanup]
@@ -40,8 +41,24 @@ public sealed class AngleAttributeDrawer : PropertyDrawer {
         return field;
     }
 
-    private static FloatField CreateAngleField(SerializedProperty property, string label) {
-        var field = new FloatField(label) { tooltip = property.tooltip, bindingPath = property.propertyPath };
+    /// <summary>The numeric field for the property's type, with the knob added. A field that is not numeric gets a float field.</summary>
+    private static VisualElement CreateAngleField(SerializedProperty property, string label) {
+        return (property.propertyType, property.numericType) switch {
+            (SerializedPropertyType.Float, SerializedPropertyNumericType.Double) => AddKnob(new DoubleField(label), property, static value => (float)value, static degrees => degrees),
+            (SerializedPropertyType.Integer, SerializedPropertyNumericType.Int64) => AddKnob(new LongField(label), property, static value => value, static degrees => WholeDegrees(degrees)),
+            (SerializedPropertyType.Integer, SerializedPropertyNumericType.UInt32) => AddKnob(new UnsignedIntegerField(label), property, static value => value, static degrees => (uint)WholeDegrees(degrees)),
+            (SerializedPropertyType.Integer, SerializedPropertyNumericType.UInt64) => AddKnob(new UnsignedLongField(label), property, static value => value, static degrees => (ulong)WholeDegrees(degrees)),
+            (SerializedPropertyType.Integer, _) => AddKnob(new IntegerField(label), property, static value => value, static degrees => WholeDegrees(degrees)),
+            _ => AddKnob(new FloatField(label), property, static value => value, static degrees => degrees),
+        };
+    }
+
+    /// <summary>The knob's angle for a field that holds whole degrees: rounded, and 360 becomes 0.</summary>
+    private static int WholeDegrees(float degrees) => Mathf.RoundToInt(degrees) % 360;
+
+    private static TextValueField<TValue> AddKnob<TValue>(TextValueField<TValue> field, SerializedProperty property, Func<TValue, float> toDegrees, Func<float, TValue> fromDegrees) {
+        field.tooltip = property.tooltip;
+        field.bindingPath = property.propertyPath;
         field.AddToClassList(FieldClass);
 
         if (s_StyleSheet.Value is { } styleSheet) {
@@ -67,10 +84,10 @@ public sealed class AngleAttributeDrawer : PropertyDrawer {
         var knob = new VisualElement();
         knob.AddToClassList(KnobClass);
         knob.Add(dial);
-        field.Insert(field.IndexOf(field.Q(className: FloatField.inputUssClassName)), knob); // Before the text input, after the label if there is one
+        field.Insert(field.IndexOf(field.Q(className: BaseField<TValue>.inputUssClassName)), knob); // Before the text input, after the label if there is one
 
-        field.RegisterValueChangedCallback(evt => dial.style.rotate = new Rotate(evt.newValue));
-        field.RegisterCallback<AttachToPanelEvent>(_ => field.schedule.Execute(() => dial.style.rotate = new Rotate(field.value)));
+        field.RegisterValueChangedCallback(evt => dial.style.rotate = new Rotate(toDegrees(evt.newValue)));
+        field.RegisterCallback<AttachToPanelEvent>(_ => field.schedule.Execute(() => dial.style.rotate = new Rotate(toDegrees(field.value))));
 
         // Highlight while the numeric field has focus, matching hover/drag highlighting.
         field.RegisterCallback<FocusInEvent>(_ => knob.AddToClassList(KnobActiveClass));
@@ -80,13 +97,13 @@ public sealed class AngleAttributeDrawer : PropertyDrawer {
             if (evt.button != 0) return;
             knob.CapturePointer(evt.pointerId);
             knob.AddToClassList(KnobActiveClass);
-            field.value = AngleFromPointer(knob, evt.localPosition);
+            field.value = fromDegrees(AngleFromPointer(knob, evt.localPosition));
             evt.StopPropagation();
         });
 
         knob.RegisterCallback<PointerMoveEvent>(evt => {
             if (!knob.HasPointerCapture(evt.pointerId)) return;
-            field.value = AngleFromPointer(knob, evt.localPosition);
+            field.value = fromDegrees(AngleFromPointer(knob, evt.localPosition));
         });
 
         knob.RegisterCallback<PointerUpEvent>(evt => {

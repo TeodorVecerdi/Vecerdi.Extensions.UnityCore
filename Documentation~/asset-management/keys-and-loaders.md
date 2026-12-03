@@ -93,8 +93,9 @@ The `Id` contains the file path and every setting:
 tex2d://d:/game/icons/sword.png?nr=1&mip=1&l=0&wrap=0&filter=1&aniso=1
 ```
 
-For the `Id`, the path is made absolute, backslashes become `/`, and on Windows the path is
-lowercased. On Windows, `Icons\Sword.png` and `icons/sword.png` therefore give the same `Id`. The
+For the `Id`, the path is made absolute, backslashes become `/`, and on Windows and macOS the
+path is lowercased, because their file systems ignore case by default. There,
+`Icons/Sword.png` and `icons/sword.png` give the same `Id`. The
 constructor throws `ArgumentException` if the path is `null`, empty or white space.
 
 The same file with different settings is a different asset, and is loaded separately.

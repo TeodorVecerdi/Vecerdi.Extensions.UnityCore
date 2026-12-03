@@ -97,7 +97,7 @@ Scopes and pushed states can be nested. Every `PushState` needs one `PopState`, 
 | `Bytes(int)` | A new array of that many random bytes |
 | `Range(int min, int max)` | An integer from `min` (inclusive) to `max` (exclusive) |
 | `RangeInclusive(int min, int max)` | An integer from `min` to `max`, both inclusive |
-| `Range(float min, float max)` | A float between `min` and `max` |
+| `Range(float min, float max)` | A float from `min` (inclusive) to `max` (exclusive). `min` when `max` is not greater |
 | `Gaussian()` | A sample from the normal distribution with mean 0 and standard deviation 1 |
 | `Gaussian(float centerX, float widthFactor)` | A normal sample with the given mean and standard deviation |
 | `GaussianAsymmetric(float centerX, float lowerWidthFactor, float upperWidthFactor)` | A normal sample that uses one standard deviation below the mean and another above it |
@@ -116,7 +116,8 @@ probability.
 | `ListItem(IList<T>)`, `ListItem(IReadOnlyList<T>)` | An element of the list |
 | `Shuffle(IList<T>)` | Puts the list's elements in a random order, in place |
 
-`ListItem` and the array form of `Element` throw when the list or array is empty.
+`ListItem` and the array form of `Element` throw `ArgumentException` when the list or array is
+empty.
 
 ## Vectors, rotations and colors
 

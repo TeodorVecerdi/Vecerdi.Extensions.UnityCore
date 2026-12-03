@@ -88,7 +88,8 @@ it.
 The fallback is for the time before the factory exists and after it is gone. `SetFallback` takes
 a provider and does not call it straight away. The provider is called once, the first time an
 entry needs the fallback. If a factory from `Initialize` is in place for the whole session, the
-provider is never called.
+provider is never called. The factory stays yours: `Loggers` never disposes it, also when you
+replace the provider.
 
 Passing the same delegate instance again does nothing. Passing a different one discards the
 factory that the previous provider returned, without disposing it.

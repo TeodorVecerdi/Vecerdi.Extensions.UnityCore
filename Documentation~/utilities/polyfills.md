@@ -57,21 +57,17 @@ exist for the package's own code:
 
 ## When a polyfill is compiled
 
-Most polyfills are compiled only when the project targets a runtime older than the .NET version
+The polyfills are compiled only when the project targets a runtime older than the .NET version
 that introduced the API. A project that targets .NET Standard 2.1 gets all of them. On a newer
 target, a call binds to the runtime's own API.
 
 | Polyfill | Compiled when the target is older than |
 |---|---|
 | `Enum.GetValues<TEnum>`, `Enum.GetNames<TEnum>` | .NET 5 |
-| `DistinctBy`, `MaxBy`, `StackTraceHiddenAttribute` | .NET 6 |
+| `DistinctBy`, `MaxBy`, `StackTraceHiddenAttribute`, `Task.WaitAsync` | .NET 6 |
+| `Stopwatch.GetElapsedTime`, `Stream.ReadExactly` | .NET 7 |
 | The throw helpers | .NET 8 |
-| `Index`, span `Split` and `SplitAny` | .NET 9 |
-| `Guid.CreateVersion7`, `Stopwatch.GetElapsedTime`, `Stream.ReadExactly`, `Task.WaitAsync` | Always compiled |
-
-The last row has no condition. On a runtime that has its own member with the same name, the
-compiler picks the runtime's member, because a type's own members are chosen before extension
-members.
+| `Index`, span `Split` and `SplitAny`, `Guid.CreateVersion7` | .NET 9 |
 
 ## Guid version 7
 

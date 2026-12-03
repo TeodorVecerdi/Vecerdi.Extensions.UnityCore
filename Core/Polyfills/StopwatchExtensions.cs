@@ -1,3 +1,5 @@
+// The BCL has this since .NET 7.
+#if !NET7_0_OR_GREATER
 // ReSharper disable once CheckNamespace
 
 namespace System.Diagnostics;
@@ -27,3 +29,4 @@ public static class StopwatchExtensions {
         }
     }
 }
+#endif

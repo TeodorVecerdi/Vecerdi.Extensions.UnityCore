@@ -74,7 +74,7 @@ second after the last change.
 
 | Member | Description |
 |---|---|
-| `Reschedule(TimeSpan delay, Action action)` | Cancels the pending action, if there is one, and schedules `action` to run after `delay`. Throws `ArgumentOutOfRangeException` for a negative delay |
+| `Reschedule(TimeSpan delay, Action action)` | Cancels the pending action, if there is one, and schedules `action` to run after `delay`. With a delay of zero the action runs before `Reschedule` returns. Throws `ArgumentOutOfRangeException` for a negative delay |
 | `Cancel()` | Cancels the pending action. Does nothing if there is none |
 
 At most one action is pending at a time. Each call to `Reschedule` replaces both the delay and
@@ -106,9 +106,8 @@ after the burst ends.
 > read the field in the action, as `m_Volume` is read in the example. Do not capture the value in
 > a lambda.
 
-An exception thrown by an action that runs immediately is not caught. It propagates out of
-`Invoke`, and that run does not count as the last run. Only a scheduled run has its exception
-logged.
+An exception thrown by the action is caught and logged as an error, whether the run was
+immediate or scheduled. The run still counts as the last run.
 
 `Cancel()` does not reset the time of the last run. An `Invoke` soon after `Cancel()` still waits
 for the rest of the interval.

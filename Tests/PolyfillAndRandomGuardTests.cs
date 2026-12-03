@@ -78,4 +78,27 @@ public sealed class PolyfillAndRandomGuardTests {
     public void Rand_RefusesANullProvider() {
         Assert.Throws<ArgumentNullException>(() => Rand.RandomProvider = null!);
     }
+
+    [Test]
+    public void Rand_PickingFromNothing_ThrowsArgumentException() {
+        Assert.Throws<ArgumentException>(() => Rand.ListItem(new List<int>()));
+        Assert.Throws<ArgumentException>(() => Rand.ListItem((IReadOnlyList<int>)Array.Empty<int>()));
+        Assert.Throws<ArgumentException>(() => Rand.Element<int>());
+    }
+
+    [Test]
+    public void Rand_FloatRange_NeverReturnsMax() {
+        // A range this narrow next to a large value rounds up to max in float arithmetic.
+        const float min = 16777214.0f;
+        const float max = 16777216.0f;
+
+        using (Rand.StateScope(7)) {
+            for (var i = 0; i < 10000; i++) {
+                var value = Rand.Range(min, max);
+                Assert.That(value, Is.GreaterThanOrEqualTo(min).And.LessThan(max));
+            }
+        }
+
+        Assert.That(Rand.Range(float.MinValue, float.MaxValue), Is.Not.NaN);
+    }
 }

@@ -1,3 +1,5 @@
+// The BCL has this since .NET 9.
+#if !NET9_0_OR_GREATER
 // ReSharper disable once CheckNamespace
 namespace System;
 
@@ -45,3 +47,4 @@ public static class GuidExtensions {
         }
     }
 }
+#endif

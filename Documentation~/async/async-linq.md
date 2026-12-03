@@ -24,39 +24,45 @@ using Vecerdi.Extensions.UnityCore.Extensions;
 List<Item> consumables = await inventory.GetItemsAsync(cancellationToken)
     .WhereAsync(item => item.IsConsumable)
     .OrderByAsync(item => item.Name)
-    .ToList();
+    .ToListAsync();
 ```
 
 ## Methods
 
 Every method returns a `UniTask`, including the ones that are called on a `Task`.
 
-| Method | Called on | Result |
-|---|---|---|
-| `ToList()` | `UniTask<IEnumerable<T>>`, `UniTask<IOrderedEnumerable<T>>`, `Task<IEnumerable<T>>` | `List<T>` |
-| `ToHashSet()` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `HashSet<T>` |
-| `WhereAsync(predicate)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IEnumerable<T>` |
-| `SelectAsync(selector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IEnumerable<TResult>` |
-| `SelectAsync(asyncSelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IEnumerable<TResult>` |
-| `OrderByAsync(keySelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IOrderedEnumerable<T>` |
-| `OrderByDescendingAsync(keySelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>` | `IOrderedEnumerable<T>` |
-| `ToDictionaryAsync(keySelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>`, `Task<IEnumerable<T>>`, `Task<List<T>>` | `Dictionary<TKey, T>` |
-| `ToDictionaryAsync(keySelector, elementSelector)` | `UniTask<IEnumerable<T>>`, `UniTask<List<T>>`, `Task<IEnumerable<T>>`, `Task<List<T>>` | `Dictionary<TKey, TValue>` |
+| Method | Result |
+|---|---|
+| `ToListAsync()` | `List<T>` |
+| `ToHashSetAsync()` | `HashSet<T>` |
+| `WhereAsync(predicate)` | `IEnumerable<T>` |
+| `SelectAsync(selector)` | `IEnumerable<TResult>` |
+| `SelectAsync(asyncSelector)` | `IEnumerable<TResult>` |
+| `OrderByAsync(keySelector)` | `IOrderedEnumerable<T>` |
+| `OrderByDescendingAsync(keySelector)` | `IOrderedEnumerable<T>` |
+| `ToDictionaryAsync(keySelector)` | `Dictionary<TKey, T>` |
+| `ToDictionaryAsync(keySelector, elementSelector)` | `Dictionary<TKey, TValue>` |
+
+Every method can be called on the same five source types:
+
+- `UniTask<IEnumerable<T>>`
+- `UniTask<List<T>>`
+- `UniTask<IOrderedEnumerable<T>>`, which is what `OrderByAsync` and `OrderByDescendingAsync`
+  return
+- `Task<IEnumerable<T>>`
+- `Task<List<T>>`
+
+So a chain can start from a `Task` or a `UniTask`, and can continue after any method.
 
 Points to check before you chain:
 
-- **Names.** `ToList` and `ToHashSet` have no `Async` suffix. The other methods have one.
 - **Exact source type.** The task's type has to be one of the listed types exactly. A
   `UniTask<Item[]>` or a `UniTask<IReadOnlyList<Item>>` does not match. For those, await the task
   and use LINQ on the result.
-- **`Task` sources.** Only `ToList` and `ToDictionaryAsync` accept a `Task`.
-- **After ordering.** `OrderByAsync` and `OrderByDescendingAsync` return a
-  `UniTask<IOrderedEnumerable<T>>`. Only `ToList` accepts that type.
-- **After `ToList`.** A `UniTask<List<T>>` is accepted by every method except `ToList`.
 
 `WhereAsync`, `OrderByAsync`, `OrderByDescendingAsync` and `SelectAsync` with a synchronous
 selector return the lazy sequence that LINQ returns. The predicate or selector runs when the
-sequence is enumerated, for example by the `ToList` at the end of the chain.
+sequence is enumerated, for example by the `ToListAsync` at the end of the chain.
 
 The methods throw what the LINQ method throws. `ToDictionaryAsync` throws `ArgumentException`
 when two elements have the same key.
