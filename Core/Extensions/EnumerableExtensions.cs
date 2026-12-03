@@ -4,6 +4,7 @@ namespace Vecerdi.Extensions.UnityCore.Extensions;
 
 public static class EnumerableExtensions {
     public static T? FirstOfTypeOrDefault<T>(this IEnumerable source) {
+        ArgumentNullException.ThrowIfNull(source);
         foreach (var item in source) {
             if (item is T typedItem) {
                 return typedItem;
@@ -14,6 +15,7 @@ public static class EnumerableExtensions {
     }
 
     public static T FirstOfType<T>(this IEnumerable source) {
+        ArgumentNullException.ThrowIfNull(source);
         foreach (var item in source) {
             if (item is T typedItem) {
                 return typedItem;
@@ -28,6 +30,8 @@ public static class EnumerableExtensions {
     }
 
     public static void ForEach<T>(this IEnumerable<T> source, Action<T> action) {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(action);
         foreach (var item in source) {
             action(item);
         }
