@@ -44,17 +44,14 @@ public sealed class Inventory {
 
 ## What is public
 
-Everything on this page is public and can be used from your code, with two exceptions that
-exist for the package's own code:
+Everything on this page is public and can be used from your code, except
+`StackTraceHiddenAttribute` (in `System.Diagnostics`), which is internal and exists for the
+package's own code.
 
-- `StackTraceHiddenAttribute` (in `System.Diagnostics`) is internal.
-- `JetBrainsAnnotations.cs` has a copy of the `JetBrains.Annotations` attributes that Unity does
-  not ship, such as `[StructuredMessageTemplate]` and `[ValueRange]`. These are public. Unity
-  ships the common ones (`[Pure]`, `[CanBeNull]`, `[UsedImplicitly]` and others) in
-  `UnityEngine.CoreModule`, and the copy leaves those out so that the two do not clash. The three
-  that the engine-free assembly needs for itself, `CanBeNullAttribute`,
-  `ContractAnnotationAttribute` and `NoEnumerationAttribute`, are file-local types that no other
-  code can see.
+`JetBrainsAnnotations.cs` has a copy of the `JetBrains.Annotations` attributes that Unity does
+not ship, such as `[StructuredMessageTemplate]` and `[ValueRange]`. Unity ships the common ones
+(`[Pure]`, `[CanBeNull]`, `[UsedImplicitly]` and others) in `UnityEngine.CoreModule`, and the
+copy leaves those out so that the two do not clash.
 
 ## When a polyfill is compiled
 

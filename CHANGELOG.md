@@ -21,8 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   finds these members.
 - In the editor, `Rand` is now reset by play mode hooks when play mode starts and when it ends,
   where it used `[AutoStaticsCleanup]` before.
-- The internal copies of `CanBeNullAttribute`, `ContractAnnotationAttribute` and
-  `NoEnumerationAttribute` are now file-local types.
 
 ## [0.1.0] - 2026-12-03
 
