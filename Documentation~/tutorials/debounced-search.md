@@ -125,14 +125,16 @@ private void OnQueryChanged(string text) {
     var query = text.Trim();
     if (query.Length < m_MinimumQueryLength) {
         m_SearchCall.Cancel();
-        m_QueryHandler.Cancel();
+        m_QueryHandler.Cancel(); // New: also stop the query that is running.
         return;
     }
 
+    // Changed: the delayed action now starts the search.
     m_SearchCall.Reschedule(TimeSpan.FromMilliseconds(250), () => SearchAsync(query).Forget());
 }
 
 private async UniTaskVoid SearchAsync(string query) {
+    // Creating a scope cancels the token of the scope before it.
     using var scope = m_QueryHandler.Create(destroyCancellationToken);
     var result = await m_SearchService.SearchAsync(query, scope.Token);
 
@@ -169,10 +171,13 @@ public event Action<Error>? SearchFailed;
 private async UniTaskVoid SearchAsync(string query) {
     using var scope = m_QueryHandler.Create(destroyCancellationToken);
     var result = await m_SearchService.SearchAsync(query, scope.Token);
+
+    // New: a newer query replaced this one, so its result is dropped.
     if (scope.Token.IsCancellationRequested) {
         return;
     }
 
+    // New: one event per query, for the error or for the hits.
     if (result.TryGetError(out var error)) {
         SearchFailed?.Invoke(error);
         return;
@@ -216,6 +221,8 @@ public void SetKindExcluded(AssetKind kind, bool excluded) {
 
 private async UniTaskVoid SearchAsync(string query) {
     using var scope = m_QueryHandler.Create(destroyCancellationToken);
+
+    // Changed: the hits go through Shape. An error skips it.
     var result = await m_SearchService.SearchAsync(query, scope.Token).Map(Shape);
     if (scope.Token.IsCancellationRequested) {
         return;
@@ -229,6 +236,7 @@ private async UniTaskVoid SearchAsync(string query) {
     ResultsUpdated?.Invoke(result.Value);
 }
 
+// New: what Map applies to the hits of a successful search.
 private IReadOnlyList<SearchHit> Shape(IReadOnlyList<SearchHit> hits) {
     return hits
         .Where(hit => !m_ExcludedKinds.Contains(hit.Kind))
