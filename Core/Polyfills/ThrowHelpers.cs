@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using JetBrains.Annotations;
 using NotNullAttribute = System.Diagnostics.CodeAnalysis.NotNullAttribute;
 using DoesNotReturnAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute;
 using DoesNotReturnIfAttribute = System.Diagnostics.CodeAnalysis.DoesNotReturnIfAttribute;
@@ -539,4 +538,25 @@ public static class ThrowHelpers {
 
 #endregion
 }
+
+// Copies of two JetBrains.Annotations attributes that Unity does not ship, for the helpers above. Rider and ReSharper
+// match annotations by type name, so the namespace does not matter. File-local, so that an assembly with access to
+// this one's internals does not see a second ContractAnnotationAttribute beside Unity's.
+
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
+file sealed class ContractAnnotationAttribute(string contract, bool forceFullStates) : Attribute {
+    public ContractAnnotationAttribute(string contract) : this(contract, false) { }
+
+    public string Contract { get; } = contract;
+
+    public bool ForceFullStates { get; } = forceFullStates;
+}
+
+/// <summary>
+/// Indicates that an <c>IEnumerable</c> passed as a parameter is not enumerated.
+/// Use this annotation to suppress the 'Possible multiple enumeration of IEnumerable' inspection.
+/// </summary>
+[AttributeUsage(AttributeTargets.Parameter)]
+[Conditional("JETBRAINS_ANNOTATIONS")]
+file sealed class NoEnumerationAttribute : Attribute;
 #endif
