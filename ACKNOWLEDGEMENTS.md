@@ -8,6 +8,7 @@ summaries. Each project's own licence text is the authority.
 | Code | Where | From | Licence |
 |---|---|---|---|
 | The JetBrains.Annotations attributes | `Core/Polyfills/JetBrainsAnnotations.cs`, and two more at the end of `Core/Polyfills/ThrowHelpers.cs` | [JetBrains.Annotations](https://github.com/JetBrains/JetBrains.Annotations), © JetBrains s.r.o. | MIT |
+| `HexConverter` | `Core/HexConverter.cs` | Adapted from `System.HexConverter` in [dotnet/runtime](https://github.com/dotnet/runtime), © .NET Foundation and contributors | MIT |
 | `ValueStringBuilder` | `Core/Text/ValueStringBuilder.cs` | [dotnet/runtime](https://github.com/dotnet/runtime), © .NET Foundation and contributors | MIT |
 | Span `Split` and `SplitAny` | `Core/Polyfills/MemoryExtensionsPolyfills.cs` | Ported from .NET 9 in [dotnet/runtime](https://github.com/dotnet/runtime), © .NET Foundation and contributors | MIT |
 
