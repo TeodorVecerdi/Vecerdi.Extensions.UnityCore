@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 using Vecerdi.Extensions.UnityCore.Random;
 
 namespace Vecerdi.Extensions.UnityCore.Tests;
@@ -184,5 +185,34 @@ public sealed class RandTests {
         } finally {
             Rand.RandomProvider = original;
         }
+    }
+
+    [Test]
+    public void ResetState_RestoresTheDefaultGeneratorAndDropsPushedStates() {
+        Rand.RandomProvider = new SplitMix64(42);
+        Rand.PushState();
+
+        Rand.ResetState();
+
+        Assert.That(Rand.RandomProvider, Is.InstanceOf<Xoshiro256PlusPlus>());
+        Assert.Throws<InvalidOperationException>(Rand.PopState);
+    }
+
+    [Test]
+    public void EngineTypeMembers_AreCalledOnRandAndDrawFromItsSequence() {
+        // These are extension members declared in the engine assembly; Rand itself is in the engine-free one.
+        Rand.Reseed(5);
+        var direction = Rand.UnitVector3;
+        var rotation = Rand.Rotation;
+
+        Assert.That(direction.magnitude, Is.EqualTo(1.0f).Within(1e-5f));
+        Assert.That(Quaternion.Dot(rotation, rotation), Is.EqualTo(1.0f).Within(1e-5f));
+        Assert.That(Rand.Range(new Vector2(2.0f, 3.0f)), Is.GreaterThanOrEqualTo(2.0f).And.LessThan(3.0f));
+        Assert.That(Rand.Range(new Vector2Int(4, 5)), Is.EqualTo(4));
+        Assert.That(Rand.RangeInclusive(new Vector2Int(6, 6)), Is.EqualTo(6));
+        Assert.That(Rand.ColorHSV().a, Is.EqualTo(1.0f));
+
+        Rand.Reseed(5);
+        Assert.That(Rand.UnitVector3, Is.EqualTo(direction));
     }
 }
