@@ -64,8 +64,9 @@ On Unity 7, install the package through the Package Manager from its git URL. It
   `Vecerdi.Extensions.Core`.
 
 [Installation](Documentation~/getting-started/installation.md) has the steps, and
-[Your first service](Documentation~/getting-started/first-service.md) is a short walkthrough. The full documentation
-starts at [Documentation~/README.md](Documentation~/README.md).
+[Your first service](Documentation~/getting-started/first-service.md) is a short walkthrough. The
+[tutorials](Documentation~/tutorials/README.md) each build one complete piece, starting with a debounced search
+field. The full documentation starts at [Documentation~/README.md](Documentation~/README.md).
 
 ## License
 
