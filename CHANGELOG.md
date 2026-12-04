@@ -5,6 +5,25 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-04
+
+### Changed
+
+- `Rand` and `WeightedRandom<T>` moved from the `Vecerdi.Extensions.UnityCore` assembly to
+  `Vecerdi.Extensions.Core`, which has no engine references. Their namespace is still
+  `Vecerdi.Extensions.UnityCore.Random`.
+- The members of `Rand` that take or return engine types are now extension members declared in
+  `RandUnityExtensions`, in `Vecerdi.Extensions.UnityCore`: `Range(Vector2)`, `Range(Vector2Int)`,
+  `RangeInclusive(Vector2Int)`, `UnitVector2`, `UnitVector3`, `InsideUnitCircle`,
+  `InsideUnitCircleVec3`, `InsideUnitSphere`, `Rotation` and `ColorHSV`. Calls such as
+  `Rand.UnitVector3` compile as before when the `Vecerdi.Extensions.UnityCore.Random` namespace is
+  imported. A call that names `Rand` by its full name without importing the namespace no longer
+  finds these members.
+- In the editor, `Rand` is now reset by play mode hooks when play mode starts and when it ends,
+  where it used `[AutoStaticsCleanup]` before.
+- The internal copies of `CanBeNullAttribute`, `ContractAnnotationAttribute` and
+  `NoEnumerationAttribute` are now file-local types.
+
 ## [0.1.0] - 2026-12-03
 
 The first version with a package manifest, installable through the Package Manager as
