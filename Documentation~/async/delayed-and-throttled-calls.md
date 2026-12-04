@@ -123,3 +123,5 @@ has to stop with a token such as `destroyCancellationToken`, use an
 - [AsyncHandler](async-handler.md): cancelling the previous run of an async operation when a new
   run starts.
 - [Logging](../utilities/logging.md): where the logged exceptions go.
+- [Debounced search](../tutorials/debounced-search.md): a tutorial that uses `DelayedCall` with
+  an `AsyncHandler` for a search field.

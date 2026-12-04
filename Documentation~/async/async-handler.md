@@ -116,3 +116,5 @@ from the same thread, which in Unity is normally the main thread.
 - [Delayed and throttled calls](delayed-and-throttled-calls.md): `DelayedCall` and
   `ThrottledCall`, for running an action after a delay or at most once per interval.
 - [Async LINQ helpers](async-linq.md): LINQ-style methods for sequences returned by a `UniTask`.
+- [Debounced search](../tutorials/debounced-search.md): a tutorial that cancels the previous
+  query of a search field with a scope.
