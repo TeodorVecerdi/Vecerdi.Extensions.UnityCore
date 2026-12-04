@@ -11,8 +11,8 @@ This area holds the package's small helpers. They do not depend on each other, s
 can be read on its own.
 
 Most of them are in the `Vecerdi.Extensions.Core` assembly, which has no engine references. The
-exceptions are `Rand`, `WeightedRandom<T>`, `OptionalValue<T>` and `UnityPaths`, which are in
-`Vecerdi.Extensions.UnityCore`.
+exceptions are `OptionalValue<T>`, `UnityPaths` and the members of `Rand` that use engine types,
+which are in `Vecerdi.Extensions.UnityCore`.
 
 ## Articles
 

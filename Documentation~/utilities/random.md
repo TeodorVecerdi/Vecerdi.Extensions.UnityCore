@@ -4,13 +4,15 @@ description: Random values from the static Rand class, reproducible sequences fr
 order: 1
 tags: [utilities, random]
 sources:
-  - Random/Rand.cs
-  - Random/WeightedRandom.cs
+  - Core/Random/Rand.cs
+  - Core/Random/WeightedRandom.cs
   - Core/Random/IRandomProvider.cs
   - Core/Random/RandomHash.cs
   - Core/Random/RandomState.cs
   - Core/Random/SplitMix64.cs
   - Core/Random/Xoshiro256PlusPlus.cs
+  - Random/RandUnityExtensions.cs
+  - Random/RandLifecycle.cs
   - Tests/Random/
 ---
 
@@ -20,7 +22,9 @@ sources:
 of its members draw from one shared sequence. Use it when you want that sequence to be
 reproducible from a seed, for example to generate the same level twice.
 
-Everything on this page is in the `Vecerdi.Extensions.UnityCore.Random` namespace.
+Everything on this page is in the `Vecerdi.Extensions.UnityCore.Random` namespace. All of it is
+in the `Vecerdi.Extensions.Core` assembly, which does not need the engine, except the members
+under [Vectors, rotations and colors](#vectors-rotations-and-colors).
 
 ```csharp
 using UnityEngine;
@@ -102,10 +106,8 @@ Scopes and pushed states can be nested. Every `PushState` needs one `PopState`, 
 | `Gaussian(float centerX, float widthFactor)` | A normal sample with the given mean and standard deviation |
 | `GaussianAsymmetric(float centerX, float lowerWidthFactor, float upperWidthFactor)` | A normal sample that uses one standard deviation below the mean and another above it |
 
-`Range(max)` starts at `0`. `Range` also takes a `Vector2` or `Vector2Int`, and `RangeInclusive`
-a `Vector2Int`, with `x` as `min` and `y` as `max`. Every overload returns `min` when `max` is
-less than or equal to `min`. The integer overloads give every value in the range the same
-probability.
+`Range(max)` starts at `0`. Every overload returns `min` when `max` is less than or equal to
+`min`. The integer overloads give every value in the range the same probability.
 
 ## Picking and shuffling
 
@@ -121,8 +123,14 @@ empty.
 
 ## Vectors, rotations and colors
 
+The members that take or return engine types are extension members of `Rand`, declared in the
+`Vecerdi.Extensions.UnityCore` assembly. You call them on `Rand` like the others, with the
+`Vecerdi.Extensions.UnityCore.Random` namespace imported.
+
 | Member | Description |
 |---|---|
+| `Range(Vector2)`, `Range(Vector2Int)` | `Range` with `x` as `min` and `y` as `max` |
+| `RangeInclusive(Vector2Int)` | `RangeInclusive` with `x` as `min` and `y` as `max` |
 | `UnitVector2`, `UnitVector3` | A direction of length 1, uniformly distributed |
 | `InsideUnitCircle` | A `Vector2` uniformly distributed inside the circle of radius 1 |
 | `InsideUnitCircleVec3` | The same point as a `Vector3` on the XZ plane, with `y` set to `0` |
@@ -195,10 +203,6 @@ included, and both are structs that can also be used on their own, without `Rand
 |---|---|
 | `Xoshiro256PlusPlus` | The xoshiro256++ algorithm. `Rand` uses it unless you replace it |
 | `SplitMix64` | The SplitMix64 algorithm, with 64 bits of state. The `Seeded` methods use it |
-
-The generators, `IRandomProvider`, `RandomState` and `RandomHash` are in the
-`Vecerdi.Extensions.Core` assembly and do not need the engine. `Rand` and `WeightedRandom<T>`
-are in `Vecerdi.Extensions.UnityCore`.
 
 | Member | Description |
 |---|---|
