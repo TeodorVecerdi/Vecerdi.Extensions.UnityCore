@@ -60,6 +60,11 @@ A logger picks its destination each time the destinations change:
 Nothing in this package calls `Initialize` or `SetFallback`. Until your code calls one of them,
 entries stay in the buffer and are not written anywhere.
 
+[Vecerdi.Extensions.Logging](https://github.com/TeodorVecerdi/Vecerdi.Extensions.Logging) is a
+separate package with a logging provider for the Unity console. When it is in the project too, it
+calls `SetFallback` for you, and entries at `LogLevel.Information` and above go to the console
+until you call `Initialize`.
+
 Call `Initialize` with your `ILoggerFactory` when it is ready, and `Initialize(null)` before you
 dispose it:
 
@@ -115,5 +120,7 @@ buffer for the next destination.
 
 ## See also
 
+- [Vecerdi.Extensions.Logging](https://github.com/TeodorVecerdi/Vecerdi.Extensions.Logging): a
+  provider that writes to the Unity console, and the console as the fallback for `Loggers`.
 - [Delayed and throttled calls](../async/delayed-and-throttled-calls.md): `DelayedCall` and
   `ThrottledCall` log through `Loggers` when their action throws.
