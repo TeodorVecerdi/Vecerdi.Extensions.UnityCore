@@ -53,7 +53,8 @@ exist for the package's own code:
   ships the common ones (`[Pure]`, `[CanBeNull]`, `[UsedImplicitly]` and others) in
   `UnityEngine.CoreModule`, and the copy leaves those out so that the two do not clash. The three
   that the engine-free assembly needs for itself, `CanBeNullAttribute`,
-  `ContractAnnotationAttribute` and `NoEnumerationAttribute`, are internal.
+  `ContractAnnotationAttribute` and `NoEnumerationAttribute`, are file-local types that no other
+  code can see.
 
 ## When a polyfill is compiled
 

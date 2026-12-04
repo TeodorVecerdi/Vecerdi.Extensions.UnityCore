@@ -40,18 +40,10 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace JetBrains.Annotations;
 
+// Only the attributes below use this one. File-local, so that an assembly with access to this one's internals does not see
+// a second CanBeNullAttribute beside Unity's.
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Delegate | AttributeTargets.Event | AttributeTargets.Field | AttributeTargets.GenericParameter | AttributeTargets.Interface | AttributeTargets.Method | AttributeTargets.Parameter | AttributeTargets.Property)]
-internal sealed class CanBeNullAttribute : Attribute;
-
-[AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
-internal sealed class ContractAnnotationAttribute([NotNull] string contract, bool forceFullStates) : Attribute {
-    public ContractAnnotationAttribute([NotNull] string contract) : this(contract, false) { }
-
-    [NotNull]
-    public string Contract { get; } = contract;
-
-    public bool ForceFullStates { get; } = forceFullStates;
-}
+file sealed class CanBeNullAttribute : Attribute;
 
 /// <summary>
 /// Indicates that the marked parameter is a message template where placeholders are to be replaced by
@@ -159,26 +151,6 @@ public sealed class HandlesResourceDisposalAttribute : Attribute { }
 public sealed class RequireStaticDelegateAttribute : Attribute {
     public bool IsError { get; set; }
 }
-
-/// <summary>
-/// Indicates that an <c>IEnumerable</c> passed as a parameter is not enumerated.
-/// Use this annotation to suppress the 'Possible multiple enumeration of IEnumerable' inspection.
-/// </summary>
-/// <example><code>
-/// static void ThrowIfNull&lt;T&gt;([NoEnumeration] T v, string n) where T : class
-/// {
-///   // custom check for null but no enumeration
-/// }
-///
-/// void Foo(IEnumerable&lt;string&gt; values)
-/// {
-///   ThrowIfNull(values, nameof(values));
-///   var x = values.ToList(); // No warnings about multiple enumeration
-/// }
-/// </code></example>
-[AttributeUsage(AttributeTargets.Parameter)]
-[Conditional("JETBRAINS_ANNOTATIONS")]
-internal sealed class NoEnumerationAttribute : Attribute { }
 
 /// <summary>
 /// Language of the injected code fragment inside a string literal marked by the <see cref="LanguageInjectionAttribute"/>.
