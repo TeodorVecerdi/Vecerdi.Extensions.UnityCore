@@ -9,22 +9,51 @@ using Vecerdi.Extensions.UnityCore.Extensions;
 namespace Vecerdi.Extensions.UnityCore.Tests.Async;
 
 /// <summary>
-/// The LINQ operators on a task of a sequence. Each operator has the same five sources; the tests go through all
-/// five for one operator and through one or two for the rest.
+/// The LINQ operators on a task of a sequence. Each operator has the same eight sources; the tests go through all
+/// eight for one operator and through one or two for the rest.
 /// </summary>
 [TestFixture]
 public sealed class EnumerableAsyncExtensionsTests {
     private static readonly int[] s_Numbers = [3, 1, 2];
 
     [Test]
-    public async Task ToListAsync_AcceptsAllFiveSources() {
+    public async Task ToListAsync_AcceptsAllEightSources() {
         var expected = new[] { 3, 1, 2 };
 
         Assert.That(await Sequence().ToListAsync(), Is.EqualTo(expected));
         Assert.That(await List().ToListAsync(), Is.EqualTo(expected));
         Assert.That(await Ordered().ToListAsync(), Is.EqualTo(new[] { 1, 2, 3 }));
+        Assert.That(await SequenceValueTask().ToListAsync(), Is.EqualTo(expected));
+        Assert.That(await ListValueTask().ToListAsync(), Is.EqualTo(expected));
+        Assert.That(await OrderedValueTask().ToListAsync(), Is.EqualTo(new[] { 1, 2, 3 }));
         Assert.That(await SequenceTask().ToListAsync(), Is.EqualTo(expected));
         Assert.That(await ListTask().ToListAsync(), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task AChain_FromAValueTask_ReturnsAUniTaskAtEveryStep() {
+        UniTask<IEnumerable<int>> filtered = SequenceValueTask().WhereAsync(n => n != 2);
+        UniTask<IOrderedEnumerable<int>> ordered = filtered.OrderByDescendingAsync(n => n);
+        UniTask<List<int>> list = ordered.ToListAsync();
+
+        Assert.That(await list, Is.EqualTo(new[] { 3, 1 }));
+    }
+
+    [Test]
+    public async Task AValueTaskSource_ThatHasAlreadyCompleted_IsAccepted() {
+        var completed = new ValueTask<List<int>>(new List<int> { 2, 1 });
+
+        Assert.That(await completed.OrderByAsync(n => n).ToListAsync(), Is.EqualTo(new[] { 1, 2 }));
+    }
+
+    [Test]
+    public async Task EveryOperator_AcceptsAValueTask() {
+        Assert.That(await ListValueTask().ToHashSetAsync(), Is.EquivalentTo(new[] { 1, 2, 3 }));
+        Assert.That((await ListValueTask().ToDictionaryAsync(n => n.ToString()))["3"], Is.EqualTo(3));
+        Assert.That((await SequenceValueTask().ToDictionaryAsync(n => n, n => n * 10))[2], Is.EqualTo(20));
+        Assert.That(await SequenceValueTask().SelectAsync(n => n * 10).ToListAsync(), Is.EqualTo(new[] { 30, 10, 20 }));
+        Assert.That(await OrderedValueTask().SelectAsync(n => UniTask.FromResult(n * 10)).ToListAsync(), Is.EqualTo(new[] { 10, 20, 30 }));
+        Assert.That(await ListValueTask().OrderByAsync(n => n).ToListAsync(), Is.EqualTo(new[] { 1, 2, 3 }));
     }
 
     [Test]
@@ -132,6 +161,21 @@ public sealed class EnumerableAsyncExtensionsTests {
     }
 
     private static async UniTask<IOrderedEnumerable<int>> Ordered() {
+        await UniTask.Yield();
+        return s_Numbers.OrderBy(n => n);
+    }
+
+    private static async ValueTask<IEnumerable<int>> SequenceValueTask() {
+        await UniTask.Yield();
+        return s_Numbers;
+    }
+
+    private static async ValueTask<List<int>> ListValueTask() {
+        await UniTask.Yield();
+        return s_Numbers.ToList();
+    }
+
+    private static async ValueTask<IOrderedEnumerable<int>> OrderedValueTask() {
         await UniTask.Yield();
         return s_Numbers.OrderBy(n => n);
     }
