@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A tutorials section in the documentation, with its first tutorial: a debounced search field
   built from `DelayedCall`, `AsyncHandler` and `ErrorOr<T>`.
+- The async LINQ helpers (`ToListAsync`, `WhereAsync`, `SelectAsync` and the rest of
+  `EnumerableAsyncExtensions`) can be called on a `ValueTask<IEnumerable<T>>`, a
+  `ValueTask<List<T>>` or a `ValueTask<IOrderedEnumerable<T>>`. They return a `UniTask`, as they do
+  for the other sources.
 
 ## [0.2.0] - 2026-12-04
 
