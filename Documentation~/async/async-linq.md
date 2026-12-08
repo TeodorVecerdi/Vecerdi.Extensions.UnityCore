@@ -1,6 +1,6 @@
 ---
 title: Async LINQ helpers
-description: LINQ-style extension methods for a sequence returned by a UniTask or Task, and null checks for a UniTask result.
+description: LINQ-style extension methods for a sequence returned by a UniTask, ValueTask or Task, and null checks for a UniTask result.
 order: 3
 tags: [async, extensions]
 sources:
@@ -29,7 +29,7 @@ List<Item> consumables = await inventory.GetItemsAsync(cancellationToken)
 
 ## Methods
 
-Every method returns a `UniTask`, including the ones that are called on a `Task`.
+Every method returns a `UniTask`, including the ones that are called on a `ValueTask` or a `Task`.
 
 | Method | Result |
 |---|---|
@@ -43,22 +43,36 @@ Every method returns a `UniTask`, including the ones that are called on a `Task`
 | `ToDictionaryAsync(keySelector)` | `Dictionary<TKey, T>` |
 | `ToDictionaryAsync(keySelector, elementSelector)` | `Dictionary<TKey, TValue>` |
 
-Every method can be called on the same five source types:
+Every method can be called on the same eight source types:
 
 - `UniTask<IEnumerable<T>>`
 - `UniTask<List<T>>`
 - `UniTask<IOrderedEnumerable<T>>`, which is what `OrderByAsync` and `OrderByDescendingAsync`
   return
+- `ValueTask<IEnumerable<T>>`
+- `ValueTask<List<T>>`
+- `ValueTask<IOrderedEnumerable<T>>`
 - `Task<IEnumerable<T>>`
 - `Task<List<T>>`
 
-So a chain can start from a `Task` or a `UniTask`, and can continue after any method.
+So a chain can start from a `UniTask`, a `ValueTask` or a `Task`, and can continue after any
+method. Because the result is a `UniTask`, a chain that starts from a `ValueTask` can be passed to
+`UniTask.WhenAll` without a conversion.
+
+```csharp
+// Both repository methods return ValueTask<IEnumerable<Item>>.
+var (weapons, potions) = await UniTask.WhenAll(
+    weaponRepository.GetAllAsync(cancellationToken).ToListAsync(),
+    potionRepository.GetAllAsync(cancellationToken).ToListAsync());
+```
 
 Points to check before you chain:
 
 - **Exact source type.** The task's type has to be one of the listed types exactly. A
   `UniTask<Item[]>` or a `UniTask<IReadOnlyList<Item>>` does not match. For those, await the task
   and use LINQ on the result.
+- **A `ValueTask` is awaited once.** The method awaits the `ValueTask` it is called on, so do not
+  await that `ValueTask` yourself as well, and do not call two methods on the same one.
 
 `WhereAsync`, `OrderByAsync`, `OrderByDescendingAsync` and `SelectAsync` with a synchronous
 selector return the lazy sequence that LINQ returns. The predicate or selector runs when the

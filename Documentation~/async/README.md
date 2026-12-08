@@ -15,7 +15,8 @@ This area has three groups of helpers for asynchronous code:
   every call. A [`ThrottledCall`](delayed-and-throttled-calls.md#throttledcall) runs an action at
   most once per interval.
 - The [async LINQ helpers](async-linq.md) apply `Where`, `Select`, `OrderBy`, `ToList` and
-  similar methods to a sequence that a `UniTask` returns, and check a task's result for `null`.
+  similar methods to a sequence that a `UniTask`, a `ValueTask` or a `Task` returns, and check a
+  task's result for `null`.
 
 The asynchronous code in this area uses [UniTask](https://github.com/Cysharp/UniTask)
 (`Cysharp.Threading.Tasks`).
