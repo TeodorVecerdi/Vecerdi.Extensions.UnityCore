@@ -108,7 +108,6 @@ public sealed class SplitMix64Tests {
             }
         };
 
-        act(); // warm up JIT of the delegate body before measuring
-        Assert.That(act, Is.Not.AllocatingGCMemory());
+        AllocationAssert.DoesNotAllocate(act);
     }
 }

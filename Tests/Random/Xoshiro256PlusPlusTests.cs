@@ -138,7 +138,6 @@ public sealed class Xoshiro256PlusPlusTests {
             }
         };
 
-        act();
-        Assert.That(act, Is.Not.AllocatingGCMemory());
+        AllocationAssert.DoesNotAllocate(act);
     }
 }
