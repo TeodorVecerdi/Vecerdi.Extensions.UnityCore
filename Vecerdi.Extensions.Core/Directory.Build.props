@@ -1,0 +1,47 @@
+<Project>
+    <!--
+      Settings of the plain .NET project in this folder. Unity's own projects don't import a Directory.Build.props, so it
+      is the only one that has these. A parent repository's file applies first, except to an installed package.
+    -->
+    <PropertyGroup>
+        <_ParentDirectoryBuildProps>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))</_ParentDirectoryBuildProps>
+    </PropertyGroup>
+    <Import Project="$(_ParentDirectoryBuildProps)" Condition="'$(_ParentDirectoryBuildProps)' != '' And !$(MSBuildThisFileDirectory.Contains('PackageCache'))" />
+
+    <PropertyGroup>
+        <!-- The .NET and C# versions of an unpatched Unity 7, whichever SDK builds this. -->
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>14.0</LangVersion>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    </PropertyGroup>
+
+    <!--
+      Unity builds these projects with its own configuration names, such as StandaloneWindows64+Release for a player. The
+      .NET SDK optimizes only the one named Release, and makes a define of any name.
+    -->
+    <PropertyGroup Condition="$([System.String]::Copy('$(Configuration)').Contains('+'))">
+        <DisableImplicitConfigurationDefines>true</DisableImplicitConfigurationDefines>
+        <Optimize Condition="!$(Configuration.EndsWith('+Debug'))">true</Optimize>
+    </PropertyGroup>
+
+    <!--
+      Build output, unless a parent repository chose a place. Inside a Unity project it goes to that project's Library:
+      Unity would import DLLs it finds under Assets as plugins, and an installed package's folder is read-only.
+    -->
+    <PropertyGroup Condition="'$(ArtifactsPath)' == ''">
+        <_UnityProject>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'ProjectSettings/ProjectVersion.txt'))</_UnityProject>
+        <UseArtifactsOutput>true</UseArtifactsOutput>
+        <ArtifactsPath Condition="'$(_UnityProject)' != ''">$(_UnityProject)/Library/DotNet/</ArtifactsPath>
+        <ArtifactsPath Condition="'$(_UnityProject)' == ''">$(MSBuildThisFileDirectory)../.artifacts/</ArtifactsPath>
+    </PropertyGroup>
+
+    <!--
+      Where Unity writes a description of the package that a project belongs to. It asks every project of an installed
+      package, its own SDK sets this, and without an answer the whole build fails.
+    -->
+    <PropertyGroup>
+        <PackagePropsOutputFile>$(ArtifactsPath)obj/$(MSBuildProjectName)/Generated/Package.props</PackagePropsOutputFile>
+    </PropertyGroup>
+</Project>

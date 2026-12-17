@@ -93,6 +93,9 @@ The namespaces are `Vecerdi.Extensions.UnityCore.*` in both runtime assemblies, 
 `Vecerdi.Extensions.Core` also has the `JetBrains.Annotations` attributes that Unity does not ship, such
 as `[StructuredMessageTemplate]` and `[ValueRange]`.
 
+`Vecerdi.Extensions.Core` is an ordinary .NET 10 library, so a project outside Unity can use it too, through a
+`<ProjectReference>` to a checkout.
+
 ## Referencing the assemblies
 
 List the assemblies by name in an assembly definition:
@@ -121,7 +124,7 @@ Reference `Vecerdi.Extensions.Core` alone from an assembly that must not referen
 | Dependency | Used for | How to get it |
 |---|---|---|
 | [UniTask](https://github.com/Cysharp/UniTask) | Async code throughout `Vecerdi.Extensions.UnityCore` | Install the git package `com.cysharp.unitask`, as described above |
-| `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.DependencyInjection.Abstractions` | The loggers, and [asset management](../asset-management/README.md)'s logging and `AddAssetManager` | Nothing to do. Unity ships both with the editor |
+| `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.DependencyInjection.Abstractions` | The loggers, and [asset management](../asset-management/README.md)'s logging and `AddAssetManager` | Nothing to do: Unity ships both with the editor. If your project has a `Directory.Packages.props` that manages versions centrally, list `Microsoft.Extensions.Logging.Abstractions` there |
 
 ## See also
 
