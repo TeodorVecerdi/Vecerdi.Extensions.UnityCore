@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Unity.Sdk` projects, one per assembly, each in a folder named after its assembly
   (`Vecerdi.Extensions.Core/Vecerdi.Extensions.Core.csproj`). Unity 6 is no longer supported.
 - The Roslyn analyzers moved with their project, to `Vecerdi.Extensions.Core/Analyzers/`.
+- Assembly definitions can reference the package's assemblies, and scripts outside any assembly definition see them, as before
+  the move to hand-written projects: the package's `Package.Build.targets` points Unity's generated projects at them.
+- **Removed the polyfills**, which .NET 10 has itself: `Guid.CreateVersion7`, the throw helpers, `Enum.GetValues<TEnum>`,
+  `Stopwatch.GetElapsedTime`, `Stream.ReadExactly`, `Task.WaitAsync`, `Index`, `DistinctBy`, `MaxBy` and span `Split`. Code that
+  calls them compiles unchanged.
+- **Removed `HexConverter`.** Use `Convert.ToHexString`, `Convert.ToHexStringLower` and `Convert.FromHexString`.
 
 ### Added
 
