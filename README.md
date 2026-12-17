@@ -55,12 +55,13 @@ public sealed partial class PosterView : MonoBehaviour {
 
 ## Getting started
 
-On Unity 7, install the package through the Package Manager from its git URL. Its id is
+It needs Unity 7, compiling scripts with MSBuild (its default): its projects are hand-written, not assembly
+definitions, and Unity 6 can't build them (0.2.0 is the last version with assembly definitions). Install the package
+through the Package Manager from its git URL. Its id is
 `ai.vecerdi.extensions.unity-core`. It can also be embedded under `Assets/`, typically as a git submodule.
 
 - **UniTask** is required and has to be installed separately.
-- **Embedded on Unity 6000.7**, the package also needs C# preview features through a patched compiler.
-- **The `[Subscribable]` generator** is bundled in `Core/Analyzers/` and runs on every assembly that references
+- **The `[Subscribable]` generator** is bundled in `Vecerdi.Extensions.Core/Analyzers/` and runs on every assembly that references
   `Vecerdi.Extensions.Core`.
 
 [Installation](Documentation~/getting-started/installation.md) has the steps, and
