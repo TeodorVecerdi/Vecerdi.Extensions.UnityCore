@@ -60,7 +60,7 @@ public struct Xoshiro256PlusPlus : IRandomProvider {
     }
 
     /// <inheritdoc />
-    public RandomState GetState() => new(AlgorithmTag, StateVersion, m_S0, m_S1, m_S2, m_S3);
+    public readonly RandomState GetState() => new(AlgorithmTag, StateVersion, m_S0, m_S1, m_S2, m_S3);
 
     /// <inheritdoc />
     public void RestoreState(in RandomState state) {

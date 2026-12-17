@@ -13,7 +13,7 @@ public class PriorityEventGenericTests {
     [SetUp]
     public void SetUp() {
         m_SingleParamEvent = new PriorityEvent<string>();
-        m_SingleParamLog = new List<string>();
+        m_SingleParamLog = [];
     }
 
     [Test]
@@ -62,7 +62,7 @@ public class PriorityEventGenericTests {
     [Test]
     public void SingleParam_InvokeEvent_WithManyInvocations_CallsEachTimeWithCorrectParameter() {
         // Arrange
-        List<string> receivedValues = new();
+        List<string> receivedValues = [];
         m_SingleParamEvent.Subscribe(param => receivedValues.Add(param));
 
         // Act
@@ -119,7 +119,7 @@ public class PriorityEventGenericTests {
     [SetUp]
     public void SetUpDualParamTests() {
         m_DualParamEvent = new PriorityEvent<int, string>();
-        m_DualParamLog = new List<string>();
+        m_DualParamLog = [];
     }
 
     [Test]
@@ -170,7 +170,7 @@ public class PriorityEventGenericTests {
     [Test]
     public void DualParam_InvokeEvent_WithManyInvocations_CallsEachTimeWithCorrectParameters() {
         // Arrange
-        List<(int, string)> receivedValues = new();
+        List<(int, string)> receivedValues = [];
         m_DualParamEvent.Subscribe((i, s) => receivedValues.Add((i, s)));
 
         // Act

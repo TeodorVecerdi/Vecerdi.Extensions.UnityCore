@@ -17,7 +17,7 @@ public sealed class SingleValueCache<TValue> {
     private readonly long m_TimeToLive;
     private readonly Action<TValue>? m_OnEvicted;
     private readonly Func<long> m_Now;
-    private readonly object m_Lock = new();
+    private readonly Lock m_Lock = new();
 
     private bool m_HasEntry;
     private TValue m_Value = default!;

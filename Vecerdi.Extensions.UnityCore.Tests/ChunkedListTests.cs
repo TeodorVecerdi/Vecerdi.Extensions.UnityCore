@@ -24,7 +24,7 @@ public sealed class ChunkedListTests {
 
     [Test]
     public void ASourceSmallerThanAChunk_IsOneChunk() {
-        var chunks = Chunks(new List<int> { 1, 2 }, chunkSize: 10);
+        var chunks = Chunks([1, 2], chunkSize: 10);
 
         Assert.That(chunks, Is.EqualTo(new[] { new[] { 1, 2 } }));
     }
@@ -33,7 +33,7 @@ public sealed class ChunkedListTests {
     public void AnEmptySource_HasNoChunks_AndItsFirstChunkIsEmpty() {
         var chunked = new ChunkedList<int>(new List<int>(), 4);
 
-        Assert.That(Chunks(new List<int>(), 4), Is.Empty);
+        Assert.That(Chunks([], 4), Is.Empty);
         Assert.That(chunked.First().Count, Is.Zero);
     }
 

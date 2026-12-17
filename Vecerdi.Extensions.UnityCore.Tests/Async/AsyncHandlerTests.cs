@@ -107,7 +107,7 @@ public sealed class AsyncHandlerTests {
     [Test]
     public async Task AsyncLinq_AcceptsATaskSource() {
         var source = Task.FromResult(new List<int> { 3, 1, 2 });
-        var enumerable = Task.FromResult<IEnumerable<int>>(new[] { 1, 1, 2 });
+        var enumerable = Task.FromResult<IEnumerable<int>>([1, 1, 2]);
 
         List<int> ordered = await source.OrderByAsync(static number => number).ToListAsync();
         HashSet<int> unique = await enumerable.ToHashSetAsync();
@@ -123,6 +123,6 @@ public sealed class AsyncHandlerTests {
 
     private static async UniTask<List<int>> Numbers() {
         await UniTask.CompletedTask;
-        return new List<int> { 1, 2, 3 };
+        return [1, 2, 3];
     }
 }

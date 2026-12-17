@@ -19,7 +19,7 @@ public sealed class InMemoryCache<TKey, TValue> where TKey : notnull {
     private readonly long m_TimeToLive;
     private readonly Action<TKey, TValue>? m_OnEvicted;
     private readonly Func<long> m_Now;
-    private readonly object m_Lock = new();
+    private readonly Lock m_Lock = new();
     private readonly List<TKey> m_ExpiredKeys = [];
     private long m_LastSweep;
 

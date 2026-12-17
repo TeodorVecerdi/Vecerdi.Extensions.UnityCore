@@ -260,7 +260,7 @@ public class NotifiableTests {
 
     // Helper class for tracking notifications
     private class NotificationTracker<T> {
-        public List<T?> NotifiedValues { get; } = new();
+        public List<T?> NotifiedValues { get; } = [];
         public void TrackValue(T? value) => NotifiedValues.Add(value);
     }
 }

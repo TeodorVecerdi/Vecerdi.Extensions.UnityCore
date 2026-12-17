@@ -11,10 +11,10 @@ namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 /// texture and sprite loaders. Whoever creates it owns it: dispose it to destroy every live asset, from any thread.
 /// </summary>
 public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDisposable, IAsyncDisposable {
-    private readonly object m_Gate = new();
+    private readonly Lock m_Gate = new();
     private bool m_Disposed;
     private readonly Dictionary<string, AssetEntry> m_Entries;
-    private readonly Dictionary<(Type, Type), ILoaderAdapter> m_Loaders = new();
+    private readonly Dictionary<(Type, Type), ILoaderAdapter> m_Loaders = [];
     private readonly ILogger<AssetManager> m_Logger;
     // Optional small delay before destroying zero-ref assets to avoid thrash.
     private readonly TimeSpan m_KeepAliveOnZeroRefs;
@@ -395,7 +395,7 @@ public sealed class AssetManager : IAssetManager, IAssetManagerDiagnostics, IDis
         List<AssetEntry> snapshot;
         lock (m_Gate) {
             m_Disposed = true;
-            snapshot = new List<AssetEntry>(m_Entries.Values);
+            snapshot = [.. m_Entries.Values];
             m_Entries.Clear();
             foreach (var entry in snapshot) {
                 entry.Removed = true;

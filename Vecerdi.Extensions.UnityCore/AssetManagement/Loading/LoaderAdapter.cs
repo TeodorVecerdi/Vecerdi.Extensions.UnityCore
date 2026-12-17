@@ -8,7 +8,7 @@ internal sealed class LoaderAdapter<T, TKey>(IAssetLoader<T, TKey> assetLoader) 
         var typedKey = (TKey)key;
         var result = await assetLoader.LoadAsync(assetManager, typedKey, cancellationToken);
         var dependencies = result.Dependencies != null
-            ? new List<IAssetHandle>(result.Dependencies)
+            ? [.. result.Dependencies]
             : new List<IAssetHandle>();
         return (result.Asset, dependencies);
     }

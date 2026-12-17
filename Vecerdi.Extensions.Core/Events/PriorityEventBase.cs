@@ -2,7 +2,7 @@ namespace Vecerdi.Extensions.UnityCore.Events;
 
 public abstract class PriorityEventBase<TDelegate> where TDelegate : Delegate {
     protected readonly List<Handler> Handlers = [];
-    private readonly object m_Lock = new();
+    private readonly Lock m_Lock = new();
     private readonly List<(TDelegate Handler, int Priority, bool Adding)> m_PendingHandlers = [];
     private int m_InvokeDepth;
 

@@ -336,13 +336,13 @@ public sealed class AssetManagerLifecycleTests {
     private sealed record MaterialKey(string Id) : IAssetKey<Material>;
 
     private sealed class TextureLoader : IAssetLoader<Texture2D, TextureKey> {
-        private readonly Dictionary<string, UniTaskCompletionSource> m_Gates = new();
-        private readonly Dictionary<string, Texture2D> m_Created = new();
-        private readonly HashSet<string> m_FailNext = new();
+        private readonly Dictionary<string, UniTaskCompletionSource> m_Gates = [];
+        private readonly Dictionary<string, Texture2D> m_Created = [];
+        private readonly HashSet<string> m_FailNext = [];
 
         public int Loads { get; private set; }
 
-        public HashSet<string> Cancelled { get; } = new();
+        public HashSet<string> Cancelled { get; } = [];
 
         /// <summary>Holds the id's next load until the returned source completes; with <paramref name="honourCancellation"/>
         /// the load stops when its token is cancelled, as the built-in loaders do.</summary>
@@ -351,7 +351,7 @@ public sealed class AssetManagerLifecycleTests {
             return m_Gates[id] = new UniTaskCompletionSource();
         }
 
-        private readonly HashSet<string> m_IgnoresCancellation = new();
+        private readonly HashSet<string> m_IgnoresCancellation = [];
 
         public void FailNext(string id) => m_FailNext.Add(id);
 
