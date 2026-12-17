@@ -1,0 +1,10 @@
+<Project Sdk="Unity.Sdk">
+    <PropertyGroup>
+        <EnableUnityEngineReferences>false</EnableUnityEngineReferences>
+        <AssemblyName>Vecerdi.Extensions.Core</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <EditorConfigFiles Include="Vecerdi.Extensions.Core.globalconfig" />
+    </ItemGroup>
+</Project>
