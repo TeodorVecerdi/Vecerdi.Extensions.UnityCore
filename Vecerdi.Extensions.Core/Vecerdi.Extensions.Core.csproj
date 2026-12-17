@@ -2,6 +2,7 @@
     <PropertyGroup>
         <EnableUnityEngineReferences>false</EnableUnityEngineReferences>
         <AssemblyName>Vecerdi.Extensions.Core</AssemblyName>
+        <RootNamespace>Vecerdi.Extensions.UnityCore</RootNamespace>
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
