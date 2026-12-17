@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Requires Unity 7, compiling with MSBuild (its default).** The assembly definitions are replaced by hand-written
   `Unity.Sdk` projects, one per assembly, each in a folder named after its assembly
   (`Vecerdi.Extensions.Core/Vecerdi.Extensions.Core.csproj`). Unity 6 is no longer supported.
+- `Vecerdi.Extensions.Core` is an ordinary .NET 10 library and can be used outside Unity. It references
+  `Microsoft.Extensions.Logging.Abstractions` as a NuGet package; a project that manages its package versions centrally has to
+  list it.
 - The Roslyn analyzers moved with their project, to `Vecerdi.Extensions.Core/Analyzers/`.
 - Assembly definitions can reference the package's assemblies, and scripts outside any assembly definition see them, as before
   the move to hand-written projects: the package's `Package.Build.targets` points Unity's generated projects at them.
