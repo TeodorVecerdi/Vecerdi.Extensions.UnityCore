@@ -20,6 +20,7 @@ public class SubscribablePropertySourceGeneratorTests {
 
     private static async Task VerifyGeneratorAsync(string source, DiagnosticResult[] expectedDiagnostics, params (string filename, string content)[] generatedSources) {
         var test = new CSharpSourceGeneratorTest<Generator, DefaultVerifier> {
+            ReferenceAssemblies = FrameworkReferences.Framework,
             TestState = {
                 Sources = { NormalizeLineEndings(source) },
             },

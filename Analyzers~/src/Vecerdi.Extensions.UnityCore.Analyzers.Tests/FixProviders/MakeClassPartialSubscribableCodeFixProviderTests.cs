@@ -58,6 +58,7 @@ public class MakeClassPartialSubscribableCodeFixProviderTests {
             """;
 
         var test = new Test {
+            ReferenceAssemblies = FrameworkReferences.Framework,
             TestState = {
                 Sources = { NormalizeLineEndings(source) },
             },

@@ -6,7 +6,7 @@
         The generator runs here too (Notifiable uses [Subscribable]), as it does in Unity.
     -->
     <PropertyGroup>
-        <TargetFramework>netstandard2.1</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
         <IsPackable>false</IsPackable>
 
         <!-- UnityCore follows the Unity package's conventions, not this solution's analysis rules. -->
@@ -17,7 +17,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Include="..\..\..\Core\Events\**\*.cs;..\..\..\Core\Notifiable\**\*.cs;..\..\..\Core\SubscribableAttribute.cs" LinkBase="UnityCore" />
+        <Compile Include="..\..\..\Vecerdi.Extensions.Core\Events\**\*.cs;..\..\..\Vecerdi.Extensions.Core\Notifiable\**\*.cs;..\..\..\Vecerdi.Extensions.Core\SubscribableAttribute.cs" LinkBase="UnityCore" />
     </ItemGroup>
 
     <ItemGroup>
