@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using Vecerdi.Extensions.UnityCore.Extensions;
 
@@ -94,6 +95,13 @@ public sealed class StringExtensionsTests {
         Assert.That(new string('\uFB03', 100).ToSlug(), Is.EqualTo(string.Concat(System.Linq.Enumerable.Repeat("ffi", 100))));
         Assert.That(new string('\uFB03', 85).ToSlug(), Has.Length.EqualTo(255));
         Assert.That(new string('\uFB03', 86).ToSlug(), Has.Length.EqualTo(258));
+    }
+
+    [Test]
+    public void Indent_WithANullInput_Throws() {
+        string input = null!;
+
+        Assert.Throws<ArgumentNullException>(() => input.Indent(2));
     }
 
     [Test]

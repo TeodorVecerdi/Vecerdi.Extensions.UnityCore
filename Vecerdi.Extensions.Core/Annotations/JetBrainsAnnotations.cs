@@ -56,7 +56,7 @@ file sealed class CanBeNullAttribute : Attribute;
 ///   LogInfo("User created: {username}"); // Warning: Non-existing argument in format string
 /// }
 /// </code></example>
-/// <seealso cref="StringFormatMethodAttribute"/>
+/// <seealso cref="T:JetBrains.Annotations.StringFormatMethodAttribute"/>
 [AttributeUsage(AttributeTargets.Parameter)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
 public sealed class StructuredMessageTemplateAttribute : Attribute { }

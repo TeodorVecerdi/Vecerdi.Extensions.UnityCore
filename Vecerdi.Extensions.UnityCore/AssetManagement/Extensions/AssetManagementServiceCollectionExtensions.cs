@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
 
 // Uses only Microsoft.Extensions.DependencyInjection.Abstractions and Logging.Abstractions, which Unity ships in its
-// BCL extensions (6000.6+): registering the asset manager needs no NuGet package.
+// BCL extensions: registering the asset manager needs no NuGet package.
 public static class AssetManagementServiceCollectionExtensions {
     /// <summary>
     /// Registers a singleton <see cref="IAssetManager"/> (also resolvable as <see cref="IAssetManagerDiagnostics"/>)
