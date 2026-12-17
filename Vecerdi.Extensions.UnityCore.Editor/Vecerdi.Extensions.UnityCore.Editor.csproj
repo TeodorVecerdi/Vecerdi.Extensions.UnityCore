@@ -5,7 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../Vecerdi.Extensions.UnityCore.csproj" />
+        <ProjectReference Include="../Vecerdi.Extensions.UnityCore/Vecerdi.Extensions.UnityCore.csproj" />
     </ItemGroup>
 
     <ItemGroup>

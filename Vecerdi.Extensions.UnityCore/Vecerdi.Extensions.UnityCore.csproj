@@ -4,15 +4,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Remove="Core/**" />
-        <Compile Remove="Tests/**" />
-        <Compile Remove="Editing/**" />
-        <Compile Remove="Analyzers~/**" />
-        <Compile Remove="Documentation~/**" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <ProjectReference Include="Core/Vecerdi.Extensions.Core.csproj" />
+        <ProjectReference Include="../Vecerdi.Extensions.Core/Vecerdi.Extensions.Core.csproj" />
     </ItemGroup>
 
     <ItemGroup>
