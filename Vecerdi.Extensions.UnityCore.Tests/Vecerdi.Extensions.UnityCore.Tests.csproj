@@ -1,0 +1,20 @@
+<Project Sdk="Unity.Test.Sdk">
+    <PropertyGroup>
+        <AssemblyName>Vecerdi.Extensions.UnityCore.Tests</AssemblyName>
+        <Nullable>enable</Nullable>
+        <UnityPlatformInclude>Editor</UnityPlatformInclude>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Vecerdi.Extensions.Core/Vecerdi.Extensions.Core.csproj" />
+        <ProjectReference Include="../Vecerdi.Extensions.UnityCore/Vecerdi.Extensions.UnityCore.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <UpmProjectReference Include="UniTask.gen.csproj" />
+        <UpmProjectReference Include="UnityEditor.TestRunner.gen.csproj" />
+        <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />
+        <UpmProjectReference Include="UnityEngine.TestRunner.gen.csproj" />
+        <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
+    </ItemGroup>
+</Project>

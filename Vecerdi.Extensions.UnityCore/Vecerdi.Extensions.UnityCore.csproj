@@ -1,0 +1,16 @@
+<Project Sdk="Unity.Sdk">
+    <PropertyGroup>
+        <AssemblyName>Vecerdi.Extensions.UnityCore</AssemblyName>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Vecerdi.Extensions.Core/Vecerdi.Extensions.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <UpmProjectReference Include="UniTask.gen.csproj" />
+        <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />
+        <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
+    </ItemGroup>
+</Project>

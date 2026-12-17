@@ -73,8 +73,7 @@ public sealed class RandomHashTests {
             }
         };
 
-        act();
-        Assert.That(act, Is.Not.AllocatingGCMemory());
+        AllocationAssert.DoesNotAllocate(act);
     }
 
     private static int PopCount(ulong value) {
