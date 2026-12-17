@@ -4,11 +4,11 @@ description: AssetHandle<T>, one counted reference to a loaded asset, and how to
 order: 2
 tags: [asset-management]
 sources:
-  - AssetManagement/Handles/AssetHandle.cs
-  - AssetManagement/Handles/AssetHandle{T}.cs
-  - AssetManagement/Handles/IAssetHandle.cs
-  - AssetManagement/AssetManager.cs
-  - Tests/AssetManagement/AssetManagerLifecycleTests.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Handles/AssetHandle.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Handles/AssetHandle{T}.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Handles/IAssetHandle.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/AssetManager.cs
+  - Vecerdi.Extensions.UnityCore.Tests/AssetManagement/AssetManagerLifecycleTests.cs
 ---
 
 # Handles

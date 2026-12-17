@@ -4,7 +4,7 @@ description: A fixed-capacity buffer that overwrites its oldest element when ful
 order: 1
 tags: [collections]
 sources:
-  - Core/Collections/CircularBuffer.cs
+  - Vecerdi.Extensions.Core/Collections/CircularBuffer.cs
 ---
 
 # CircularBuffer

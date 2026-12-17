@@ -14,7 +14,7 @@ other Vecerdi.* packages build on it.
 | Async | `AsyncHandler` (a new call cancels the previous one), `DelayedCall`, `ThrottledCall`, and LINQ-style helpers for awaited sequences | [async](Documentation~/async/README.md) |
 | Collections | `CircularBuffer<T>`, `ChunkedList<T>`, and extension methods for lists, sequences and hash sets | [collections](Documentation~/collections/README.md) |
 | Extensions | `OrNull` for destroyed Unity objects, and string, span and vector helpers | [extensions](Documentation~/extensions/README.md) |
-| Utilities | Seeded random numbers, caches with expiry, language codes, loggers, polyfills | [utilities](Documentation~/utilities/README.md) |
+| Utilities | Seeded random numbers, caches with expiry, language codes, loggers | [utilities](Documentation~/utilities/README.md) |
 | Editor | Editor resources, menu items, drawers for `[Angle]` and `OptionalValue<T>`, the bundled analyzer | [editor](Documentation~/editor/README.md) |
 
 ## Example

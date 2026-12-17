@@ -4,9 +4,9 @@ description: Loggers, which gives an ILogger to code that has no service contain
 order: 6
 tags: [utilities, logging]
 sources:
-  - Core/Logging/Loggers.cs
-  - Core/Logging/LoggerHub.cs
-  - Tests/Logging/LoggerHubTests.cs
+  - Vecerdi.Extensions.Core/Logging/Loggers.cs
+  - Vecerdi.Extensions.Core/Logging/LoggerHub.cs
+  - Vecerdi.Extensions.UnityCore.Tests/Logging/LoggerHubTests.cs
 ---
 
 # Static loggers

@@ -4,7 +4,7 @@ description: AsyncHandler, which cancels the previous run of an async operation 
 order: 1
 tags: [async, cancellation]
 sources:
-  - Core/Async/AsyncHandler.cs
+  - Vecerdi.Extensions.Core/Async/AsyncHandler.cs
 ---
 
 # AsyncHandler

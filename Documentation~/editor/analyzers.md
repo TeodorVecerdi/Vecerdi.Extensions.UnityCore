@@ -4,7 +4,7 @@ description: The Roslyn analyzer bundled with the package. The diagnostics it re
 order: 5
 tags: [editor, analyzers]
 sources:
-  - Core/Analyzers/
+  - Vecerdi.Extensions.Core/Analyzers/
   - Analyzers~/src/Vecerdi.Extensions.UnityCore.Analyzers/Core/DiagnosticIds.cs
   - Analyzers~/src/Vecerdi.Extensions.UnityCore.Analyzers/Core/DiagnosticDescriptors.cs
   - Analyzers~/src/Vecerdi.Extensions.UnityCore.Analyzers/Core/SuppressionDescriptors.cs

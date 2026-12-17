@@ -4,7 +4,7 @@ description: Notifiable<T>, a value that raises a priority event when it changes
 order: 2
 tags: [events]
 sources:
-  - Core/Notifiable/
+  - Vecerdi.Extensions.Core/Notifiable/
 ---
 
 # Notifiable

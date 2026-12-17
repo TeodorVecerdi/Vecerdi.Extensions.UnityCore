@@ -4,12 +4,12 @@ description: The [Angle] knob for numeric fields, the one-row drawer for Optiona
 order: 4
 tags: [editor]
 sources:
-  - Attributes/AngleAttribute.cs
-  - Editor/Attributes/AngleAttributeDrawer.cs
-  - Editor/Drawers/OptionalValueDrawer.cs
-  - Editor/UIToolkit/UIToolkitDrawerCompat.cs
-  - Editor/_EditorResources/AngleAttribute/AngleDrawer.uss
-  - OptionalValue.cs
+  - Vecerdi.Extensions.UnityCore/Attributes/AngleAttribute.cs
+  - Vecerdi.Extensions.UnityCore.Editor/Attributes/AngleAttributeDrawer.cs
+  - Vecerdi.Extensions.UnityCore.Editor/Drawers/OptionalValueDrawer.cs
+  - Vecerdi.Extensions.UnityCore.Editor/UIToolkit/UIToolkitDrawerCompat.cs
+  - Vecerdi.Extensions.UnityCore.Editor/_EditorResources/AngleAttribute/AngleDrawer.uss
+  - Vecerdi.Extensions.UnityCore/OptionalValue.cs
 ---
 
 # Drawers and inspectors

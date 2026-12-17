@@ -4,13 +4,13 @@ description: ErrorOr<T> and ErrorOrVoid, the result types a method returns when 
 order: 1
 tags: [errors, results]
 sources:
-  - Core/Errors/ErrorOr.cs
-  - Core/Errors/ErrorOrVoid.cs
-  - Core/Errors/ErrorOrExtensions.cs
-  - Core/Errors/Error.cs
-  - Extensions/ErrorOrAsyncExtensions.cs
-  - Tests/Errors/ErrorOrTests.cs
-  - Tests/Errors/ErrorOrVoidTests.cs
+  - Vecerdi.Extensions.Core/Errors/ErrorOr.cs
+  - Vecerdi.Extensions.Core/Errors/ErrorOrVoid.cs
+  - Vecerdi.Extensions.Core/Errors/ErrorOrExtensions.cs
+  - Vecerdi.Extensions.Core/Errors/Error.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/ErrorOrAsyncExtensions.cs
+  - Vecerdi.Extensions.UnityCore.Tests/Errors/ErrorOrTests.cs
+  - Vecerdi.Extensions.UnityCore.Tests/Errors/ErrorOrVoidTests.cs
 ---
 
 # ErrorOr

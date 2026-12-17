@@ -4,11 +4,11 @@ description: A search field that waits until typing stops, cancels the query it 
 order: 1
 tags: [tutorials, async, errors]
 sources:
-  - Core/Async/DelayedCall.cs
-  - Core/Async/AsyncHandler.cs
-  - Core/Errors/Error.cs
-  - Core/Errors/ErrorOr.cs
-  - Extensions/ErrorOrAsyncExtensions.cs
+  - Vecerdi.Extensions.Core/Async/DelayedCall.cs
+  - Vecerdi.Extensions.Core/Async/AsyncHandler.cs
+  - Vecerdi.Extensions.Core/Errors/Error.cs
+  - Vecerdi.Extensions.Core/Errors/ErrorOr.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/ErrorOrAsyncExtensions.cs
 ---
 
 # Debounced search

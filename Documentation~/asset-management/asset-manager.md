@@ -4,14 +4,14 @@ description: Creating an AssetManager, acquiring assets, reference counts, the k
 order: 1
 tags: [asset-management]
 sources:
-  - AssetManagement/AssetManager.cs
-  - AssetManagement/AssetManagerOptions.cs
-  - AssetManagement/IAssetManager.cs
-  - AssetManagement/IAssetManagerDiagnostics.cs
-  - AssetManagement/Extensions/AssetManagementServiceCollectionExtensions.cs
-  - AssetManagement/Extensions/AssetLoaderAssetManagerExtensions.cs
-  - AssetManagement/Handles/AssetHandle.cs
-  - Tests/AssetManagement/
+  - Vecerdi.Extensions.UnityCore/AssetManagement/AssetManager.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/AssetManagerOptions.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/IAssetManager.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/IAssetManagerDiagnostics.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Extensions/AssetManagementServiceCollectionExtensions.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Extensions/AssetLoaderAssetManagerExtensions.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Handles/AssetHandle.cs
+  - Vecerdi.Extensions.UnityCore.Tests/AssetManagement/
 ---
 
 # The asset manager

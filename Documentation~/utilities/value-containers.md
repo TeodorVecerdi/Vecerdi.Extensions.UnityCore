@@ -4,10 +4,10 @@ description: Box<T>, a class that holds one value, and OptionalValue<T>, a seria
 order: 3
 tags: [utilities]
 sources:
-  - Core/Box.cs
-  - OptionalValue.cs
-  - Editor/Drawers/OptionalValueDrawer.cs
-  - Editor/Attributes/AngleAttributeDrawer.cs
+  - Vecerdi.Extensions.Core/Box.cs
+  - Vecerdi.Extensions.UnityCore/OptionalValue.cs
+  - Vecerdi.Extensions.UnityCore.Editor/Drawers/OptionalValueDrawer.cs
+  - Vecerdi.Extensions.UnityCore.Editor/Attributes/AngleAttributeDrawer.cs
 ---
 
 # Value containers

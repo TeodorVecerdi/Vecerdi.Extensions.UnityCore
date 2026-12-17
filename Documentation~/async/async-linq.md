@@ -4,8 +4,8 @@ description: LINQ-style extension methods for a sequence returned by a UniTask, 
 order: 3
 tags: [async, extensions]
 sources:
-  - Extensions/AsyncExtensions.cs
-  - Extensions/EnumerableAsyncExtensions.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/AsyncExtensions.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/EnumerableAsyncExtensions.cs
 ---
 
 # Async LINQ helpers

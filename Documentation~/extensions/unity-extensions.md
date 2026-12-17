@@ -4,9 +4,9 @@ description: CreateSprite makes a sprite from a whole texture, WithX to WithW re
 order: 4
 tags: [extensions, unity]
 sources:
-  - Extensions/TextureExtensions.cs
-  - Extensions/VectorExtensions.cs
-  - Core/Extensions/MathFExtensions.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/TextureExtensions.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/VectorExtensions.cs
+  - Vecerdi.Extensions.Core/Extensions/MathFExtensions.cs
 ---
 
 # Unity extensions

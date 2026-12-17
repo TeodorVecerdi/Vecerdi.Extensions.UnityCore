@@ -4,12 +4,12 @@ description: The Error record, its factory methods, the common error codes, and 
 order: 2
 tags: [errors]
 sources:
-  - Core/Errors/Error.cs
-  - Core/Errors/CommonErrorCodes.cs
-  - Core/Errors/ErrorOr.cs
-  - Core/Errors/ErrorOrExtensions.cs
-  - Extensions/ErrorOrAsyncExtensions.cs
-  - Tests/Errors/ErrorTests.cs
+  - Vecerdi.Extensions.Core/Errors/Error.cs
+  - Vecerdi.Extensions.Core/Errors/CommonErrorCodes.cs
+  - Vecerdi.Extensions.Core/Errors/ErrorOr.cs
+  - Vecerdi.Extensions.Core/Errors/ErrorOrExtensions.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/ErrorOrAsyncExtensions.cs
+  - Vecerdi.Extensions.UnityCore.Tests/Errors/ErrorTests.cs
 ---
 
 # The Error Model

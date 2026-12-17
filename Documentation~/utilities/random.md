@@ -4,16 +4,16 @@ description: Random values from the static Rand class, reproducible sequences fr
 order: 1
 tags: [utilities, random]
 sources:
-  - Core/Random/Rand.cs
-  - Core/Random/WeightedRandom.cs
-  - Core/Random/IRandomProvider.cs
-  - Core/Random/RandomHash.cs
-  - Core/Random/RandomState.cs
-  - Core/Random/SplitMix64.cs
-  - Core/Random/Xoshiro256PlusPlus.cs
-  - Random/RandUnityExtensions.cs
-  - Random/RandLifecycle.cs
-  - Tests/Random/
+  - Vecerdi.Extensions.Core/Random/Rand.cs
+  - Vecerdi.Extensions.Core/Random/WeightedRandom.cs
+  - Vecerdi.Extensions.Core/Random/IRandomProvider.cs
+  - Vecerdi.Extensions.Core/Random/RandomHash.cs
+  - Vecerdi.Extensions.Core/Random/RandomState.cs
+  - Vecerdi.Extensions.Core/Random/SplitMix64.cs
+  - Vecerdi.Extensions.Core/Random/Xoshiro256PlusPlus.cs
+  - Vecerdi.Extensions.UnityCore/Random/RandUnityExtensions.cs
+  - Vecerdi.Extensions.UnityCore/Random/RandLifecycle.cs
+  - Vecerdi.Extensions.UnityCore.Tests/Random/
 ---
 
 # Random

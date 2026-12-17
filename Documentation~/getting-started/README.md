@@ -18,5 +18,5 @@ After that, each area of the [documentation](../README.md) can be read on its ow
 
 | Article | What it covers |
 |---|---|
-| [Installation](installation.md) | Installing through the Package Manager or embedding under `Assets/`, the dependencies, and the compiler setup on Unity 6000.7 |
+| [Installation](installation.md) | Installing through the Package Manager or embedding under `Assets/`, referencing the assemblies, and the dependencies |
 | [Your first service](first-service.md) | A component that loads a value from a service that can fail, cancels stale loads, and lets other components follow the value |

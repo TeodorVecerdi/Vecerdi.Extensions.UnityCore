@@ -4,9 +4,9 @@ description: Extension methods for IReadOnlyList, IEnumerable and HashSet.
 order: 3
 tags: [collections, extensions]
 sources:
-  - Extensions/CollectionExtensions.cs
-  - Core/Extensions/EnumerableExtensions.cs
-  - Core/Extensions/HashSetExtensions.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/CollectionExtensions.cs
+  - Vecerdi.Extensions.Core/Extensions/EnumerableExtensions.cs
+  - Vecerdi.Extensions.Core/Extensions/HashSetExtensions.cs
 ---
 
 # Collection extensions
@@ -54,10 +54,6 @@ on collections that are not typed, such as the children of a `Transform`:
 ```csharp
 var firstChild = transform.FirstOfTypeOrDefault<Transform>();
 ```
-
-`Index`, `DistinctBy` and `MaxBy` are not on this page. They are LINQ methods that newer
-versions of .NET include, and the package provides them where the runtime does not. See
-[polyfills](../utilities/polyfills.md).
 
 ## Hash sets
 

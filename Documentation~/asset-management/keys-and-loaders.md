@@ -4,12 +4,12 @@ description: IAssetKey<T> and IAssetLoader<T, TKey>, the built-in texture and sp
 order: 3
 tags: [asset-management]
 sources:
-  - AssetManagement/Keys/
-  - AssetManagement/Loaders/
-  - AssetManagement/Loading/
-  - AssetManagement/PathUtilities.cs
-  - AssetManagement/AssetManager.cs
-  - AssetManagement/Extensions/AssetLoaderAssetManagerExtensions.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Keys/
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Loaders/
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Loading/
+  - Vecerdi.Extensions.UnityCore/AssetManagement/PathUtilities.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/AssetManager.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Extensions/AssetLoaderAssetManagerExtensions.cs
   - Documentation~/assets/FileAudioClipLoader.cs
 ---
 
