@@ -4,8 +4,8 @@ description: Events whose handlers run in priority order, how to expose them, an
 order: 1
 tags: [events]
 sources:
-  - Core/Events/
-  - Core/SubscribableAttribute.cs
+  - Vecerdi.Extensions.Core/Events/
+  - Vecerdi.Extensions.Core/SubscribableAttribute.cs
   - Analyzers~/src/Vecerdi.Extensions.UnityCore.Analyzers/Generators/SubscribablePropertySourceGenerator.cs
 ---
 

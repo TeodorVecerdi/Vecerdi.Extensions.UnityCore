@@ -4,8 +4,8 @@ description: ToSlug builds a URL-friendly slug from text, and Indent adds leadin
 order: 2
 tags: [extensions, strings]
 sources:
-  - Core/Extensions/StringExtensions.cs
-  - Tests/StringExtensionsTests.cs
+  - Vecerdi.Extensions.Core/Extensions/StringExtensions.cs
+  - Vecerdi.Extensions.UnityCore.Tests/StringExtensionsTests.cs
 ---
 
 # String extensions
@@ -117,5 +117,4 @@ public static string Indent(this string input, int spaces)
 
 ## See also
 
-- [Span extensions](span-extensions.md): splitting a span of characters without allocating.
 - [Text utilities](../utilities/text-utilities.md): other helpers for text.

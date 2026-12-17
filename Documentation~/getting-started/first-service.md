@@ -4,10 +4,10 @@ description: A walkthrough that builds one component using results, a cancellati
 order: 2
 tags: [getting-started]
 sources:
-  - Core/Errors/
-  - Core/Async/AsyncHandler.cs
-  - Core/Notifiable/Notifiable.cs
-  - Core/SubscribableAttribute.cs
+  - Vecerdi.Extensions.Core/Errors/
+  - Vecerdi.Extensions.Core/Async/AsyncHandler.cs
+  - Vecerdi.Extensions.Core/Notifiable/Notifiable.cs
+  - Vecerdi.Extensions.Core/SubscribableAttribute.cs
   - Documentation~/assets/FriendPresenceCard.cs
 ---
 

@@ -1,18 +1,16 @@
 ---
 title: Text utilities
-description: ValueStringBuilder builds a string in a stack or pooled buffer, and HexConverter converts between bytes and hex text.
+description: ValueStringBuilder, which builds a string in a stack or pooled buffer.
 order: 4
 tags: [utilities, text]
 sources:
-  - Core/Text/ValueStringBuilder.cs
-  - Core/HexConverter.cs
-  - Tests/HexConverterTests.cs
+  - Vecerdi.Extensions.Core/Text/ValueStringBuilder.cs
+  - Vecerdi.Extensions.UnityCore.Tests/ValueStringBuilderTests.cs
 ---
 
 # Text utilities
 
-This page covers two types. `ValueStringBuilder` builds a string without allocating a
-`StringBuilder`. `HexConverter` converts between bytes and hexadecimal text.
+This page covers `ValueStringBuilder`, which builds a string without allocating a `StringBuilder`.
 
 ## ValueStringBuilder
 
@@ -91,39 +89,6 @@ disposes the builder is safe in a method that also calls `ToString()`.
 > against the buffer and not against `Length`, so it can return characters that were never
 > written.
 
-## HexConverter
-
-`HexConverter` is a static class in the `Vecerdi.Extensions.UnityCore` namespace. It writes
-bytes as hexadecimal text, two characters per byte, and reads such text back.
-
-```csharp
-using Vecerdi.Extensions.UnityCore;
-
-var bytes = new byte[] { 0x00, 0x0A, 0x1F, 0xFF };
-
-var upper = HexConverter.ToString(bytes);                            // "000A1FFF"
-var lower = HexConverter.ToString(bytes, HexConverter.Casing.Lower); // "000a1fff"
-var back = HexConverter.FromHexString("000a1fff");                   // 00 0A 1F FF
-```
-
-| Member | Description |
-|---|---|
-| `ToString(ReadOnlySpan<byte>, Casing)` | The bytes as a hex string. The casing is `Casing.Upper` unless you pass `Casing.Lower` |
-| `FromHexString(string)` | The bytes of a hex string, as a new array. An empty string gives an empty array |
-| `TryConvertFromHexString(ReadOnlySpan<char>, Span<byte>)` | Decodes into a span you provide. Returns `false` if it meets a character that is not a hex digit |
-| `ToCharsBuffer(byte, Span<char>, int, Casing)` | Writes the two characters of one byte into a span, at the given index (`0` by default) |
-
-Reading accepts upper-case and lower-case digits, also mixed.
-
-`FromHexString` throws `FormatException` if the string has an odd length or contains a character
-that is not a hex digit.
-
-`TryConvertFromHexString` does not allocate. The caller has to pass an even number of characters
-and a byte span of exactly half that length. These two conditions are checked with
-`Debug.Assert` only. When it returns `false`, the bytes before the bad character have already
-been written to the span.
-
 ## See also
 
 - [String extensions](../extensions/string-extensions.md): `ToSlug` and `Indent`.
-- [Span extensions](../extensions/span-extensions.md): splitting a span without allocating.

@@ -4,12 +4,12 @@ description: LoadTextureAsync, LoadSpriteAsync and CreateSpriteAsync, extension 
 order: 4
 tags: [asset-management]
 sources:
-  - AssetManagement/Extensions/AssetManagerExtensions.cs
-  - AssetManagement/Keys/FileTexture2DKey.cs
-  - AssetManagement/Keys/SpriteFromTextureHandleKey.cs
-  - AssetManagement/Loaders/FileTexture2DLoader.cs
-  - AssetManagement/Loaders/SpriteFromTextureHandleLoader.cs
-  - Tests/AssetManagement/AssetManagerLifecycleTests.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Extensions/AssetManagerExtensions.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Keys/FileTexture2DKey.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Keys/SpriteFromTextureHandleKey.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Loaders/FileTexture2DLoader.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/Loaders/SpriteFromTextureHandleLoader.cs
+  - Vecerdi.Extensions.UnityCore.Tests/AssetManagement/AssetManagerLifecycleTests.cs
 ---
 
 # Textures and sprites

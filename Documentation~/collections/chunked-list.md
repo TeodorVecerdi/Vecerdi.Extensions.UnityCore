@@ -4,7 +4,7 @@ description: Going through a list in fixed-size chunks without copying its eleme
 order: 2
 tags: [collections]
 sources:
-  - Core/Collections/ChunkedList.cs
+  - Vecerdi.Extensions.Core/Collections/ChunkedList.cs
 ---
 
 # ChunkedList

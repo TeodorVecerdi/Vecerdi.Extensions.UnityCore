@@ -4,8 +4,8 @@ description: The commands the package adds to the editor's menu bar. Recompile s
 order: 3
 tags: [editor]
 sources:
-  - Editor/MenuItems/CompilationMenuItems.cs
-  - Editor/MenuItems/MiscMenuItems.cs
+  - Vecerdi.Extensions.UnityCore.Editor/MenuItems/CompilationMenuItems.cs
+  - Vecerdi.Extensions.UnityCore.Editor/MenuItems/MiscMenuItems.cs
 ---
 
 # Menu items
@@ -23,10 +23,7 @@ need no setup.
 
 Requests a compilation of the project's scripts, as
 `CompilationPipeline.RequestScriptCompilation()` does. Use it when the editor has not picked up
-a change that needs one, such as an edited `csc.rsp` file or a replaced analyzer DLL.
-
-When the editor runs in MSBuild compilation mode (started with `-enable-msbuild`), the command
-requests the compilation through that mode's own entry point, so it works in both modes.
+a change that needs one, such as a replaced analyzer DLL.
 
 ## Open Persistent Data Path
 

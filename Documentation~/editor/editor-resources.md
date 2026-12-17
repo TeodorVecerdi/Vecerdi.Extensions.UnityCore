@@ -4,9 +4,9 @@ description: Finding editor-only assets in folders that carry the EditorResource
 order: 2
 tags: [editor]
 sources:
-  - Editor/EditorResources/EditorResources.cs
-  - Editor/EditorResources/EditorResource.cs
-  - Editor/Attributes/AngleAttributeDrawer.cs
+  - Vecerdi.Extensions.UnityCore.Editor/EditorResources/EditorResources.cs
+  - Vecerdi.Extensions.UnityCore.Editor/EditorResources/EditorResource.cs
+  - Vecerdi.Extensions.UnityCore.Editor/Attributes/AngleAttributeDrawer.cs
 ---
 
 # Editor resources

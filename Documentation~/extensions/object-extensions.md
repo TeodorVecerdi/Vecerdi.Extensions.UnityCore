@@ -4,7 +4,7 @@ description: OrNull turns a destroyed Unity object into null, GetOrAddComponent 
 order: 1
 tags: [extensions, unity]
 sources:
-  - Extensions/ObjectExtensions.cs
+  - Vecerdi.Extensions.UnityCore/Extensions/ObjectExtensions.cs
 ---
 
 # Object extensions

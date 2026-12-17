@@ -4,7 +4,7 @@ description: UnityPaths, the Application path properties read once on the main t
 order: 8
 tags: [utilities, threading]
 sources:
-  - Utilities/UnityPaths.cs
+  - Vecerdi.Extensions.UnityCore/Utilities/UnityPaths.cs
 ---
 
 # Unity paths

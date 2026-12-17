@@ -4,9 +4,9 @@ description: LanguageCodeConverter converts between two-letter and three-letter 
 order: 5
 tags: [utilities]
 sources:
-  - Core/Utilities/LanguageCodeConverter.cs
-  - Core/Utilities/LanguageCodeConverter.Tables.cs
-  - Tests/LanguageCodeConverterTests.cs
+  - Vecerdi.Extensions.Core/Utilities/LanguageCodeConverter.cs
+  - Vecerdi.Extensions.Core/Utilities/LanguageCodeConverter.Tables.cs
+  - Vecerdi.Extensions.UnityCore.Tests/LanguageCodeConverterTests.cs
 ---
 
 # Language codes

@@ -4,10 +4,10 @@ description: Two thread-safe caches that drop their values after a set time, one
 order: 2
 tags: [utilities, caching]
 sources:
-  - Core/Caching/InMemoryCache.cs
-  - Core/Caching/SingleValueCache.cs
-  - Tests/Caching/InMemoryCacheTests.cs
-  - Tests/Caching/SingleValueCacheTests.cs
+  - Vecerdi.Extensions.Core/Caching/InMemoryCache.cs
+  - Vecerdi.Extensions.Core/Caching/SingleValueCache.cs
+  - Vecerdi.Extensions.UnityCore.Tests/Caching/InMemoryCacheTests.cs
+  - Vecerdi.Extensions.UnityCore.Tests/Caching/SingleValueCacheTests.cs
 ---
 
 # Caching

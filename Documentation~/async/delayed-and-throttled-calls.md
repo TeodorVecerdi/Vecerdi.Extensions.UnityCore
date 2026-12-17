@@ -4,8 +4,8 @@ description: DelayedCall runs an action after a delay that restarts on every cal
 order: 2
 tags: [async, cancellation]
 sources:
-  - Core/Async/DelayedCall.cs
-  - Core/Async/ThrottledCall.cs
+  - Vecerdi.Extensions.Core/Async/DelayedCall.cs
+  - Vecerdi.Extensions.Core/Async/ThrottledCall.cs
 ---
 
 # Delayed and throttled calls
