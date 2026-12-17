@@ -1,12 +1,14 @@
-<Project Sdk="Unity.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <EnableUnityEngineReferences>false</EnableUnityEngineReferences>
-        <AssemblyName>Vecerdi.Extensions.Core</AssemblyName>
         <RootNamespace>Vecerdi.Extensions.UnityCore</RootNamespace>
-        <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
-        <EditorConfigFiles Include="Vecerdi.Extensions.Core.globalconfig" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    </ItemGroup>
+
+    <!-- The [Subscribable] generator. Unity gives it to its own projects by the DLL's RoslynAnalyzer label. -->
+    <ItemGroup>
+        <Analyzer Include="Analyzers/Vecerdi.Extensions.UnityCore.Analyzers.dll" />
     </ItemGroup>
 </Project>

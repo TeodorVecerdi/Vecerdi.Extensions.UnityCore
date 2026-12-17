@@ -137,5 +137,6 @@ public static partial class LanguageCodeConverter {
     /// <param name="TwoLetterCode">ISO 639-1; null for the few entries that have none.</param>
     /// <param name="ThreeLetterCode">ISO 639-2 in its terminology form, which is also the ISO 639-3 code.</param>
     /// <param name="BibliographicCode">ISO 639-2 in its bibliographic form, where it differs.</param>
+    /// <param name="EnglishName">The name to show.</param>
     internal sealed record Language(string? TwoLetterCode, string ThreeLetterCode, string? BibliographicCode, string EnglishName);
 }

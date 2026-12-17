@@ -56,7 +56,7 @@ file sealed class CanBeNullAttribute : Attribute;
 ///   LogInfo("User created: {username}"); // Warning: Non-existing argument in format string
 /// }
 /// </code></example>
-/// <seealso cref="T:JetBrains.Annotations.StringFormatMethodAttribute"/>
+/// <remarks>See also <c>StringFormatMethodAttribute</c>, which Unity ships.</remarks>
 [AttributeUsage(AttributeTargets.Parameter)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
 public sealed class StructuredMessageTemplateAttribute : Attribute { }
