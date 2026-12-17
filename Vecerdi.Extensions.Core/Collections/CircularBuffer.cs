@@ -368,11 +368,7 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
     }
 
     private Memory<T> GetBackSegment() {
-        if (m_Size is 0) {
-            return Memory<T>.Empty;
-        }
-
-        if (m_Start < m_End) {
+        if (m_Size is 0 || m_Start < m_End) {
             return Memory<T>.Empty;
         }
 
@@ -410,7 +406,7 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
             m_CurrentIndex = -1;
         }
 
-        public T Current => m_CurrentSegment.Span[m_CurrentIndex];
+        public readonly T Current => m_CurrentSegment.Span[m_CurrentIndex];
         object? IEnumerator.Current => Current;
 
         public bool MoveNext() {
@@ -433,6 +429,6 @@ public sealed class CircularBuffer<T> : ICollection<T>, IReadOnlyCollection<T> {
             m_CurrentSegment = m_Front;
         }
 
-        public void Dispose() { }
+        public readonly void Dispose() { }
     }
 }

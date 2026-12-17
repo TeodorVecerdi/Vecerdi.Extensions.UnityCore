@@ -11,7 +11,7 @@ public sealed class WeightedRandomTests {
 
     [Test]
     public void Next_PicksEachElementInProportionToItsWeight() {
-        var counts = Count(new WeightedRandom<string>(new[] { "a", "b", "c" }, new[] { 1.0f, 3.0f, 6.0f }), seed: 11);
+        var counts = Count(new WeightedRandom<string>(["a", "b", "c"], [1.0f, 3.0f, 6.0f]), seed: 11);
 
         // Expected 10%, 30% and 60%; the band is far wider than the sampling noise at this many draws.
         Assert.That(counts["a"] / (double)Draws, Is.EqualTo(0.1).Within(0.015));
@@ -21,15 +21,15 @@ public sealed class WeightedRandomTests {
 
     [Test]
     public void Weights_DoNotHaveToAddUpToOne() {
-        var small = Count(new WeightedRandom<string>(new[] { "a", "b" }, new[] { 0.01f, 0.03f }), seed: 5);
-        var large = Count(new WeightedRandom<string>(new[] { "a", "b" }, new[] { 100.0f, 300.0f }), seed: 5);
+        var small = Count(new WeightedRandom<string>(["a", "b"], [0.01f, 0.03f]), seed: 5);
+        var large = Count(new WeightedRandom<string>(["a", "b"], [100.0f, 300.0f]), seed: 5);
 
         Assert.That(small, Is.EqualTo(large));
     }
 
     [Test]
     public void WhenEveryWeightIsZero_EveryElementIsEquallyLikely() {
-        var counts = Count(new WeightedRandom<string>(new[] { "a", "b", "c", "d" }, new[] { 0.0f, 0.0f, 0.0f, 0.0f }), seed: 3);
+        var counts = Count(new WeightedRandom<string>(["a", "b", "c", "d"], [0.0f, 0.0f, 0.0f, 0.0f]), seed: 3);
 
         foreach (var count in counts.Values)
             Assert.That(count / (double)Draws, Is.EqualTo(0.25).Within(0.015));
@@ -37,14 +37,14 @@ public sealed class WeightedRandomTests {
 
     [Test]
     public void Next_FollowsTheSeedOfRand() {
-        var random = new WeightedRandom<int>(new[] { 1, 2, 3, 4 }, new[] { 1.0f, 1.0f, 1.0f, 1.0f });
+        var random = new WeightedRandom<int>([1, 2, 3, 4], [1.0f, 1.0f, 1.0f, 1.0f]);
 
         Assert.That(Sequence(random, seed: 99), Is.EqualTo(Sequence(random, seed: 99)));
     }
 
     [Test]
     public void TheCounts_OfElementsAndWeights_HaveToMatch_AndThereHasToBeOne() {
-        Assert.Throws<ArgumentException>(() => _ = new WeightedRandom<string>(new[] { "a", "b" }, new[] { 1.0f }));
+        Assert.Throws<ArgumentException>(() => _ = new WeightedRandom<string>(["a", "b"], [1.0f]));
         Assert.Throws<ArgumentException>(() => _ = new WeightedRandom<string>(Array.Empty<string>(), Array.Empty<float>()));
     }
 

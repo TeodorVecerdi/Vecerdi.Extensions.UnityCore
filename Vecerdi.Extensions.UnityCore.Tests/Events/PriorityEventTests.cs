@@ -13,7 +13,7 @@ public class PriorityEventTests {
     [SetUp]
     public void SetUp() {
         m_Event = new PriorityEvent();
-        m_ExecutionLog = new List<string>();
+        m_ExecutionLog = [];
     }
 
     [Test]

@@ -86,7 +86,7 @@ public sealed class InMemoryCacheTests {
 
         Assert.That(cache.Evict("a"), Is.True);
         Assert.That(cache.Evict("a"), Is.False);
-        Assert.That(cache.Evict(new[] { "b", "missing", "c" }), Is.EqualTo(2));
+        Assert.That(cache.Evict(["b", "missing", "c"]), Is.EqualTo(2));
         Assert.That(cache.Count, Is.EqualTo(0));
         Assert.That(m_Evicted, Is.EqualTo(new[] { "a=1", "b=2", "c=3" }));
     }

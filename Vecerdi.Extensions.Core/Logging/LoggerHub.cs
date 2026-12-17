@@ -15,7 +15,7 @@ internal sealed class LoggerHub {
     internal const string OwnCategory = "Vecerdi.Extensions.UnityCore.Logging.Loggers";
 
     private readonly ConcurrentDictionary<string, ForwardingLogger> m_Loggers = new();
-    private readonly object m_Gate = new();
+    private readonly Lock m_Gate = new();
     private readonly List<BufferedEntry> m_Buffer = [];
     private int m_Dropped;
 

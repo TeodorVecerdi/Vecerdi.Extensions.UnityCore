@@ -73,7 +73,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void Invoke_WithHandlersAtDifferentPriorities_InvokesInPriorityOrder() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
 
         var handler1 = () => executionOrder.Add(1);
         var handler2 = () => executionOrder.Add(2);
@@ -94,7 +94,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void Invoke_WithHandlersAtSamePriority_InvokesInSubscriptionOrder() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
 
         var handler1 = () => executionOrder.Add(1);
         var handler2 = () => executionOrder.Add(2);
@@ -115,7 +115,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void Invoke_WithMixedPriorities_RespectsOrderingRules() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
 
         var handler1 = () => executionOrder.Add(1);
         var handler2 = () => executionOrder.Add(2);
@@ -140,7 +140,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void Subscribe_DuringInvocation_DelaysRegistrationUntilInvocationIsComplete() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
         var handler2 = () => executionOrder.Add(2);
 
         // Create a handler that subscribes handler2 during invocation
@@ -169,7 +169,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void Unsubscribe_DuringInvocation_DelaysRemovalUntilInvocationIsComplete() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
 
         var handler2 = () => executionOrder.Add(2);
 
@@ -203,7 +203,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void Unsubscribe_AllHandlersDuringInvocation_WorksCorrectly() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
 
         var handler2 = () => executionOrder.Add(2);
         var handler3 = () => executionOrder.Add(3);
@@ -233,7 +233,7 @@ public class PriorityEventBaseTests {
         // Arrange - enough handlers that an unstable sort would reorder the ones sharing a priority
         const int handlerCount = 120;
         const int priorityCount = 3;
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
 
         for (var i = 0; i < handlerCount; i++) {
             var index = i;
@@ -244,7 +244,7 @@ public class PriorityEventBaseTests {
         m_Event.InvokeEvent();
 
         // Assert - by priority, and by subscription order within a priority
-        List<int> expected = new();
+        List<int> expected = [];
         for (var priority = 0; priority < priorityCount; priority++) {
             for (var i = priority; i < handlerCount; i += priorityCount) {
                 expected.Add(i);
@@ -286,7 +286,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void Subscribe_DuringInvocationWithPriority_PlacesHandlerByPriority() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
         var subscribed = false;
         var handler1 = () => executionOrder.Add(1);
 
@@ -311,7 +311,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void SubscribeThenUnsubscribe_DuringInvocation_LeavesHandlerUnsubscribed() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
         var handler2 = () => executionOrder.Add(2);
 
         var handler1 = () => {
@@ -334,7 +334,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void UnsubscribeThenSubscribe_DuringInvocation_LeavesHandlerSubscribedOnce() {
         // Arrange
-        List<int> executionOrder = new();
+        List<int> executionOrder = [];
         var resubscribed = false;
         var handler2 = () => executionOrder.Add(2);
 
@@ -362,7 +362,7 @@ public class PriorityEventBaseTests {
     [Test]
     public void Invoke_FromInsideAHandler_AppliesQueuedChangesOnlyAfterTheOutermostInvocation() {
         // Arrange
-        List<string> log = new();
+        List<string> log = [];
         var nested = false;
         var last = () => log.Add("last");
         var added = () => log.Add("added");

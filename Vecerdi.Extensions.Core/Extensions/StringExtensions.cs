@@ -33,7 +33,7 @@ public static class StringExtensions {
         // A character becomes at most one of the slug, unless it is spelled out, which takes up to three ("ffi").
         var source = input.AsSpan();
         var capacity = source.Length;
-        if (!IsAscii(source)) {
+        if (!Ascii.IsValid(source)) {
             source = input.Normalize(NormalizationForm.FormD);
             capacity = source.Length * MaxTransliterationLength;
         }
@@ -117,16 +117,6 @@ public static class StringExtensions {
         '\uFB05' or '\uFB06' => "st", // ﬅ ﬆ
         _ => null,
     };
-
-    private static bool IsAscii(ReadOnlySpan<char> text) {
-        foreach (var c in text) {
-            if (c > 0x7F) {
-                return false;
-            }
-        }
-
-        return true;
-    }
 
     /// <summary>
     /// Puts <paramref name="spaces"/> spaces in front of every line. A line keeps the indentation it already has, so

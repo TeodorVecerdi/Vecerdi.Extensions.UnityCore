@@ -12,7 +12,7 @@ public static class EditorResources {
     private static readonly string[] s_EditorResourcesDirectoryPaths;
     private static readonly string[] s_EditorResourcesDirectoryPhysicalPaths;
 
-    private static readonly Dictionary<string, string> s_Index = new();
+    private static readonly Dictionary<string, string> s_Index = [];
 
     static EditorResources() {
         s_EditorResourcesDirectoryPaths = AssetDatabase.FindAssets($"l:{DirectoryLabel} t:Folder")
@@ -102,11 +102,11 @@ public static class EditorResources {
     [MustUseReturnValue]
     public static IEnumerable<T> FindAll<T>(string query) where T : Object {
         // AssetDatabase.FindAssets searches the whole project when it is given no folders.
-        if (s_EditorResourcesDirectoryPaths.Length is 0) return Array.Empty<T>();
+        if (s_EditorResourcesDirectoryPaths.Length is 0) return [];
 
         if (!query.Contains('/', StringComparison.Ordinal)) {
             var assetGuids = AssetDatabase.FindAssets($"{query} t:{typeof(T).Name}", s_EditorResourcesDirectoryPaths);
-            if (assetGuids.Length is 0) return Array.Empty<T>();
+            if (assetGuids.Length is 0) return [];
 
             return assetGuids.Select(AssetDatabase.GUIDToAssetPath)
                 .Select(AssetDatabase.LoadAssetAtPath<T>)

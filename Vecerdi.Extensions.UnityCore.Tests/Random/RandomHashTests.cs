@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using NUnit.Framework;
-using UnityEngine.TestTools.Constraints;
 using Vecerdi.Extensions.UnityCore.Random;
 using Is = UnityEngine.TestTools.Constraints.Is;
 

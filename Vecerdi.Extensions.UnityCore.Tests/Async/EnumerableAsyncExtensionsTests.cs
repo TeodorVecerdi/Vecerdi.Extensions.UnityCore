@@ -41,7 +41,7 @@ public sealed class EnumerableAsyncExtensionsTests {
 
     [Test]
     public async Task AValueTaskSource_ThatHasAlreadyCompleted_IsAccepted() {
-        var completed = new ValueTask<List<int>>(new List<int> { 2, 1 });
+        var completed = new ValueTask<List<int>>([2, 1]);
 
         Assert.That(await completed.OrderByAsync(n => n).ToListAsync(), Is.EqualTo(new[] { 1, 2 }));
     }

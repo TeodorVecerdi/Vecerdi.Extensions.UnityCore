@@ -37,7 +37,7 @@ public struct SplitMix64 : IRandomProvider {
     }
 
     /// <inheritdoc />
-    public RandomState GetState() => new(AlgorithmTag, StateVersion, m_State);
+    public readonly RandomState GetState() => new(AlgorithmTag, StateVersion, m_State);
 
     /// <inheritdoc />
     public void RestoreState(in RandomState state) {
