@@ -10,8 +10,7 @@ public sealed class SpriteFromTexture2DKeyLoader : IAssetLoader<Sprite, SpriteFr
             textureHandle = await assetManager.AcquireAsync(key.TextureKey, cancellationToken);
             await UniTask.SwitchToMainThread(cancellationToken);
 
-            sprite = Sprite.Create(textureHandle.Asset, key.Rect, key.Pivot, key.PixelsPerUnit, key.Extrude, key.MeshType, key.Border);
-            sprite.name = $"{textureHandle.Asset.name}_sprite";
+            sprite = key.Options.CreateSprite(textureHandle.Asset, key.Rect);
 
             // Return sprite with texture as dependency so it's kept alive until
             // the sprite handle is released.

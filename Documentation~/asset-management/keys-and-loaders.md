@@ -32,7 +32,7 @@ using Vecerdi.Extensions.UnityCore.AssetManagement.Extensions;
 var assetManager = new AssetManager();
 assetManager.RegisterDefaultLoaders(); // the built-in loaders
 
-var key = new FileTexture2DKey(filePath, filterMode: FilterMode.Point);
+var key = new FileTexture2DKey(filePath, new TextureOptions { FilterMode = FilterMode.Point });
 using var handle = await assetManager.AcquireAsync(key, cancellationToken);
 ```
 
@@ -75,22 +75,23 @@ calls it for you.
 | `SpriteFromTextureHandleKey` | A `Sprite` made from a texture you already have a handle to | `SpriteFromTextureHandleLoader` |
 
 The [texture and sprite extension methods](textures-and-sprites.md) create these keys for you.
-Each key exposes its constructor arguments as public read-only fields.
+Each key exposes its constructor arguments as public read-only fields, and the sprite keys also the
+`Rect` they use.
 
 ### FileTexture2DKey
 
 ```csharp
-new FileTexture2DKey(filePath, nonReadable: true, mipChain: true, linear: false,
-    wrapMode: TextureWrapMode.Clamp, filterMode: FilterMode.Bilinear, anisoLevel: 1)
+new FileTexture2DKey(filePath)
+new FileTexture2DKey(filePath, new TextureOptions { MipChain = false })
 ```
 
-Only `filePath` is required. The values shown are the defaults, and
-[Loading a texture](textures-and-sprites.md#loading-a-texture) describes them.
+[Loading a texture](textures-and-sprites.md#loading-a-texture) describes `TextureOptions` and its
+defaults.
 
 The `Id` contains the file path and every setting:
 
 ```
-tex2d://d:/game/icons/sword.png?nr=1&mip=1&l=0&wrap=0&filter=1&aniso=1
+tex2d://d:/game/icons/sword.png?nr=1&mip=1&l=0&wrap=1&filter=1&aniso=1
 ```
 
 For the `Id`, the path is made absolute, backslashes become `/`, and on Windows and macOS the
@@ -109,20 +110,20 @@ is loaded.
 
 ### SpriteFromTexture2DKey and SpriteFromTextureHandleKey
 
-Both keys take the arguments of `Sprite.Create` after the texture:
+Both keys take [`SpriteOptions`](textures-and-sprites.md#loading-a-sprite) after the texture:
 
 ```csharp
-new SpriteFromTexture2DKey(textureKey, rect, pivot, pixelsPerUnit: 100.0f, extrude: 0,
-    meshType: SpriteMeshType.FullRect, border: default)
+new SpriteFromTexture2DKey(textureKey, new SpriteOptions { Rect = rect })
 
-new SpriteFromTextureHandleKey(textureHandle, rect, pivot, pixelsPerUnit: 100.0f, extrude: 0,
-    meshType: SpriteMeshType.FullRect, border: default)
+new SpriteFromTextureHandleKey(textureHandle)
+new SpriteFromTextureHandleKey(textureHandle, new SpriteOptions { PixelsPerUnit = 32.0f })
 ```
 
-`rect` and `pivot` are required. The keys differ in where the texture comes from:
+The keys differ in where the texture comes from:
 
 - `SpriteFromTexture2DKey` takes an `IAssetKey<Texture2D>`. Its loader acquires the texture from
-  the manager, which loads it if needed.
+  the manager, which loads it if needed. The texture's size is not known when the key is created, so
+  the options need a `Rect`. The constructor throws `ArgumentException` without one.
 - `SpriteFromTextureHandleKey` takes an `AssetHandle<Texture2D>`. Its loader clones the handle.
   Your own handle is untouched, and you still dispose it.
 

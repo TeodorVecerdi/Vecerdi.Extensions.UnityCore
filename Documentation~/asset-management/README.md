@@ -45,4 +45,4 @@ call. Other asset types need a key and a loader of your own.
 | `FileTexture2DKey`, `SpriteFromTexture2DKey`, `SpriteFromTextureHandleKey` | [Keys and loaders](keys-and-loaders.md) |
 | `FileTexture2DLoader`, `SpriteFromTexture2DKeyLoader`, `SpriteFromTextureHandleLoader` | [Keys and loaders](keys-and-loaders.md) |
 | `AssetLoaderAssetManagerExtensions` (`RegisterDefaultLoaders`) | [Keys and loaders](keys-and-loaders.md) |
-| `AssetManagerExtensions` | [Textures and sprites](textures-and-sprites.md) |
+| `AssetManagerExtensions`, `TextureOptions`, `SpriteOptions` | [Textures and sprites](textures-and-sprites.md) |

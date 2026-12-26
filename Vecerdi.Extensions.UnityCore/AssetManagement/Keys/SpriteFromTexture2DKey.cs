@@ -2,14 +2,22 @@ using UnityEngine;
 
 namespace Vecerdi.Extensions.UnityCore.AssetManagement;
 
-public sealed class SpriteFromTexture2DKey(IAssetKey<Texture2D> textureKey, Rect rect, Vector2 pivot, float pixelsPerUnit = 100.0f, uint extrude = 0, SpriteMeshType meshType = SpriteMeshType.FullRect, Vector4 border = default) : IAssetKey<Sprite> {
-    public string Id { get; } = FormattableString.Invariant($"sprite://{textureKey.Id}|r={rect.x:R},{rect.y:R},{rect.width:R},{rect.height:R}|p={pivot.x:R},{pivot.y:R}|ppu={pixelsPerUnit:R}|ex={extrude}|mesh={(int)meshType}|b={border.x:R},{border.y:R},{border.z:R},{border.w:R}");
+public sealed class SpriteFromTexture2DKey : IAssetKey<Sprite> {
+    public readonly IAssetKey<Texture2D> TextureKey;
+    public readonly SpriteOptions Options;
 
-    public readonly IAssetKey<Texture2D> TextureKey = textureKey;
-    public readonly Rect Rect = rect;
-    public readonly Vector2 Pivot = pivot;
-    public readonly float PixelsPerUnit = pixelsPerUnit;
-    public readonly uint Extrude = extrude;
-    public readonly SpriteMeshType MeshType = meshType;
-    public readonly Vector4 Border = border;
+    /// <summary>The part of the texture the sprite uses, in pixels.</summary>
+    public readonly Rect Rect;
+
+    /// <param name="textureKey">The texture, which the loader acquires.</param>
+    /// <param name="options">The sprite. <see cref="SpriteOptions.Rect"/> has to be set: the texture may not be loaded yet, so its size is not known here.</param>
+    /// <exception cref="ArgumentException"><see cref="SpriteOptions.Rect"/> is <c>null</c>.</exception>
+    public SpriteFromTexture2DKey(IAssetKey<Texture2D> textureKey, SpriteOptions options) {
+        TextureKey = textureKey;
+        Options = options;
+        Rect = options.Rect ?? throw new ArgumentException("A sprite made from a texture key needs a rect: the size of the texture is not known until it is loaded.", nameof(options));
+        Id = options.GetId(textureKey.Id, Rect);
+    }
+
+    public string Id { get; }
 }
