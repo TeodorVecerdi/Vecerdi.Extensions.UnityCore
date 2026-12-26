@@ -9,7 +9,7 @@ public sealed class FileTexture2DLoader : IAssetLoader<Texture2D, FileTexture2DK
         // No File.Exists up front: it costs as much as starting the request (~30 µs on the main thread), and a missing
         // file already fails fast, as a 404. The URI is made from the full path, so a relative path works and a '#' or
         // '?' in a file name is not read as part of the URI.
-        using var request = UnityWebRequestTexture.GetTexture(new Uri(Path.GetFullPath(key.FilePath)), new DownloadedTextureParams { readable = !key.NonReadable, mipmapChain = key.MipChain, linearColorSpace = key.Linear });
+        using var request = UnityWebRequestTexture.GetTexture(new Uri(Path.GetFullPath(key.FilePath)), new DownloadedTextureParams { readable = !key.Options.NonReadable, mipmapChain = key.Options.MipChain, linearColorSpace = key.Options.Linear });
         try {
             await request.SendWebRequest().ToUniTask(cancellationToken: cancellationToken);
         } catch (UnityWebRequestException ex) when (ex.ResponseCode == 404) {
@@ -24,9 +24,9 @@ public sealed class FileTexture2DLoader : IAssetLoader<Texture2D, FileTexture2DK
         }
 
         texture.name = Path.GetFileName(key.FilePath);
-        texture.wrapMode = key.WrapMode;
-        texture.filterMode = key.FilterMode;
-        texture.anisoLevel = key.AnisoLevel;
+        texture.wrapMode = key.Options.WrapMode;
+        texture.filterMode = key.Options.FilterMode;
+        texture.anisoLevel = key.Options.AnisoLevel;
 
         return new LoadResult<Texture2D>(texture);
     }

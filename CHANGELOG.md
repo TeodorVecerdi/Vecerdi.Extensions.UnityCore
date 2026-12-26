@@ -5,6 +5,24 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **The asset loader takes its options as values.** `TextureOptions` describes a texture and `SpriteOptions` a sprite; both are
+  records whose new value has the defaults, which are the same as before. The new overloads are:
+  - `LoadTextureAsync(filePath, TextureOptions?, cancellationToken)`
+  - `LoadSpriteAsync(filePath, SpriteOptions?, TextureOptions?, cancellationToken)`, which can now also say how the texture
+    under the sprite is loaded, for example without mipmaps
+  - `textureHandle.CreateSpriteAsync(assetManager, SpriteOptions?, cancellationToken)`
+- **Removed the overloads of these three methods with optional parameters.** Each parameter is a property of the same name:
+  `LoadTextureAsync(path, nonReadable: false, cancellationToken: token)` is now
+  `LoadTextureAsync(path, new TextureOptions { NonReadable = false }, token)`. The overloads that take only a cancellation token
+  are unchanged.
+- `FileTexture2DKey`, `SpriteFromTexture2DKey` and `SpriteFromTextureHandleKey` take the same options in place of the separate
+  constructor parameters, and have them in `Options` in place of one field per setting. Their ids are the same as before.
+  `SpriteFromTexture2DKey` throws `ArgumentException` for options without a `Rect`.
+
 ## [0.3.0] - 2026-12-17
 
 ### Changed

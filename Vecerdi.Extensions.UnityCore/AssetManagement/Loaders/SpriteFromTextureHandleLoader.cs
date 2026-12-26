@@ -9,8 +9,7 @@ public sealed class SpriteFromTextureHandleLoader : IAssetLoader<Sprite, SpriteF
         try {
             await UniTask.SwitchToMainThread(cancellationToken);
 
-            var sprite = Sprite.Create(textureDependency.Asset, key.Rect, key.Pivot, key.PixelsPerUnit, key.Extrude, key.MeshType, key.Border);
-            sprite.name = $"{textureDependency.Asset.name}_sprite";
+            var sprite = key.Options.CreateSprite(textureDependency.Asset, key.Rect);
             return LoadResult<Sprite>.From(sprite, textureDependency);
         } catch {
             textureDependency.Dispose();

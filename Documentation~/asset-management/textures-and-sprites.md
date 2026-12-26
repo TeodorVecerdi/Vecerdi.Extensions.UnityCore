@@ -5,11 +5,14 @@ order: 4
 tags: [asset-management]
 sources:
   - Vecerdi.Extensions.UnityCore/AssetManagement/Extensions/AssetManagerExtensions.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/TextureOptions.cs
+  - Vecerdi.Extensions.UnityCore/AssetManagement/SpriteOptions.cs
   - Vecerdi.Extensions.UnityCore/AssetManagement/Keys/FileTexture2DKey.cs
   - Vecerdi.Extensions.UnityCore/AssetManagement/Keys/SpriteFromTextureHandleKey.cs
   - Vecerdi.Extensions.UnityCore/AssetManagement/Loaders/FileTexture2DLoader.cs
   - Vecerdi.Extensions.UnityCore/AssetManagement/Loaders/SpriteFromTextureHandleLoader.cs
   - Vecerdi.Extensions.UnityCore.Tests/AssetManagement/AssetManagerLifecycleTests.cs
+  - Vecerdi.Extensions.UnityCore.Tests/AssetManagement/TextureAndSpriteOptionsTests.cs
 ---
 
 # Textures and sprites
@@ -45,8 +48,9 @@ show the same file share one `Sprite` and one `Texture2D`, and each holds its ow
 | `textureHandle.CreateSpriteAsync(assetManager, ...)` | Creates a `Sprite` from a texture you already have a handle to |
 
 Each method has a short overload that takes only a `CancellationToken` after its first argument,
-and an overload with optional settings. In the second, `cancellationToken` is the last optional
-parameter, so pass it by name.
+and an overload that also takes options. `TextureOptions` describes a texture and `SpriteOptions` a
+sprite. A new value of either has the defaults, so set only what differs, and pass `null` for the
+defaults. The short overloads use the defaults.
 
 Pass an absolute file path. The methods throw `ArgumentException` if the path is `null`, empty or
 white space, `FileNotFoundException` if the file does not exist, and `InvalidOperationException`
@@ -57,20 +61,20 @@ if the file cannot be loaded as a texture.
 ```csharp
 using var icon = await assetManager.LoadTextureAsync(filePath, cancellationToken);
 
-using var pixelArt = await assetManager.LoadTextureAsync(filePath, nonReadable: false,
-    filterMode: FilterMode.Point, cancellationToken: cancellationToken);
+var options = new TextureOptions { NonReadable = false, FilterMode = FilterMode.Point };
+using var pixelArt = await assetManager.LoadTextureAsync(filePath, options, cancellationToken);
 ```
 
-| Parameter | Default | Description |
+| `TextureOptions` | Default | Description |
 |---|---|---|
-| `nonReadable` | `true` | Whether the texture's pixel data is unavailable to scripts. Pass `false` to read pixels |
-| `mipChain` | `true` | Whether the texture has mipmaps |
-| `linear` | `false` | Whether the file holds linear colour data. `false` means sRGB |
-| `wrapMode` | `TextureWrapMode.Clamp` | The texture's wrap mode |
-| `filterMode` | `FilterMode.Bilinear` | The texture's filter mode |
-| `anisoLevel` | `1` | The texture's anisotropic filtering level |
+| `NonReadable` | `true` | Whether the texture's pixel data is unavailable to scripts. Set it to `false` to read pixels |
+| `MipChain` | `true` | Whether the texture has mipmaps |
+| `Linear` | `false` | Whether the file holds linear colour data. `false` means sRGB |
+| `WrapMode` | `TextureWrapMode.Clamp` | The texture's wrap mode |
+| `FilterMode` | `FilterMode.Bilinear` | The texture's filter mode |
+| `AnisoLevel` | `1` | The texture's anisotropic filtering level |
 
-All the settings are part of the key's `Id`. The same file with different settings is a different
+Every option is part of the key's `Id`. The same file with different options is a different
 asset: it is loaded again and gives a second `Texture2D`. The texture is named after the file.
 
 ## Loading a sprite
@@ -82,43 +86,49 @@ the sprite unless something else holds a handle to it.
 ```csharp
 using var icon = await assetManager.LoadSpriteAsync(filePath, cancellationToken);
 
-using var panel = await assetManager.LoadSpriteAsync(filePath, pixelsPerUnit: 32.0f,
-    border: new Vector4(8.0f, 8.0f, 8.0f, 8.0f), cancellationToken: cancellationToken);
+var options = new SpriteOptions { PixelsPerUnit = 32.0f, Border = new Vector4(8.0f, 8.0f, 8.0f, 8.0f) };
+using var panel = await assetManager.LoadSpriteAsync(filePath, options, null, cancellationToken);
 ```
 
-The settings are the arguments of `Sprite.Create`:
+The options are the arguments of `Sprite.Create`:
 
-| Parameter | Default | Description |
+| `SpriteOptions` | Default | Description |
 |---|---|---|
-| `rect` | The whole texture | The part of the texture the sprite uses, in pixels |
-| `pivot` | `(0.5, 0.5)` | The pivot, relative to the rect |
-| `pixelsPerUnit` | `100.0f` | How many texture pixels make one world unit |
-| `extrude` | `0` | How far the sprite mesh extends outwards |
-| `meshType` | `SpriteMeshType.FullRect` | The type of sprite mesh |
-| `border` | `default` | The border sizes for a sliced sprite |
+| `Rect` | The whole texture | The part of the texture the sprite uses, in pixels |
+| `Pivot` | `(0.5, 0.5)` | The pivot, relative to the rect |
+| `PixelsPerUnit` | `100.0f` | How many texture pixels make one world unit |
+| `Extrude` | `0` | How far the sprite mesh extends outwards |
+| `MeshType` | `SpriteMeshType.FullRect` | The type of sprite mesh |
+| `Border` | `default` | The border sizes for a sliced sprite |
 
-All the settings are part of the sprite key's `Id`, so the same file with the same settings gives
+Every option is part of the sprite key's `Id`, so the same file with the same options gives
 the same `Sprite`. The sprite is named after the texture, with `_sprite` added.
 
-> [!NOTE]
-> `LoadSpriteAsync` loads its texture with the default texture settings, the same ones
-> `LoadTextureAsync` uses, so with default settings the two methods share one texture. To choose
-> the texture settings for a sprite, load the texture yourself and call `CreateSpriteAsync`.
+The parameter after the sprite's options says how the texture under the sprite is loaded:
+
+```csharp
+// Drawn at about its own size, so it needs no mipmaps.
+using var poster = await assetManager.LoadSpriteAsync(filePath, null,
+    new TextureOptions { MipChain = false }, cancellationToken);
+```
+
+`LoadSpriteAsync` and `LoadTextureAsync` share one texture for the same file and the same
+`TextureOptions`.
 
 ## Creating a sprite from a loaded texture
 
 `CreateSpriteAsync` is an extension method on `AssetHandle<Texture2D>`. It takes the manager, the
-same optional settings as `LoadSpriteAsync`, and a cancellation token. Use it to choose the
-texture settings, or to create several sprites from one texture:
+same `SpriteOptions` as `LoadSpriteAsync`, and a cancellation token. Use it to create several
+sprites from one texture:
 
 ```csharp
 using var atlas = await assetManager.LoadTextureAsync(filePath,
-    filterMode: FilterMode.Point, cancellationToken: cancellationToken);
+    new TextureOptions { FilterMode = FilterMode.Point }, cancellationToken);
 
 using var sword = await atlas.CreateSpriteAsync(assetManager,
-    rect: new Rect(0.0f, 0.0f, 32.0f, 32.0f), cancellationToken: cancellationToken);
+    new SpriteOptions { Rect = new Rect(0.0f, 0.0f, 32.0f, 32.0f) }, cancellationToken);
 using var shield = await atlas.CreateSpriteAsync(assetManager,
-    rect: new Rect(32.0f, 0.0f, 32.0f, 32.0f), cancellationToken: cancellationToken);
+    new SpriteOptions { Rect = new Rect(32.0f, 0.0f, 32.0f, 32.0f) }, cancellationToken);
 ```
 
 Each sprite takes its own reference to the texture. You can dispose the texture handle as soon as
